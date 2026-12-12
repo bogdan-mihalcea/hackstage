@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 12:06.
+Actualizat: sâmbătă, 12 dec, 12:34.
 
 ## Blocul curent
 
@@ -27,7 +27,7 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 W a respins „Formate”, „Cum merge” și „La festival” (12:02): vrea mai multe animații GSAP la derulare și scene compuse pe viewport, pornind de la ecranele din planul vechi (lotul, corectura, kitul, zidul live). Se refac ca scene fixate la derulare, verificate la 1920×1080, 1440×900, 1366×768, 1280×720, 390×844, 360×640 și 320×640.
 
 - „Cum merge” ca scenă orizontală cu patru panouri (`StoryScene.vue`, `components/story/`): taskId `…delegate-task:0aecdfeb-c788-49c2-b3f9-ee135a274c05`.
-- „Formate” (un telefon care trece prin cele trei formate) și „La festival” (fotografia se deschide, zidul se umple) (`FormatsSection.vue`, `FestivalSection.vue`): taskId `…delegate-task:54993cd4-f138-4322-81f7-088389c755a1`.
+- „Formate” (text mare în stânga, telefon în dreapta, apoi carusel de telefoane cu explicații) și „La festival” (un telefon, apoi tot ecranul plin de telefoane), după descrierea lui W de la 12:30 (`FormatsSection.vue`, `FestivalSection.vue`): taskId `…delegate-task:aa10906f-a96d-4091-918b-be37d96100a6`. Prima încercare (`…54993cd4…`) a fost anulată.
 - După ei: verificare la toate dimensiunile, ordinea scenelor fixate pe pagină, verificările complete și push.
 
 ## Urmează
@@ -52,6 +52,7 @@ W a respins „Formate”, „Cum merge” și „La festival” (12:02): vrea m
 - **Prima pagină înaintea motorului video (decizia lui W, ~11:00)**: „hai să terminăm landing-page-ul prima oară”. Risc: controlul de la 12:30 (primul MP4 în aplicație) nu are nimic în lucru.
 - Tonul primei pagini: vesel, hype, festival (cererea lui W). Fără numele, logoul sau un parteneriat al vreunui festival real (`plan/08`).
 - Macheta primei pagini din planul de ecrane (captură din aplicația de repetiție) e folosită doar ca referință vizuală, la cererea lui W: fără cod sau imagini copiate, fără textele ei vechi (nume de platforme). „Dovada” arată doar ce se poate verifica în demo, fără cifre nemăsurate; „La festival” e marcat ca scenariu.
+- Tunelul a căzut de două ori între 12:21 și 12:29 („heartbeat timeout”: rețea sau laptop adormit), nu a fost oprit; procesul s-a reconectat singur. Un script de supraveghere cu `caffeinate` a fost refuzat de permisiuni: laptopul trebuie ținut treaz de W.
 - Contul de tunel `demo` cu parola de 8 caractere cerută de ngrok (cererea lui W, 11:22), pe lângă contul echipei.
 - Skillul `dickwu/apple-design-skill` (MIT) folosit doar ca îndrumar de design; nimic copiat în repo.
 - **ngrok pentru server (decizia lui W, 10:44)**, ca W și M să lucreze pe același server. `plan/03` și `plan/09` acceptă un tunel doar ca ajutor de construcție și cer un hosting stabil la predare: rămâne de hotărât de oameni înainte de predare.
