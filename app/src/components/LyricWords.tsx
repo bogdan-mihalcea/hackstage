@@ -12,7 +12,10 @@ interface LyricWordsProps extends Pick<TextProps, "adjustsFontSizeToFit" | "mini
 export function LyricWords({ line, positionSeconds, ...textProps }: LyricWordsProps) {
   const activeWord = line ? currentLyricWordIndex(line, positionSeconds) : -1;
   // Captured words are at odd indices, with the original spacing between them.
-  const parts = activeWord >= 0 ? line?.text.split(/(\S+)/) : undefined;
+  const tokens = activeWord >= 0 ? line?.text.split(/(\S+)/) : undefined;
+  // The timings map onto the text only when both hold the same number of words;
+  // otherwise show the plain line rather than highlight the wrong word.
+  const parts = tokens && (tokens.length - 1) / 2 === line?.words?.length ? tokens : undefined;
 
   return (
     <Text {...textProps} accessibilityLabel={line?.text}>
