@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 13:45
+Actualizat: sâm. 12 dec., 14:30
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -24,16 +24,18 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T12 · camera din aplicație, `/fan/kit/[token]/camera` (7ce09b9, 8c29058): pregătirea piesei în cache, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere. Proba de captură pe „Bogdan's iPhone” (iPhone 15 Pro Max), pe date de probă, ~13:10 (spus de M): numărătoarea merge, **nu apare cererea de microfon**, tonul de probă se aude în timpul filmării, **și pe silențios**. Confirmat tot de M, ~13:25: rândul de versuri se schimbă în timpul filmării; după oprire vin „Trimit filmarea…” și „Clipul tău e gata”; „Salvează în galerie” cere doar dreptul de adăugare și clipul apare în Poze. Clipul de probă are acum sunet (4b544a2) și, salvat în Poze, se aude (confirmat de M, ~13:35). Rămâne neverificat: lipsa pistei de sunet din fișierul filmat (se vede când îl primește serverul) și tot drumul pe serverul real. Telefoanele reale merg la cameră, simulatorul la selector (`CAPTURE_MODE` din `app/src/fan/kit-session.ts`).
 - T14 · reparațiile de design din revizuirea cu `apple-design` (a7eb4e5 pe ramură, pe `main` după rebase): text de minimum 11 pt pe cardurile lotului, „Generează alt lot” ca buton secundar, titluri de ecran 28/34, ecranul de filmare aliniat sus. Verificat pe simulator doar ecranul lotului: etichetele încap, nimic tăiat.
 - T16 · iconița Seed (sămânță lime cu triunghi de redare, desenată vectorial, în format Icon Composer), ecranul de pornire pe fundalul nostru și aspectul doar întunecat (68c05b9). Verificat: `expo prebuild` trece, `Info.plist` are `UIUserInterfaceStyle = Dark` și nicio cheie de microfon. Build-ul nou pe simulator e făcut (13:50, 0 erori): iconița apare pe ecranul principal, aplicația pornește din Metro pe fundalul întunecat. Reinstalarea a șters accesul salvat pe simulator (se reintroduce la probă). Pe telefon urmează, o dată cu textele de permisiune de la copywriter.
+- T15 · bara nativă de navigare pe toate ecranele (titluri scurte, titlu mare pe „Piesele tale”, „Renunță” la filmare și „Gata” la clipul fanului, fără revenire prin glisare pe acestea două), simboluri SF, `Icon`, `StateView`, `haptics` (e9f9fb2, 5a3d405). Verificat pe simulator, pe date de probă: acces, rol, piese, lot, clip, kit, invitație, filmare → „Montez clipul…” → „Clipul tău”, scanare; glisarea de la margine nu închide clipul fanului. Reparat de mine: ecranul de scanare folosește butonul nativ de înapoi. Neverificat: camera din aplicație (doar pe telefon), ecranele cu tastatură sub bară.
+- Lista de texte a copywriterului (consult Astra) e în `app/docs/texte.md`: vocea, glosarul, termenii iOS în română, textele ecran cu ecran, texte de server pentru W (secțiunea 4), întrebări de produs pentru M (secțiunea 5). 46 de rânduri sunt marcate SHARED (comune cu web-ul).
+- T17 · patru variante de iconiță generate cu unealta de imagini din Codex, pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nepuse pe `main`: `app/assets/brand/candidates/ai-{a,b,c,d}.png`, planșa `contact-sheet.png`, `README.md` cu prompturile. Iconița actuală e neschimbată. Aștept alegerea lui M.
 
 ## În lucru
-- T15 · bara nativă de navigare pe toate ecranele, simboluri SF în loc de caractere, piese comune (iconiță, vibrații, stări de încărcare/eroare) — Luna, worktree, pornit 13:30 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3A66f76840-b93a-4018-800f-9c707454417b`
-- Consult Astra (cerut de M): textele aplicației rescrise ca de un copywriter senior, ecran cu ecran, cu vocea, glosarul și termenii iOS în română; nu editează fișiere, întoarce lista „text actual → text nou” — pornit 13:38 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3Ac349a90c-af3d-4e72-afc7-961c4a9a1afc`
-- T17 · patru variante de iconiță făcute cu generare de imagini (cerut de M, ca să aleagă între ele și cea vectorială); doar fișiere candidate în `app/assets/brand/candidates/`, iconița actuală rămâne neatinsă — Luna, worktree, pornit 14:00 — `taskId`: `node:delegated-task:command%3Amcp%3Ae09e3dea-3b11-41b6-a813-45a33a9e8a39%3Adelegate-task%3A5469e25c-19c4-41cc-800d-2ac0c476dadb`. Dacă M alege o variantă generată: se trece în descrierea predării ca imagine generată cu AI (`plan/09`).
+- T18 · textele din `app/docs/texte.md` aplicate pe toate ecranele în afară de lot și clip, textele de permisiune din `app.json` și localizarea `ro` a proiectului iOS; rândurile SHARED rămân neschimbate — Luna, worktree, pornit 14:28 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A578c09b1-af19-4488-be53-596ecf1ec807`
+- T19 · lotul cu carduri mari 9:16 derulate orizontal (fără „Aprobă”/„Corectează” pe card), clipul cu o bară de jos plutitoare și corectura într-un panou nativ, schelete la încărcare, plus textele din secțiunile 3.4 și 3.5 — Luna, worktree, pornit 14:28 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A64800842-c15c-4e53-a898-cfb27807b1fd`
 
 ## Urmează (în ordine)
-1. După T15: lotul cu carduri mari 9:16 derulate orizontal; clipul cu bara de jos plutitoare și corectura într-un panou nativ.
+1. După T18 și T19: verificarea fiecărei stări pe simulator (lot pe jumătate montat, clip v1/v2, corectură acceptată și respinsă, aprobare), apoi rândurile SHARED din lista de texte, după ce răspund M și W.
 2. Apoi ecranele fanului (invitație, filmare, clipul gata) și camera, în același limbaj; ecranul rolului și cel de acces.
-3. Build nativ nou pe telefonul lui M (iconița, ecranul de pornire, aspectul întunecat), o dată cu textele de permisiune; pe simulator e făcut.
+3. Build nativ nou pe telefonul lui M, o singură dată, după T18: iconița aleasă de M, ecranul de pornire, aspectul întunecat, textele de permisiune și limba română a controalelor de sistem.
 4. Proba cu text mărit (Dynamic Type) și VoiceOver pe ecranele demo-ului.
 5. Cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile, scanarea QR pe telefon.
 6. Build-ul Release pentru demo, pe ambele iPhone-uri.
@@ -45,6 +47,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- În build-ul de dezvoltare, butonul plutitor Expo („Tools”) stă peste elementul din dreapta barei („Gata” pe clipul fanului). Se poate trage în altă parte; în build-ul Release nu există.
+- Din lista de texte: eticheta de AI de lângă clipul fanului se ia acum din kit, iar `plan/05` spune că MP4-ul fanului poartă „Montaj asistat de AI”; de verificat cu W că cele două coincid.
 - Metro rulează din terminalul lui M (de la ~13:15), nu ca sarcină a orchestratorului; cel pornit de orchestrator s-a oprit la 13:09, la limita de 2 ore. Dacă aplicația de dezvoltare nu găsește serverul: `cd app && npx expo start --dev-client`.
 - Orele notate în acest fișier între 12:15 și 13:45 au fost estimate și sunt cu circa 35 de minute înaintea ceasului real (ultima intrare reală: 13:10). Ordinea lor e corectă.
 - Tunelul lui W a fost oprit la 12:26 (`ERR_NGROK_3200`, „endpoint is offline”): aplicația arată „Serverul a răspuns cu o eroare (404)”. Îl repornește W; până atunci lucrăm pe date de probă.
@@ -58,6 +62,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 14:28 · Textele se aplică în două sarcini pe zone separate (T18: tot în afară de lot și clip; T19: lot și clip, o dată cu refacerea lor), ca să nu se calce pe aceleași fișiere. Rândurile SHARED nu se schimbă până nu hotărăsc M și W.
+- 14:25 · Lista de texte stă în repo (`app/docs/texte.md`), nu doar în conversație: o citesc implementerii și W (secțiunea 4 și rândurile SHARED).
 - 13:45 · Copywriterul poate propune și alte formulări pentru textele fixe (cererea lui M). Cele folosite și pe web, pe server sau în pitch („Ce am înțeles”, numele formatelor, „AI simulat”, etichetele de AI) vin marcate separat și nu se schimbă doar în aplicație; marcarea AI rămâne explicită și vizibilă.
 - 13:38 · Textele aplicației se rescriu după lista copywriterului (Astra), la cererea lui M. Rămân fixe: „Montaj asistat de AI”, „Conține imagini generate cu AI”, „Ce am înțeles”, numele formatelor, „AI simulat” / „Claude”, și faptele din nota pentru demo. Textele din `plan/02` și cele de pe web nu se schimbă fără W; diferențele i se spun.
 - 13:25 · **Trecerea „nativ iOS” (cererea lui M: „fă aplicația să se simtă cât mai nativ, cu skillul apple”; M a dat mână liberă).** Direcția, după `apple-design`: (1) bara nativă de navigare pe toate ecranele, cu butonul standard de înapoi și titlu scurt, titlu mare pe liste (`toolbars.md`); (2) simboluri SF în loc de caractere; (3) acțiunea principală într-o bară de jos plutitoare, una singură colorată pe ecran (`buttons.md`, `liquid-glass.md`); (4) corectura într-un panou nativ cu trepte (`sheets.md`); (5) lotul ca rânduri de carduri mari 9:16 care se derulează orizontal; (6) schelete la încărcare, vibrații de sistem la aprobare și salvare (`loading.md`, `playing-haptics.md`); (7) iconiță și ecran de pornire proprii. Fontul Bricolage rămâne doar pe titluri; sensul culorilor și eticheta de AI nu se schimbă.
