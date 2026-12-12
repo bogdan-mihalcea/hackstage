@@ -306,12 +306,12 @@ export default function FanContestScreen() {
       const fanKey = await getFanKey();
       let localUri: string;
       try {
-        localUri = await fetchFanClipFile({ id: clipId, videoUrl, fanKey });
+        localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl, fanKey });
       } catch (error: unknown) {
         if (!(error instanceof ApiRequestError) || error.status !== 403) throw error;
         const refreshed = await api.fanClip(clipId, fanKey);
         if (refreshed.status !== "gata" || !refreshed.video_url) throw error;
-        localUri = await fetchFanClipFile({ id: clipId, videoUrl: refreshed.video_url, fanKey });
+        localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: refreshed.video_url, fanKey });
       }
 
       if (!mounted.current) return;

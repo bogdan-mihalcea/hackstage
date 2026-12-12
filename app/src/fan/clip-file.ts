@@ -7,6 +7,10 @@ import { getSource } from "@/api/source";
 
 const DOWNLOAD_ERROR = "Nu am putut descărca clipul. Încearcă din nou.";
 
+// Downloads of this app run. After a server's database is rebuilt its clip ids start again, so a file
+// is tied to its kit as well, and a file left by an earlier run is never reused.
+const fetchedThisRun = new Map<string, Promise<string>>();
+
 function statusFromError(error: unknown): number | undefined {
   if (!(error instanceof Error)) return undefined;
   const match = error.message.match(/(?:HTTP|status(?: has)?|response has status)\D{0,8}(\d{3})/i);
@@ -15,10 +19,12 @@ function statusFromError(error: unknown): number | undefined {
 
 export async function fetchFanClipFile({
   id,
+  kitToken,
   videoUrl,
   fanKey,
 }: {
   id: number;
+  kitToken?: string;
   videoUrl: string;
   fanKey: string;
 }): Promise<string> {
@@ -34,10 +40,26 @@ export async function fetchFanClipFile({
   }
 
   const { id: serverId } = getServer();
-  const destination = new File(Paths.cache, `fan-clip-${serverId}-${id}.mp4`);
-  if (destination.exists) return destination.uri;
+  const key = `${serverId}-${kitToken?.replace(/[^A-Za-z0-9]/g, "") || "x"}-${id}`;
+  const destination = new File(Paths.cache, `fan-clip-${key}.mp4`);
+  const known = fetchedThisRun.get(key);
+  if (known) {
+    const uri = await known.catch(() => null);
+    if (uri && destination.exists) return uri;
+    if (fetchedThisRun.get(key) === known) fetchedThisRun.delete(key);
+    // Another caller may have started the new download while this one waited.
+    const restarted = fetchedThisRun.get(key);
+    if (restarted) return restarted;
+  }
 
+  const download = downloadFanClip(videoUrl, fanKey, destination);
+  fetchedThisRun.set(key, download);
+  return download;
+}
+
+async function downloadFanClip(videoUrl: string, fanKey: string, destination: File): Promise<string> {
   try {
+    if (destination.exists) destination.delete();
     const headers = await mediaHeaders(videoUrl, fanKey);
     const downloaded = await File.downloadFileAsync(videoUrl, destination, { headers });
     return downloaded.uri;

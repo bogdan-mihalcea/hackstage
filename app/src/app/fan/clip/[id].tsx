@@ -141,7 +141,7 @@ export default function FanClipResultScreen() {
 
       let localUri: string;
       try {
-        localUri = await fetchFanClipFile({ id: clipId, videoUrl: readyResponse.video_url, fanKey });
+        localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: readyResponse.video_url, fanKey });
       } catch (error: unknown) {
         if (!(error instanceof ApiRequestError) || error.status !== 403) throw error;
 
@@ -160,7 +160,7 @@ export default function FanClipResultScreen() {
         if (!isReady(refreshed)) throw new Error(DOWNLOAD_ERROR);
         readyResponse = refreshed;
         if (!readyResponse.video_url) throw new Error(DOWNLOAD_ERROR);
-        localUri = await fetchFanClipFile({ id: clipId, videoUrl: readyResponse.video_url, fanKey });
+        localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: readyResponse.video_url, fanKey });
       }
 
       if (!mounted.current || currentRequest.current !== requestKey) return;
