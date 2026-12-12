@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Sticker from '@/components/Sticker.vue';
 
 const steps = [
     {
@@ -38,41 +39,46 @@ const clips = [
     { image: 'clip-mesaj.webp', label: 'Mesaj netrimis' },
     { image: 'clip-tranzitie.webp', label: 'Tranziție pe accent' },
     {
-        image: 'clip-pov.webp',
-        label: 'Scenă POV',
-        position: 'object-[center_30%]',
+        image: 'festival-crowd.webp',
+        label: 'Mulțimea dansează',
+        position: 'object-[82%_center]',
     },
     {
-        image: 'clip-mesaj.webp',
-        label: 'Mesaj netrimis',
-        position: 'object-[center_65%]',
+        image: 'hero-festival.webp',
+        label: 'Festival la apus',
+        position: 'object-[63%_center]',
     },
     {
-        image: 'clip-tranzitie.webp',
-        label: 'Tranziție pe accent',
-        position: 'object-[center_40%]',
+        image: 'festival-crowd.webp',
+        label: 'Scena se aprinde',
+        position: 'object-[42%_center]',
     },
 ];
 const fans = ['fan-1.webp', 'fan-2.webp', 'fan-3.webp', 'fan-4.webp'];
-const qrCells = Array.from({ length: 81 }, (_, index) => {
-    const row = Math.floor(index / 9),
-        col = index % 9;
-    const finder = (r: number, c: number) =>
-        row >= r &&
-        row < r + 3 &&
-        col >= c &&
-        col < c + 3 &&
-        (row === r ||
-            row === r + 2 ||
-            col === c ||
-            col === c + 2 ||
-            (row === r + 1 && col === c + 1));
-    return (
-        finder(0, 0) ||
-        finder(0, 6) ||
-        finder(6, 0) ||
-        (index * 13 + row * 7) % 4 !== 0
-    );
+const qrCells = Array.from({ length: 21 * 21 }, (_, index) => {
+    const row = Math.floor(index / 21);
+    const col = index % 21;
+    for (const [top, left] of [
+        [0, 0],
+        [0, 14],
+        [14, 0],
+    ]) {
+        const innerRow = row - top;
+        const innerCol = col - left;
+        if (innerRow >= 0 && innerRow < 7 && innerCol >= 0 && innerCol < 7) {
+            return (
+                innerRow === 0 ||
+                innerRow === 6 ||
+                innerCol === 0 ||
+                innerCol === 6 ||
+                (innerRow >= 2 &&
+                    innerRow <= 4 &&
+                    innerCol >= 2 &&
+                    innerCol <= 4)
+            );
+        }
+    }
+    return (row * 17 + col * 13 + row * col) % 5 < 2;
 });
 const confetti = Array.from({ length: 24 }, (_, index) => ({
     angle: index * 15,
@@ -99,6 +105,7 @@ onMounted(() => {
         const bars = queryAll<HTMLElement>('.bar');
         const selection = query('.selection');
         const selectionLabel = query('.selection-label');
+        const selectionSticker = query('.selection-sticker');
         const steps = queryAll<HTMLElement>('.step');
         const correction = query('.correction');
         const correctionText = query('.correction-text');
@@ -107,6 +114,7 @@ onMounted(() => {
         const version = query('.version-chip');
         const approvedFrame = query('.approved-frame');
         const approved = query('.approved');
+        const fansSticker = query('.fans-sticker');
         const qr = query('.qr');
         const fans = queryAll<HTMLElement>('.fan');
         const fansLabel = query('.fans-label');
@@ -119,12 +127,14 @@ onMounted(() => {
             !stage ||
             !selection ||
             !selectionLabel ||
+            !selectionSticker ||
             !correction ||
             !correctionText ||
             !swap ||
             !version ||
             !approvedFrame ||
             !approved ||
+            !fansSticker ||
             !qr ||
             !fansLabel ||
             steps.length !== 4 ||
@@ -138,12 +148,22 @@ onMounted(() => {
         gsap.set(bars, { scaleY: 0, transformOrigin: '50% 100%' });
         gsap.set(selection, { left: '0%', borderColor: 'var(--color-ai)' });
         gsap.set(selectionLabel, { autoAlpha: 0 });
-        gsap.set(clipCards, { y: 40, autoAlpha: 0, scale: 0.9 });
+        gsap.set([selectionSticker, approved, fansSticker], {
+            scale: 0,
+            rotation: -20,
+            transformOrigin: '50% 50%',
+        });
+        clipCards.forEach((card, index) => {
+            gsap.set(card, {
+                y: 60,
+                rotation: index % 2 === 0 ? -10 : 10,
+                autoAlpha: 0,
+            });
+        });
         gsap.set(correction, { y: 8, autoAlpha: 0 });
         gsap.set(correctionText, { clipPath: 'inset(0 100% 0 0)' });
         gsap.set(swap, { autoAlpha: 0 });
         gsap.set(approvedFrame, { borderColor: 'transparent' });
-        gsap.set(approved, { autoAlpha: 0 });
         gsap.set(qr, { scale: 0.6, autoAlpha: 0, transformOrigin: '50% 50%' });
         gsap.set(fans, {
             scale: 0.6,
@@ -245,6 +265,11 @@ onMounted(() => {
         );
         timeline.to(selectionLabel, { autoAlpha: 1, duration: 0.2 }, 2.85);
         timeline.to(
+            selectionSticker,
+            { scale: 1, rotation: 0, duration: 0.42, ease: 'back.out(2)' },
+            2.88,
+        );
+        timeline.to(
             bars.slice(29, 40),
             { backgroundColor: 'var(--color-ai)', duration: 0.25 },
             2.85,
@@ -253,8 +278,8 @@ onMounted(() => {
             clipCards,
             {
                 y: 0,
+                rotation: 0,
                 autoAlpha: 1,
-                scale: 1,
                 duration: 0.65,
                 stagger: 0.06,
                 ease: 'power2.out',
@@ -275,7 +300,11 @@ onMounted(() => {
             { borderColor: 'var(--color-artist)', duration: 0.2 },
             6.05,
         );
-        timeline.to(approved, { autoAlpha: 1, duration: 0.2 }, 6.15);
+        timeline.to(
+            approved,
+            { scale: 1, rotation: 0, duration: 0.42, ease: 'back.out(2)' },
+            6.15,
+        );
         timeline.to(
             version,
             {
@@ -288,6 +317,12 @@ onMounted(() => {
         );
         timeline.to(version, { autoAlpha: 1, duration: 0.12 }, 5.97);
         burst(6.35, approvedFrame);
+        timeline.to(approvedFrame, { scale: 1.06, duration: 0.12 }, 6.5);
+        timeline.to(
+            approvedFrame,
+            { scale: 1, duration: 0.16, ease: 'back.out(2)' },
+            6.62,
+        );
         timeline.to(steps, { opacity: 0.35, duration: 0.05 }, 7.5);
         timeline.to(steps[3], { opacity: 1, duration: 0.05 }, 7.5);
         timeline.to(
@@ -307,6 +342,11 @@ onMounted(() => {
             7.95,
         );
         timeline.to(fansLabel, { autoAlpha: 1, duration: 0.2 }, 8.15);
+        timeline.to(
+            fansSticker,
+            { scale: 1, rotation: 0, duration: 0.42, ease: 'back.out(2)' },
+            8.18,
+        );
         timeline.to(otherClips, { opacity: 0.45, duration: 0.25 }, 8.15);
         burst(8.35, query('.fans'), true);
     });
@@ -319,14 +359,19 @@ onBeforeUnmount(() => mm?.revert());
     <section
         id="cum-merge"
         ref="root"
-        class="flex min-h-svh items-center py-2 sm:py-10 lg:py-16"
+        class="flex min-h-svh items-center py-3 sm:py-6 lg:py-8"
     >
         <div
-            class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-2 px-4 sm:gap-5 sm:px-5 lg:grid-cols-[5fr_7fr] lg:gap-10"
+            class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-3 px-4 sm:gap-5 sm:px-5 lg:grid-cols-[4fr_8fr] lg:gap-8"
         >
             <div>
+                <p
+                    class="mb-1 text-xs font-bold tracking-[0.16em] text-ai uppercase sm:text-sm"
+                >
+                    Cum merge
+                </p>
                 <h2
-                    class="mb-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl"
+                    class="mb-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl"
                 >
                     Ce iese dintr-o piesă
                 </h2>
@@ -336,20 +381,20 @@ onBeforeUnmount(() => mm?.revert());
                     <li
                         v-for="step in steps"
                         :key="step.number"
-                        class="step flex gap-2.5 rounded-xl border border-line bg-surface/60 p-2 sm:p-3"
+                        class="step flex gap-2 rounded-xl border border-line bg-surface/60 p-2 sm:gap-2.5 sm:p-3 lg:p-4"
                         :data-step="step.number"
                     >
                         <span
-                            class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold"
+                            class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold sm:size-8"
                             :class="step.color"
                             >{{ step.number }}</span
                         >
                         <span
                             ><strong
-                                class="block text-xs leading-snug sm:text-sm"
+                                class="block text-xs leading-snug sm:text-sm lg:text-base"
                                 >{{ step.title }}</strong
                             ><span
-                                class="mt-1 block text-[0.65rem] leading-snug text-muted sm:text-xs"
+                                class="mt-1 block text-xs leading-snug text-muted sm:text-[13px]"
                                 >{{ step.detail }}</span
                             ></span
                         >
@@ -358,16 +403,18 @@ onBeforeUnmount(() => mm?.revert());
             </div>
 
             <div
-                class="story-stage relative overflow-hidden rounded-2xl border border-line bg-surface p-2 sm:p-4"
+                class="story-stage relative flex min-h-[62svh] flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface p-2.5 sm:p-4 lg:min-h-[78svh] lg:p-6"
                 aria-hidden="true"
             >
                 <div class="mb-2 flex items-center justify-end">
                     <span
-                        class="rounded-full border border-ai/30 bg-ai/15 px-2 py-0.5 text-[0.6rem] font-semibold text-ai"
+                        class="rounded-full border border-ai/30 bg-ai/15 px-2 py-0.5 text-xs font-semibold text-ai"
                         >piesa ta</span
                     >
                 </div>
-                <div class="relative flex h-8 items-end gap-[2px] px-1 sm:h-12">
+                <div
+                    class="relative flex h-10 items-end gap-[2px] px-1 sm:h-14"
+                >
                     <span
                         v-for="(height, index) in bars"
                         :key="index"
@@ -379,19 +426,28 @@ onBeforeUnmount(() => mm?.revert());
                         style="left: 52%; width: 20%"
                     >
                         <span
-                            class="selection-label absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full rounded-t bg-night px-1.5 py-0.5 text-[0.55rem] font-semibold whitespace-nowrap text-artist"
+                            class="selection-label absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full rounded-t bg-night px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-artist"
                             >fragmentul ales · 7–15 s</span
                         >
+                        <Sticker
+                            class="selection-sticker absolute bottom-0 left-1/2 z-20 -translate-x-1/2"
+                            tone="ai"
+                            :tilt="-4"
+                            aria-hidden="true"
+                        >
+                            ✦ ales de AI
+                        </Sticker>
                     </div>
                 </div>
                 <div
                     class="correction mt-2 flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-2 sm:mt-3"
                 >
                     <span
-                        class="correction-text min-w-0 flex-1 truncate text-[0.6rem] text-ink sm:text-xs"
-                        >Înlocuiește primul cadru cu cana de pe birou.</span
+                        class="correction-text min-w-0 flex-1 truncate text-xs text-ink sm:text-[13px]"
+                        >Înlocuiește primul cadru cu mulțimea de la
+                        festival.</span
                     ><span
-                        class="shrink-0 rounded-full bg-artist/15 px-2 py-1 text-[0.55rem] font-semibold text-artist"
+                        class="shrink-0 rounded-full bg-artist/15 px-2 py-1 text-xs font-semibold text-artist"
                         >corectura ta</span
                     >
                 </div>
@@ -414,14 +470,11 @@ onBeforeUnmount(() => mm?.revert());
                         >
                             <p
                                 v-if="item === 0"
-                                class="mb-1 truncate text-[0.52rem] font-semibold text-muted sm:text-[0.6rem]"
+                                class="mb-1 truncate text-xs font-semibold text-muted sm:text-[13px]"
                             >
                                 Fragmentul {{ group + 1 }}
                             </p>
-                            <div
-                                v-else
-                                class="mb-1 h-[0.65rem] sm:h-[0.75rem]"
-                            ></div>
+                            <div v-else class="mb-1 h-4 sm:h-[1.05rem]"></div>
                             <div
                                 class="relative aspect-[9/16] overflow-hidden rounded-lg border border-line bg-raised"
                                 :class="
@@ -441,7 +494,7 @@ onBeforeUnmount(() => mm?.revert());
                                 <img
                                     v-if="group === 0 && item === 0"
                                     class="swap absolute inset-0 h-full w-full object-cover"
-                                    src="/images/landing/fan-1.webp"
+                                    src="/images/landing/clip-festival.webp"
                                     alt=""
                                     loading="lazy"
                                     decoding="async"
@@ -452,7 +505,7 @@ onBeforeUnmount(() => mm?.revert());
                                             ? 'version-chip'
                                             : ''
                                     "
-                                    class="absolute top-1 left-1 rounded bg-night/80 px-1 py-0.5 text-[0.5rem] font-bold text-ink"
+                                    class="absolute top-1 left-1 rounded bg-night/80 px-1 py-0.5 text-xs font-bold text-ink"
                                     >{{
                                         group === 0 && item === 0
                                             ? approvedVersion
@@ -461,14 +514,18 @@ onBeforeUnmount(() => mm?.revert());
                                             : 'v1'
                                     }}</span
                                 >
-                                <span
+                                <Sticker
                                     v-if="group === 0 && item === 0"
-                                    class="approved absolute right-1 bottom-1 left-1 rounded bg-artist px-1 py-0.5 text-center text-[0.5rem] font-bold text-on-artist"
-                                    >✓ Aprobat</span
+                                    class="approved absolute right-1 bottom-1 left-1 justify-center"
+                                    tone="artist"
+                                    :tilt="-3"
+                                    aria-hidden="true"
                                 >
+                                    ✓ aprobat de tine
+                                </Sticker>
                             </div>
                             <p
-                                class="mt-1 truncate text-[0.48rem] leading-tight text-muted sm:text-[0.55rem]"
+                                class="mt-1 truncate text-xs leading-tight text-muted sm:text-[13px]"
                             >
                                 {{ clip.label }}
                             </p>
@@ -477,11 +534,11 @@ onBeforeUnmount(() => mm?.revert());
                 </div>
 
                 <div
-                    class="fans mt-2 flex items-end gap-2 border-t border-line pt-2 sm:mt-3 sm:pt-3"
+                    class="fans relative mt-2 flex w-full flex-wrap items-end justify-center gap-2 border-t border-line pt-8 sm:mt-3 sm:pt-9"
                 >
                     <div class="shrink-0 text-center">
                         <div
-                            class="qr grid size-10 grid-cols-9 grid-rows-9 gap-px rounded bg-white p-1 sm:size-12"
+                            class="qr grid size-14 grid-cols-[repeat(21,minmax(0,1fr))] grid-rows-[repeat(21,minmax(0,1fr))] gap-px rounded-lg bg-white p-1 sm:size-20 lg:size-24"
                         >
                             <i
                                 v-for="(dark, index) in qrCells"
@@ -489,24 +546,35 @@ onBeforeUnmount(() => mm?.revert());
                                 :class="dark ? 'bg-night' : 'bg-white'"
                             ></i>
                         </div>
-                        <span class="mt-1 block text-[0.5rem] text-muted"
+                        <span class="mt-1 block text-xs text-muted"
                             >cod QR</span
                         >
                     </div>
-                    <div class="flex min-w-0 flex-1 items-end gap-1.5">
+                    <div
+                        class="flex min-w-0 items-end justify-center gap-1.5 sm:gap-2"
+                    >
                         <img
                             v-for="(fan, index) in fans"
                             :key="fan"
-                            class="fan aspect-[9/16] w-8 max-w-12 flex-none rounded-md border border-fan object-cover sm:w-12"
+                            class="fan aspect-[9/16] w-9 flex-none rounded-md border border-fan object-cover sm:w-16 lg:w-20"
                             :src="`/images/landing/${fan}`"
                             alt=""
                             loading="lazy"
                             decoding="async"
-                        /><span
-                            class="fans-label ml-1 w-12 shrink-0 text-[0.55rem] leading-tight font-semibold break-words text-fan"
-                            >Versiunile fanilor</span
-                        >
+                        />
                     </div>
+                    <span
+                        class="fans-label basis-full text-center text-xs font-semibold text-fan sm:text-[13px]"
+                        >Versiunile fanilor</span
+                    >
+                    <Sticker
+                        class="fans-sticker absolute top-1 right-2"
+                        tone="fan"
+                        :tilt="3"
+                        aria-hidden="true"
+                    >
+                        ♥ filmarea fanului
+                    </Sticker>
                 </div>
                 <span
                     v-for="(piece, index) in confetti"
