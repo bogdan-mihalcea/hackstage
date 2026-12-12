@@ -4,6 +4,7 @@ namespace App\Kits;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class KitController
 {
@@ -55,6 +56,21 @@ class KitController
         ]);
     }
 
+    public function audio(string $token): BinaryFileResponse|JsonResponse
+    {
+        return $this->fileResponse($token, 'audio_path', 'audio/mp4');
+    }
+
+    public function clip(string $token): BinaryFileResponse|JsonResponse
+    {
+        return $this->fileResponse($token, 'clip_video_path', 'video/mp4');
+    }
+
+    public function poster(string $token): BinaryFileResponse|JsonResponse
+    {
+        return $this->fileResponse($token, 'clip_poster_path', 'image/jpeg');
+    }
+
     private function mediaUrl(Request $request, string $token, string $type, ?string $relativePath): ?string
     {
         if ($relativePath === null || ! is_file(storage_path('app/'.$relativePath))) {
@@ -62,5 +78,30 @@ class KitController
         }
 
         return $request->getSchemeAndHttpHost().'/api/k/'.rawurlencode($token).'/'.$type;
+    }
+
+    /**
+     * @param  'audio_path'|'clip_video_path'|'clip_poster_path'  $column
+     */
+    private function fileResponse(string $token, string $column, string $contentType): BinaryFileResponse|JsonResponse
+    {
+        $kit = Kit::query()->where('token', $token)->first();
+        if ($kit === null) {
+            return response()->json(['message' => 'Kitul nu există sau nu mai e valabil.'], 404);
+        }
+
+        $relativePath = match ($column) {
+            'audio_path' => $kit->audio_path,
+            'clip_video_path' => $kit->clip_video_path,
+            'clip_poster_path' => $kit->clip_poster_path,
+        };
+        if (! is_string($relativePath) || ! is_file(storage_path('app/'.$relativePath))) {
+            return response()->json(['message' => 'Fișierul media nu este disponibil.'], 404);
+        }
+
+        return response()->file(storage_path('app/'.$relativePath), [
+            'Content-Type' => $contentType,
+            'Accept-Ranges' => 'bytes',
+        ]);
     }
 }
