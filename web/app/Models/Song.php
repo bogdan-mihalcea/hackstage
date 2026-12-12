@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Song extends Model
+{
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'duration' => 'float',
+            'lyrics' => 'array',
+            'hook' => 'array',
+            'is_demo' => 'boolean',
+            'is_stage' => 'boolean',
+        ];
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(Batch::class);
+    }
+
+    public function batches(): HasMany
+    {
+        return $this->hasMany(Batch::class);
+    }
+
+    public function footages(): HasMany
+    {
+        return $this->hasMany(Footage::class);
+    }
+
+    public function fragments(): HasMany
+    {
+        return $this->hasMany(Fragment::class);
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Variant::class);
+    }
+}
