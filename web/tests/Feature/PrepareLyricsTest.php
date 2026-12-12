@@ -4,6 +4,7 @@ use App\Jobs\PrepareSong;
 use App\Lyrics\PrepareLyrics;
 use App\Lyrics\WhisperTranscriber;
 use App\Models\Song;
+use App\Models\Version;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
@@ -183,4 +184,128 @@ it('skips the lookup and Whisper when an uploaded LRC exists', function () {
         ->and($song->lyrics_source)->toBe('lrc')
         ->and($song->lyrics[0]['text'])->toBe('Versul artistului');
     Http::assertNothingSent();
+});
+
+function lyricPreparationVersion(Song $song, string $renderStatus = 'gata'): Version
+{
+    $batch = $song->batches()->create(['number' => 1, 'ai_mode' => 'simulat']);
+    $song->update(['batch_id' => $batch->id]);
+    $fragment = $batch->fragments()->create([
+        'song_id' => $song->id,
+        'position' => 1,
+        'author' => 'simulat',
+        'kind' => 'refren',
+        'start' => 1,
+        'end' => 6,
+        'line_ids' => ['L1'],
+        'reason' => 'Fragment de test',
+        'fan_prompt' => 'Filmează la apus.',
+    ]);
+    $variant = $fragment->variants()->create(['song_id' => $song->id, 'format' => 'pov']);
+
+    return $variant->versions()->create(['number' => 1, 'author' => 'ai', 'plan' => [], 'render_status' => $renderStatus]);
+}
+
+it('refreshes lyrics with lookup forced on and leaves existing batches and approved versions intact', function () {
+    config(['seed.lyrics_lookup.enabled' => false, 'seed.whisper.enabled' => true]);
+    $song = lyricPreparationSong(['status' => 'gata', 'lyrics_source' => 'transcriere', 'lyrics' => [['text' => 'Text vechi']]]);
+    $version = lyricPreparationVersion($song);
+    $version->update(['approved_at' => now(), 'kit_token' => 'kit-test', 'output_path' => 'clip.mp4']);
+    $variant = $version->variant;
+    $variant->update(['approved_version_id' => $version->id, 'status' => 'aprobat']);
+    $batch = $song->batch;
+    $batch->update(['ready_at' => now()]);
+    $before = [$batch->fresh()->getRawOriginal(), $variant->fresh()->getRawOriginal(), $version->fresh()->getRawOriginal()];
+
+    Http::fake(['https://lrclib.net/api/get*' => Http::response(lyricPreparationRecord())]);
+    $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()->andReturn(lyricPreparationSegments());
+
+    $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
+        ->expectsOutput('Sursă internet')
+        ->expectsOutput('Rânduri pregătite 3')
+        ->expectsOutput('Rânduri cu timpi din LRCLIB 1')
+        ->expectsOutput('Decalaj estimat +1.00 s')
+        ->assertSuccessful();
+
+    expect($song->refresh()->status)->toBe('versuri')
+        ->and($song->lyrics_source)->toBe('internet')
+        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis!', 'Liniștea rămâne', 'Peste ape'])
+        ->and($song->batch_id)->toBe($batch->id)
+        ->and($song->batches()->count())->toBe(1)
+        ->and([$batch->fresh()->getRawOriginal(), $variant->fresh()->getRawOriginal(), $version->fresh()->getRawOriginal()])->toBe($before);
+    Http::assertSentCount(1);
+});
+
+it('refuses to refresh when song preparation or generation is in progress', function (string $status) {
+    $song = lyricPreparationSong(['status' => $status]);
+    Http::fake();
+
+    $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
+        ->expectsOutput('Piesa sau lotul ei este în pregătire. Așteaptă să se termine.')
+        ->assertFailed();
+    expect($song->refresh()->status)->toBe($status);
+    Http::assertNothingSent();
+    Process::assertNothingRan();
+})->with(['nou', 'pregatire', 'analiza']);
+
+it('refuses to refresh while a clip is queued or rendering even if the song is ready', function (string $status) {
+    $song = lyricPreparationSong(['status' => 'gata']);
+    lyricPreparationVersion($song, $status);
+    Http::fake();
+
+    $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
+        ->expectsOutput('Piesa are clipuri în coadă sau în randare. Așteaptă să se termine.')
+        ->assertFailed();
+    Http::assertNothingSent();
+    Process::assertNothingRan();
+})->with(['in_coada', 'randare']);
+
+it('refuses to overwrite uploaded LRC lyrics', function (string $source, bool $stored) {
+    $song = lyricPreparationSong(['status' => 'versuri', 'lyrics_source' => $source]);
+    if ($stored) {
+        Storage::disk('local')->put("songs/{$song->id}/lyrics.lrc", '[00:02.00] Versul artistului');
+    }
+    Http::fake();
+
+    $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
+        ->expectsOutput('Piesa are versuri dintr-un fișier LRC încărcat.')
+        ->assertFailed();
+    Http::assertNothingSent();
+    Process::assertNothingRan();
+})->with([
+    'LRC source' => ['lrc', false],
+    'LRC file' => ['transcriere', true],
+]);
+
+it('keeps the existing lyrics when the refresh has no usable lyrics', function () {
+    config(['seed.whisper.enabled' => false]);
+    $lyrics = [['text' => 'Text vechi']];
+    $song = lyricPreparationSong(['status' => 'gata', 'lyrics_source' => 'transcriere', 'lyrics' => $lyrics]);
+    Http::fake([
+        'https://lrclib.net/api/get*' => Http::response(status: 404),
+        'https://lrclib.net/api/search*' => Http::response([]),
+    ]);
+
+    $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
+        ->expectsOutput(PrepareLyrics::LRC_REQUIRED)
+        ->assertFailed();
+    expect($song->refresh()->status)->toBe('gata')
+        ->and($song->lyrics_source)->toBe('transcriere')
+        ->and($song->lyrics)->toBe($lyrics);
+});
+
+it('keeps a studio edit made while the command was preparing the lyrics', function () {
+    config(['seed.whisper.enabled' => true]);
+    $song = lyricPreparationSong(['status' => 'versuri', 'lyrics_source' => 'transcriere', 'lyrics' => [['text' => 'Text vechi']]]);
+    Http::fake(['https://lrclib.net/api/get*' => Http::response(lyricPreparationRecord())]);
+    $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()->andReturnUsing(function () use ($song) {
+        $song->fresh()->update(['lyrics' => [['text' => 'Text corectat de artist']]]);
+
+        return lyricPreparationSegments();
+    });
+
+    $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
+        ->expectsOutput('Piesa a fost modificată în timpul pregătirii. Rulează comanda din nou.')
+        ->assertFailed();
+    expect($song->fresh()->lyrics)->toBe([['text' => 'Text corectat de artist']]);
 });
