@@ -11,6 +11,7 @@ import {
 import { Image } from "expo-image";
 import * as Crypto from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -214,6 +215,7 @@ export default function ArtistSongLotScreen() {
   const { songId: songIdParam } = useLocalSearchParams<{ songId: string }>();
   const songId = Number(songIdParam);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const { lot, error, isLoading, refetch } = useLot(songId);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -243,7 +245,8 @@ export default function ArtistSongLotScreen() {
 
   const renderedCount = lot?.variants.filter((variant) => currentVersion(variant)?.render_status === "gata").length ?? 0;
   const approvedCount = lot?.variants.filter((variant) => variant.status === "aprobat").length ?? 0;
-  const counters = lot ? `${renderedCount}/${lot.variants.length} randate · ${approvedCount} aprobate` : null;
+  const approvedWord = approvedCount === 1 ? "aprobat" : "aprobate";
+  const counters = lot ? `${renderedCount}/${lot.variants.length} randate · ${approvedCount} ${approvedWord}` : null;
   const duration = lot?.batch.ready_at ? lotDuration(lot.batch.started_at, lot.batch.ready_at) : null;
 
   useEffect(() => {
@@ -306,7 +309,11 @@ export default function ArtistSongLotScreen() {
 
   return (
     <Screen contentStyle={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(theme.spacing.xl, insets.bottom + theme.spacing.md) }]}
+        showsVerticalScrollIndicator={false}
+        style={styles.scrollView}
+      >
         <BackControl onPress={() => router.back()} />
 
         {isLoading && !lot ? (
@@ -490,10 +497,16 @@ export default function ArtistSongLotScreen() {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    paddingBottom: 0,
+  },
+  scrollView: {
+    flex: 1,
   },
   scrollContent: {
+    flexGrow: 1,
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.xl,
   },
