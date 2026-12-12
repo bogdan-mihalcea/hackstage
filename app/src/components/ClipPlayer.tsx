@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { Image } from "expo-image";
 import { useEvent, useEventListener } from "expo";
 import { useIsFocused } from "expo-router";
@@ -18,6 +18,10 @@ interface ClipPlayerProps {
   localUri?: string;
   /** Show a loading frame when the media is being prepared outside the player. */
   loadingLabel?: string;
+  /** Fill the loading frame with a local preview while the clip is prepared. */
+  loadingPreview?: ReactNode;
+  /** Start playback once, when this mounted player becomes ready. */
+  autoPlay?: boolean;
   /** A fan's private clip: its media is served only to the key that made it. */
   fanKey?: string;
   /** A smaller frame, for a clip shown as an example next to other content. */
@@ -222,7 +226,10 @@ function ClipPlayback({
   );
 }
 
-export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey, compact = false, maxFrameHeight, accessibilityLabel }: ClipPlayerProps) {
+export function ClipPlayer({
+  videoUrl, posterUrl, localUri, loadingLabel, loadingPreview, autoPlay = false,
+  fanKey, compact = false, maxFrameHeight, accessibilityLabel,
+}: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const contentWidth = windowWidth - 2 * theme.spacing.md;
@@ -245,6 +252,8 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
   const [posterSource, setPosterSource] = useState<{ uri: string; headers: Record<string, string> } | null>(null);
   const [retry, setRetry] = useState(0);
   const validVideoUrl = isConfiguredMediaUrl(videoUrl);
+  const focused = useIsFocused();
+  const autoPlayHandled = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -278,6 +287,15 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
     return () => { active = false; };
   }, [fanKey, localUri, player, posterUrl, retry, validVideoUrl, videoUrl]);
 
+  useEffect(() => {
+    if (!autoPlay || autoPlayHandled.current || !headersReady || status !== "readyToPlay") return;
+    autoPlayHandled.current = true;
+    if (focused && AppState.currentState === "active") {
+      player.muted = false;
+      player.play();
+    }
+  }, [autoPlay, focused, headersReady, player, status]);
+
   if (!localUri && !validVideoUrl) {
     // Keep an empty, full-width invitation frame compact since there's no video to size.
     const placeholderStyle = maxFrameHeight === null
@@ -285,12 +303,12 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
       : frameStyle;
     return (
       <View style={placeholderStyle}>
-        {loadingLabel ? (
+        {loadingPreview ?? (loadingLabel ? (
           <View style={styles.loadingOverlay}>
             <ActivityIndicator color={theme.colors.violet} />
             <Text style={styles.stateText}>{loadingLabel}</Text>
           </View>
-        ) : <Placeholder label="Clipul nu e încă disponibil." />}
+        ) : <Placeholder label="Clipul nu e încă disponibil." />)}
       </View>
     );
   }

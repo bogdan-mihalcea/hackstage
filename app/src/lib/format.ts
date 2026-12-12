@@ -42,6 +42,22 @@ export function formatCampaignEndDate(value: string): string {
   return formatDayAndTime(new Date(value));
 }
 
+export function formatCampaignEndDateForVoice(value: string): string {
+  const date = new Date(value);
+  const day = new Intl.DateTimeFormat("ro-RO", { dateStyle: "long" }).format(date);
+  return `${day}, ora ${formatReadTime(date)}`;
+}
+
+export function formatCampaignTimeLeft(end: string, now: number): string | null {
+  const remaining = Date.parse(end) - now;
+  const minute = 60_000;
+  const hour = 60 * minute;
+  if (!(remaining > 0 && remaining < 48 * hour)) return null;
+  return remaining >= hour
+    ? `Mai sunt ${Math.floor(remaining / hour)} h`
+    : `Mai sunt ${Math.ceil(remaining / minute)} min`;
+}
+
 export function formatReadTime(date: Date): string {
   return new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(date);
 }

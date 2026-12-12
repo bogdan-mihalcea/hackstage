@@ -201,12 +201,46 @@ export async function clearPendingClip(token: string): Promise<void> {
   const key = storageKey(token);
   return withStorage(async () => {
     const record = await readPendingClipAtKey(key, token);
-    if (record) {
-      const file = new File(record.fileUri);
-      if (file.exists) file.delete();
-    }
-    await deletePendingKey(key);
+    await clearPendingClipAtKey(key, record);
   });
+}
+
+async function clearPendingClipAtKey(key: string, record: PendingFanClip | null): Promise<void> {
+  if (record) {
+    const file = new File(record.fileUri);
+    if (file.exists) file.delete();
+  }
+  await deletePendingKey(key);
+}
+
+/** Once the result screen owns an accepted upload, it also owns cleaning it up. */
+export function openPendingClipWait(token: string, clipId: number) {
+  const key = storageKey(token);
+  let ownedRecording: PendingFanClip | null = null;
+  const recording = withStorage(async () => {
+    const record = await readPendingClipAtKey(key, token);
+    ownedRecording = record?.fanClipId === clipId ? record : null;
+    return ownedRecording;
+  });
+
+  async function readOwnedRecording(): Promise<PendingFanClip | null> {
+    if (!ownedRecording) return null;
+    const current = await readPendingClipAtKey(key, token);
+    return current?.requestId === ownedRecording.requestId && current.fanClipId === ownedRecording.fanClipId
+      ? current
+      : null;
+  }
+
+  return {
+    recording,
+    discard() {
+      return withStorage(async () => {
+        const record = await readOwnedRecording();
+        if (record) await clearPendingClipAtKey(key, record);
+        ownedRecording = null;
+      });
+    },
+  };
 }
 
 export function clearAllPendingClips(): Promise<void> {

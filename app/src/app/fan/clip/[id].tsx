@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions, useHeaderHeight } from "expo-router/react-navigation";
+import { File } from "expo-file-system";
+import { useKeepAwake } from "expo-keep-awake";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
@@ -19,6 +21,8 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { fetchFanClipFile } from "@/fan/clip-file";
 import { CAPTURE_MODE, FILMING_PATH, recallKit } from "@/fan/kit-session";
+import { openPendingClipWait } from "@/fan/pending-clip";
+import { WaitingClipPreview } from "@/fan/WaitingClipPreview";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
@@ -30,7 +34,7 @@ type ClipScreenState =
   | { kind: "pending" }
   | { kind: "downloading" }
   | { kind: "error"; message: string; action: "retry" | "refilm" }
-  | { kind: "ready"; response: ReadyClip; localUri: string; fanKey: string };
+  | { kind: "ready"; response: ReadyClip; localUri: string; fanKey: string; reveal: boolean };
 
 type SaveState = "idle" | "saving" | "saved" | "denied" | "error";
 
@@ -59,27 +63,42 @@ function isReady(response: FanClipResponse): response is ReadyClip {
   return response.status === "gata";
 }
 
-function DoneToolbar({ onPress }: { onPress: () => void }) {
+function DoneToolbar({ onPress, waiting = false }: { onPress: () => void; waiting?: boolean }) {
   return (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button accessibilityLabel="Încheie și revino." onPress={onPress}>
-        Gata
+      <Stack.Toolbar.Button
+        accessibilityLabel={waiting ? "Renunță la clip și revino la invitație." : "Încheie și revino."}
+        onPress={onPress}
+      >
+        {waiting ? "Renunță" : "Gata"}
       </Stack.Toolbar.Button>
     </Stack.Toolbar>
   );
 }
 
+function WaitingKeepAwake() {
+  useKeepAwake("fan-clip-result-wait");
+  return null;
+}
+
 export default function FanClipResultScreen() {
-  const { id: idParam, token: tokenParam } = useLocalSearchParams<{ id?: string; token?: string }>();
+  const { id: idParam, token: tokenParam, upload } = useLocalSearchParams<{
+    id?: string;
+    token?: string;
+    upload?: string;
+  }>();
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam);
+  const freshUpload = firstParam(upload) === "nou";
   const router = useRouter();
   const navigation = useNavigation();
+  const isFocused = useIsFocused();
   const headerHeight = useHeaderHeight();
   const hasAccess = useRequireAccess();
   const [viewportHeight, setViewportHeight] = useState(0);
   const [actionBarHeight, setActionBarHeight] = useState(0);
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
+  const [waitingUri, setWaitingUri] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [isActive, setIsActive] = useState(AppState.currentState === "active");
   const [consent, setConsent] = useState(false);
@@ -97,12 +116,41 @@ export default function FanClipResultScreen() {
   const entryRefreshInFlight = useRef(false);
   const currentRequest = useRef("");
   const statusRef = useRef<FanClipResponse["status"] | null>(null);
+  const pendingUpload = useRef<ReturnType<typeof openPendingClipWait> | null>(null);
+  const pendingClipId = useRef<number | null>(null);
+  const revealHapticSent = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
+  }, []);
+
+  useEffect(() => {
+    setWaitingUri(null);
+    if (!hasAccess || !token || !Number.isSafeInteger(clipId) || clipId < 1) return;
+    const wait = openPendingClipWait(token, clipId);
+    pendingUpload.current = wait;
+    void wait.recording.then((record) => {
+      if (pendingUpload.current === wait && record && new File(record.fileUri).exists) {
+        setWaitingUri(record.fileUri);
+      }
+    }).catch(() => undefined);
+    return () => {
+      pendingUpload.current = null;
+      void wait.discard().catch(() => undefined);
+    };
+  }, [clipId, hasAccess, token]);
+
+  const discardWaitingFootage = useCallback(async () => {
+    const wait = pendingUpload.current;
+    if (!wait) return;
+    try {
+      await wait.discard();
+    } finally {
+      if (pendingUpload.current === wait) setWaitingUri(null);
+    }
   }, []);
 
   const redirectForAccess = useCallback(() => {
@@ -124,12 +172,15 @@ export default function FanClipResultScreen() {
       if (!mounted.current || currentRequest.current !== requestKey) return;
 
       if (response.status === "in_coada" || response.status === "randare") {
+        pendingClipId.current = clipId;
         statusRef.current = response.status;
         setClipState({ kind: "pending" });
         return;
       }
 
       if (response.status === "eroare") {
+        await discardWaitingFootage().catch(() => undefined);
+        if (!mounted.current || currentRequest.current !== requestKey) return;
         statusRef.current = "eroare";
         setClipState({ kind: "error", message: response.message, action: "refilm" });
         return;
@@ -150,11 +201,14 @@ export default function FanClipResultScreen() {
         const refreshed = await api.fanClip(clipId, fanKey);
         if (!mounted.current || currentRequest.current !== requestKey) return;
         if (refreshed.status === "in_coada" || refreshed.status === "randare") {
+          pendingClipId.current = clipId;
           statusRef.current = refreshed.status;
           setClipState({ kind: "pending" });
           return;
         }
         if (refreshed.status === "eroare") {
+          await discardWaitingFootage().catch(() => undefined);
+          if (!mounted.current || currentRequest.current !== requestKey) return;
           statusRef.current = "eroare";
           setClipState({ kind: "error", message: refreshed.message, action: "refilm" });
           return;
@@ -166,12 +220,18 @@ export default function FanClipResultScreen() {
       }
 
       if (!mounted.current || currentRequest.current !== requestKey) return;
+      const wait = pendingUpload.current;
+      const reveal = pendingClipId.current === clipId || (freshUpload && Boolean(await wait?.recording));
+      await discardWaitingFootage();
+      if (!mounted.current || currentRequest.current !== requestKey) return;
       statusRef.current = "gata";
       setConsent(readyResponse.display_consent);
       setConsentError(false);
       readyFanKey.current = fanKey;
-      setClipState({ kind: "ready", response: readyResponse, localUri, fanKey });
+      setClipState({ kind: "ready", response: readyResponse, localUri, fanKey, reveal });
     } catch (error: unknown) {
+      if (!mounted.current || currentRequest.current !== requestKey) return;
+      await discardWaitingFootage().catch(() => undefined);
       if (!mounted.current || currentRequest.current !== requestKey) return;
       statusRef.current = null;
       if (isAccessError(error)) {
@@ -182,7 +242,7 @@ export default function FanClipResultScreen() {
     } finally {
       requestInFlight.current = false;
     }
-  }, [clipId, redirectForAccess]);
+  }, [clipId, discardWaitingFootage, freshUpload, redirectForAccess, token]);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -313,6 +373,18 @@ export default function FanClipResultScreen() {
     ]);
   }, [clipState, finish, saveClip, saveState]);
 
+  const cancelWait = useCallback(async () => {
+    currentRequest.current = "";
+    setWaitingUri(null);
+    await discardWaitingFootage().catch(() => undefined);
+    if (!mounted.current) return;
+    if (token) {
+      router.dismissTo({ pathname: "/fan/kit/[token]", params: { token } });
+    } else {
+      finish();
+    }
+  }, [discardWaitingFootage, finish, router, token]);
+
   const shareClip = useCallback(async (localUri: string, kitToken?: string) => {
     setShareUnavailable(false);
     try {
@@ -330,6 +402,12 @@ export default function FanClipResultScreen() {
     }
   }, []);
 
+  useEffect(() => {
+    if (clipState.kind !== "ready" || !clipState.reveal || revealHapticSent.current) return;
+    revealHapticSent.current = true;
+    if (isFocused && AppState.currentState === "active") haptics.success();
+  }, [clipState, isFocused]);
+
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
@@ -341,7 +419,14 @@ export default function FanClipResultScreen() {
 
   // The fan clip holds only the fan's own footage, so it never takes the artist clip's label (plan/05).
   const aiLabel = "Montaj asistat de AI";
-  const campaign = token ? recallKit(token)?.kit.campaign ?? null : null;
+  const kit = token ? recallKit(token)?.kit : undefined;
+  const campaign = kit?.campaign ?? null;
+  const isWaiting = clipState.kind === "pending" || clipState.kind === "downloading";
+  const waitLabel = clipState.kind === "pending" ? "Montez clipul…" : "Descarc clipul…";
+  const showWaitingPreview = isWaiting && isFocused && isActive && waitingUri && kit;
+  const canCancelWait = clipState.kind === "pending"
+    || (clipState.kind === "downloading" && (freshUpload || waitingUri !== null))
+    || (clipState.kind === "loading" && freshUpload);
   const entry = clipState.kind === "ready" ? clipState.response.entry : null;
   const contestAction = entry ? {
     label: "Vezi înscrierea",
@@ -363,6 +448,7 @@ export default function FanClipResultScreen() {
 
   return (
     <Screen contentStyle={styles.screen}>
+      {isWaiting && isFocused && isActive ? <WaitingKeepAwake /> : null}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
@@ -372,13 +458,20 @@ export default function FanClipResultScreen() {
       >
         {clipState.kind === "loading" ? (
           <StateView kind="loading" label="Verific clipul…" loadingColor={theme.colors.pink} />
-        ) : clipState.kind === "pending" ? (
-          <StateView kind="loading" label="Montez clipul…" loadingColor={theme.colors.pink} />
-        ) : clipState.kind === "downloading" ? (
-          <View style={styles.content}>
-            <Text style={styles.title}>Descarc clipul…</Text>
-            <ClipPlayer videoUrl={null} posterUrl={null} loadingLabel="Descarc clipul…" />
-          </View>
+        ) : isWaiting ? (
+          showWaitingPreview ? (
+            <View style={styles.content}>
+              <Text style={styles.title}>{waitLabel}</Text>
+              <WaitingClipPreview uri={waitingUri} kit={kit} label={waitLabel} />
+            </View>
+          ) : clipState.kind === "pending" ? (
+            <StateView kind="loading" label={waitLabel} loadingColor={theme.colors.pink} />
+          ) : (
+            <View style={styles.content}>
+              <Text style={styles.title}>{waitLabel}</Text>
+              <ClipPlayer videoUrl={null} posterUrl={null} loadingLabel={waitLabel} />
+            </View>
+          )
         ) : clipState.kind === "error" ? (
           <StateView
             kind="error"
@@ -402,7 +495,13 @@ export default function FanClipResultScreen() {
         ) : (
           <View style={styles.content}>
             <Heading />
-            <ClipPlayer videoUrl={null} posterUrl={null} localUri={clipState.localUri} maxFrameHeight={maxFrameHeight} />
+            <ClipPlayer
+              videoUrl={null}
+              posterUrl={null}
+              localUri={clipState.localUri}
+              maxFrameHeight={maxFrameHeight}
+              autoPlay={clipState.reveal}
+            />
             <View style={styles.aiTag}>
               <Text style={styles.aiTagText}>{aiLabel}</Text>
             </View>
@@ -520,7 +619,7 @@ export default function FanClipResultScreen() {
           />
         </FloatingActionBar>
       ) : null}
-      <DoneToolbar onPress={handleDone} />
+      <DoneToolbar onPress={canCancelWait ? () => void cancelWait() : handleDone} waiting={canCancelWait} />
     </Screen>
   );
 }

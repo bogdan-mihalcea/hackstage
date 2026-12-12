@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -15,7 +15,7 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
-import { formatCampaignEndDate } from "@/lib/format";
+import { formatCampaignEndDate, formatCampaignEndDateForVoice, formatCampaignTimeLeft } from "@/lib/format";
 import { theme } from "@/theme";
 
 type KitState =
@@ -191,9 +191,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
         <Text style={styles.prompt}>{kit.fan_prompt}</Text>
         <View style={styles.chips}>
           {campaign ? <FactChip prize>Premiu: {campaign.reward}</FactChip> : null}
-          {campaign?.ends_at ? (
-            <FactChip>Până pe {formatCampaignEndDate(campaign.ends_at)}</FactChip>
-          ) : null}
+          {campaign?.ends_at ? <DeadlineChip endsAt={campaign.ends_at} /> : null}
           <FactChip>Filmare de {minSeconds}–{maxSeconds} s</FactChip>
           <FactChip>Doar un obiect. Fără oameni în cadru.</FactChip>
         </View>
@@ -252,10 +250,32 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   );
 }
 
-function FactChip({ children, prize = false }: { children: ReactNode; prize?: boolean }) {
+function DeadlineChip({ endsAt }: { endsAt: string }) {
+  const [now, setNow] = useState(Date.now);
+  useFocusEffect(
+    useCallback(() => {
+      setNow(Date.now());
+      const interval = setInterval(() => setNow(Date.now()), 60_000);
+      return () => clearInterval(interval);
+    }, []),
+  );
+  const timeLeft = formatCampaignTimeLeft(endsAt, now);
+  const spokenDeadline = `Până pe ${formatCampaignEndDateForVoice(endsAt)}`;
+  return (
+    <FactChip accessibilityLabel={timeLeft ? `${timeLeft}. ${spokenDeadline}` : spokenDeadline}>
+      {timeLeft ?? `Până pe ${formatCampaignEndDate(endsAt)}`}
+    </FactChip>
+  );
+}
+
+function FactChip({ children, prize = false, accessibilityLabel }: {
+  children: ReactNode;
+  prize?: boolean;
+  accessibilityLabel?: string;
+}) {
   return (
     <View style={[styles.chip, prize && styles.prizeChip]}>
-      <Text style={[styles.chipText, prize && styles.prizeText]}>{children}</Text>
+      <Text accessibilityLabel={accessibilityLabel} style={[styles.chipText, prize && styles.prizeText]}>{children}</Text>
     </View>
   );
 }

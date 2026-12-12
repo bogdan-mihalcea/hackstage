@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
+import { File, Paths } from "expo-file-system";
 import { CameraType, launchCameraAsync, launchImageLibraryAsync, type ImagePickerAsset } from "expo-image-picker";
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { File } from "expo-file-system";
 
 import { api } from "@/api";
 import { getFanKey } from "@/api/fan-key";
@@ -24,7 +24,6 @@ import { recallKit } from "@/fan/kit-session";
 import {
   clearPendingClip,
   readPendingClip,
-  replacePendingClipRequestId,
   savePendingClip,
   updatePendingClipId,
   type PendingFanClip,
@@ -33,7 +32,7 @@ import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
 const SYSTEM_CAMERA_BUTTON = false; // Enable only after testing on an iPhone build without microphone permission.
-const POLL_INTERVAL_MS = 2_000;
+const UPLOAD_RETRY_INTERVAL_MS = 2_000;
 const MISSING_LOCAL_FILE = "Nu mai găsesc filmarea pe telefon. Alege altă filmare.";
 const PENDING_ERRORS: Record<string, string> = {
   "Invalid pending fan clip identity.": "Nu pot continua cu această invitație. Deschide-o din nou.",
@@ -41,7 +40,6 @@ const PENDING_ERRORS: Record<string, string> = {
   "A pending fan clip already exists for this kit.": "Ai deja o filmare în lucru. Redeschide invitația.",
   "Invalid pending fan clip record.": "Nu pot pregăti filmarea. Alege-o din nou.",
   "Invalid fan clip id.": "Nu pot găsi clipul. Redeschide invitația.",
-  "Invalid fan clip request id.": "Nu pot relua montajul. Redeschide invitația.",
   "Cererea salvată nu mai există pe telefon.": "Nu mai găsesc filmarea. Alege altă filmare.",
   "Filmarea salvată nu mai există pe telefon.": "Nu mai găsesc filmarea. Alege altă filmare.",
   "Nu pot deschide această pagină. Revino la ecranul anterior.": "Nu pot deschide această pagină. Revino la ecranul anterior.",
@@ -50,7 +48,7 @@ const PENDING_ERRORS: Record<string, string> = {
   "Trimiterea s-a oprit. Încearcă din nou.": "Trimiterea s-a oprit. Încearcă din nou.",
 };
 
-type ScreenState = "loading" | "alege" | "previzualizare" | "trimit" | "montez" | "retea" | "refuzata" | "randare-eroare";
+type ScreenState = "loading" | "alege" | "previzualizare" | "trimit" | "retea" | "refuzata";
 
 interface SelectedFootage {
   asset: ImagePickerAsset;
@@ -90,13 +88,10 @@ function hasConfiguredOrigin(url: string): boolean {
   }
 }
 
-function hasPendingLocalFile(record: PendingFanClip | null): boolean {
-  if (!record) return false;
-  try {
-    return new File(record.fileUri).exists;
-  } catch {
-    return false;
-  }
+function deletePickerCopy(uri: string) {
+  const cachedFile = new File(uri);
+  const cacheDirectory = Paths.cache.uri.replace(/\/$/, "") + "/";
+  if (cachedFile.uri.startsWith(cacheDirectory) && cachedFile.exists) cachedFile.delete();
 }
 
 function BusyKeepAwake() {
@@ -252,6 +247,7 @@ export default function FanFilmingScreen() {
             if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
             if (response.fan_clip_id !== null) {
               const updated = await updatePendingClipId(token, response.fan_clip_id);
+              if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
               if (!updated) throw new Error("Cererea salvată nu mai există pe telefon.");
               record = updated;
               pendingRef.current = updated;
@@ -278,45 +274,18 @@ export default function FanFilmingScreen() {
             if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
           }
         } else {
-          setScreenState("montez");
-          setErrorMessage(null);
-          try {
-            const fanKey = await getFanKey();
-            const response = await api.fanClip(record.fanClipId, fanKey);
-            if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
-            if (response.status === "gata") {
-              const destination = {
-                pathname: "/fan/clip/[id]",
-                params: { id: String(record.fanClipId), token },
-              };
-              await clearPendingClip(token);
-              pendingRef.current = null;
-              router.replace(destination as never);
-              return;
-            }
-            if (response.status === "eroare") {
-              setErrorMessage(response.message);
-              setScreenState("randare-eroare");
-              return;
-            }
-          } catch (error: unknown) {
-            if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
-            if (isAccessError(error)) {
-              redirectForAccess();
-              return;
-            }
-            if (isNetworkError(error)) {
-              setErrorMessage("S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou.");
-              setScreenState("retea");
-              return;
-            }
-            setErrorMessage(errorText(error));
-            setScreenState("retea");
-            return;
-          }
+          router.replace({
+            pathname: "/fan/clip/[id]",
+            params: {
+              id: String(record.fanClipId),
+              token,
+              ...(initialRecord.fanClipId === null ? { upload: "nou" } : {}),
+            },
+          });
+          return;
         }
 
-        await new Promise<void>((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+        await new Promise<void>((resolve) => setTimeout(resolve, UPLOAD_RETRY_INTERVAL_MS));
       }
     } finally {
       flowRunningRef.current = false;
@@ -401,6 +370,12 @@ export default function FanFilmingScreen() {
         audioOffsetMs: 0,
         source,
       });
+      try {
+        deletePickerCopy(asset.uri);
+      } catch (error: unknown) {
+        await clearPendingClip(token);
+        throw error;
+      }
       if (selectionSequence !== selectionSequenceRef.current) {
         await clearPendingClip(token);
         return;
@@ -474,20 +449,6 @@ export default function FanFilmingScreen() {
     void runClipFlow(record);
   };
 
-  const retryRender = async () => {
-    const record = pendingRef.current;
-    if (!record) return;
-    try {
-      const updated = await replacePendingClipRequestId(token, Crypto.randomUUID());
-      if (!updated) throw new Error("Filmarea salvată nu mai există pe telefon.");
-      pendingRef.current = updated;
-      setProgress(0);
-      void runClipFlow(updated);
-    } catch (error: unknown) {
-      setErrorMessage("Nu pot schimba filmarea acum. Încearcă din nou.");
-    }
-  };
-
   const chooseAnother = async () => {
     try {
       await clearPendingClip(token);
@@ -530,7 +491,7 @@ export default function FanFilmingScreen() {
   return (
     <Screen contentStyle={styles.screen}>
       <Stack.Screen options={{ title: "Filmare" }} />
-      {(screenState === "trimit" || screenState === "montez") && <BusyKeepAwake />}
+      {screenState === "trimit" && <BusyKeepAwake />}
 
       <ScrollView
         contentContainerStyle={[
@@ -613,14 +574,6 @@ export default function FanFilmingScreen() {
           </View>
         )}
 
-        {screenState === "montez" && (
-          <View style={[styles.statusBlock, styles.busyStatusBlock]}>
-            <ActivityIndicator size="large" color={theme.colors.pink} />
-            <Text style={[styles.title, styles.statusTitle]}>Montez clipul…</Text>
-            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
-          </View>
-        )}
-
         {screenState === "retea" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage ?? "S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou."}</Text>
@@ -635,15 +588,6 @@ export default function FanFilmingScreen() {
           </View>
         )}
 
-        {screenState === "randare-eroare" && (
-          <View style={styles.statusBlock}>
-            <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
-            {hasPendingLocalFile(pendingRef.current) ? (
-              <Text style={styles.note}>Filmarea e pe telefon. Poți încerca din nou.</Text>
-            ) : null}
-            <Button accessibilityLabel="Încearcă din nou montajul cu aceeași filmare." label="Încearcă din nou" onPress={() => void retryRender()} variant="filled" color="pink" />
-          </View>
-        )}
       </ScrollView>
       {screenState === "alege" ? (
         <FloatingActionBar
