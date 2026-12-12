@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: 27,
+    fontSize: 28,
     lineHeight: 34,
   },
   formatBadge: {

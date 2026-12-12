@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   prompt: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: 27,
+    fontSize: 28,
     lineHeight: 34,
   },
   kitMeta: {

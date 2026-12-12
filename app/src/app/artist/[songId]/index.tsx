@@ -536,7 +536,8 @@ const styles = StyleSheet.create({
   songTitle: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: 27,
+    fontSize: 28,
+    lineHeight: 34,
     flexShrink: 1,
   },
   artist: {
@@ -623,10 +624,10 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     borderWidth: 1,
     borderColor: theme.colors.lime,
-    backgroundColor: theme.colors.lime,
+    backgroundColor: "#C8F73A1A",
   },
   primaryActionText: {
-    color: theme.colors.onLime,
+    color: theme.colors.lime,
     fontSize: 15,
     fontWeight: "800",
     textAlign: "center",
@@ -716,7 +717,7 @@ const styles = StyleSheet.create({
   approvedLabel: {
     flexShrink: 1,
     color: theme.colors.lime,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textAlign: "right",
   },
@@ -752,7 +753,7 @@ const styles = StyleSheet.create({
   },
   posterPlaceholderText: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: 11,
     textAlign: "center",
   },
   posterOpenLabel: {
@@ -763,7 +764,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     color: theme.colors.text,
     backgroundColor: "#130B26CC",
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "700",
     textAlign: "center",
     paddingVertical: 3,
@@ -808,7 +809,7 @@ const styles = StyleSheet.create({
   },
   exportChipText: {
     color: theme.colors.lime,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "800",
     textAlign: "center",
   },
@@ -825,8 +826,8 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   cardActionText: {
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: "700",
     textAlign: "center",
   },

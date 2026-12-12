@@ -444,7 +444,7 @@ export default function FanFilmingScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, screenState === "alege" && styles.contentTopAligned]}>
         {screenState === "alege" && (
           <>
             <Text style={styles.eyebrow}>KITUL FANULUI</Text>
@@ -523,6 +523,7 @@ const styles = StyleSheet.create({
   cancel: { minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.sm, marginLeft: -theme.spacing.sm },
   cancelText: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
   content: { flexGrow: 1, justifyContent: "center", paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
+  contentTopAligned: { justifyContent: "flex-start", paddingTop: theme.spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   eyebrow: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 12, fontWeight: "800", letterSpacing: 1.2 },
   title: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, lineHeight: 34 },

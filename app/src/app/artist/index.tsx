@@ -139,7 +139,8 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: 30,
+    fontSize: 28,
+    lineHeight: 34,
   },
   state: {
     flex: 1,
