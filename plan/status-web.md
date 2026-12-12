@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 15:54.
+Actualizat: sâmbătă, 12 dec, 15:58.
 
 ## Blocul curent
 
@@ -14,7 +14,9 @@ Actualizat: sâmbătă, 12 dec, 15:54.
 
 ## Făcut
 
-- Jobul lotului folosește `App\Ai\ChoosesFragments` când e legat: răspunsul e validat în cod (`web/app/Songs/FragmentsFromAi.php`), altfel rulează regulile, cu `ai_mode` = `simulat`. Comis local, nepublicat încă (așteaptă studioul).
+- **Studioul web** (15:58, pe `main`): `/studio` cu lista pieselor și formularul „Piesă nouă” (audio + LRC + 4–12 imagini sau filmări, cu etichete), jobul `PrepareSong`, pagina piesei cu „Verifică versurile” (redare pe rând, text, timpi, Refren/Strofă, ștergere) și pornirea lotului; `POST /songs`, `POST /songs/{id}/lyrics`, `/media/songs/…`. Văzut de orchestrator la 1440 și 390 px, fără erori în consolă; drumul complet prin formular l-a rulat implementatorul în browser. 114 teste trec.
+
+- Jobul lotului folosește `App\Ai\ChoosesFragments` când e legat: răspunsul e validat în cod (`web/app/Songs/FragmentsFromAi.php`), altfel rulează regulile, cu `ai_mode` = `simulat`.
 
 - **Aprobarea și corectura în cuvinte** (15:49): `POST /api/variants/{id}/approve` (token de 10 caractere, `App\Kits\IssueKit::run`, repetabilă), `POST /api/variants/{id}/correct` (`request_id`, AI simulat, „Ce am înțeles”: `changed` / `kept` / `rejected`, respingere cu explicație), `lot` cu `kit`, `corrections_count`, `correction_seconds`. 81 de teste trec.
 - **Motorul, finisat:** versurile Lumină pe cuvânt, mișcare lentă pe imaginile statice, „Netrimis” mai mare. Un clip de 13 s iese în ~6,5 s singur (~13 s când se randează trei deodată).
@@ -48,7 +50,6 @@ Actualizat: sâmbătă, 12 dec, 15:54.
 ## În lucru
 
 - [delegat 15:54, gpt-6.2-sol ultrafast, `taskId` …f7efa195-874b-4a8e-91a5-7d4e935b86f2] Serviciile AI peste Codex CLI local (`web/app/Ai/Codex/`): alegerea fragmentelor și corectura, cu schemă JSON strictă; pornite cu `SEED_AI_DRIVER=codex`.
-- [delegat 15:51, gpt-6.2-sol ultrafast, `taskId` …8c26adde-0bb9-43c9-a168-a4453a3fc6a9] Studioul web: „Piesă nouă” (audio + LRC + imagini), `PrepareSong`, „Verifică versurile”, pornirea lotului.
 
 ## Urmează
 
