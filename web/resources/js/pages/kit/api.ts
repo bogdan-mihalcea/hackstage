@@ -5,20 +5,61 @@ export type Kit = {
     limits: { min_seconds: number; max_seconds: number };
     audio_url: string | null;
     clip: { video_url: string | null; poster_url: string | null };
-    campaign: {
-        partner_name: string;
-        title: string;
-        reward: string;
-        hashtag: string | null;
-    } | null;
+    campaign: Campaign | null;
 };
 
-type ClipStatus = {
+export type Campaign = {
+    id: number;
+    partner_name: string;
+    title: string;
+    reward: string;
+    rules: string | null;
+    hashtag: string | null;
+    ends_at: string | null;
+    entry_open: boolean;
+};
+
+export type CampaignEntry = {
+    code: string;
+    status: 'trimisa' | 'verificata' | 'respinsa' | 'castigatoare';
+    post_url: string;
+    post: {
+        author: string | null;
+        title: string | null;
+        thumbnail_url: string | null;
+    };
+    metrics: {
+        views: number | null;
+        likes: number | null;
+        comments: number | null;
+        shares: number | null;
+        measured_at: string;
+    } | null;
+    tiktok_connected: boolean;
+};
+
+export type TikTokVideo = {
+    id: string;
+    title: string;
+    cover_image_url: string | null;
+    share_url: string | null;
+    created_at: string | null;
+    duration: number | null;
+    views: number | null;
+    likes: number | null;
+    suggested: boolean;
+};
+
+export type EntrySubmission = { video_id: string } | { post_url: string };
+
+export type ClipStatus = {
     status: 'in_coada' | 'randare' | 'gata' | 'eroare';
     message: string | null;
     warning: string | null;
     video_url: string | null;
     display_consent: boolean;
+    tiktok: { display_name: string } | null;
+    entry: CampaignEntry | null;
 };
 
 export type Upload = { file: File; durationMs: number; requestId: string };
@@ -146,6 +187,14 @@ export function kitApi(token: string, fanKey: string, signal: AbortSignal) {
             }),
         upload,
         status: (id: number) => json<ClipStatus>(clip(id)),
+        connectTikTok: (id: number) =>
+            json<{ url: string }>(clip(id) + '/tiktok/connect', 'POST', {
+                return: 'browser',
+            }),
+        tiktokVideos: (id: number) =>
+            json<{ videos: TikTokVideo[] }>(clip(id) + '/tiktok/videos'),
+        enterCampaign: (id: number, entry: EntrySubmission) =>
+            json<CampaignEntry>(clip(id) + '/entry', 'POST', entry),
         video: async (url: string) => (await request(url)).blob(),
         consent: (id: number, consent: boolean) =>
             json<{ display_consent: boolean }>(clip(id) + '/consent', 'PUT', {
