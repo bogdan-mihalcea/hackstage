@@ -3,14 +3,16 @@
 namespace App\Campaigns;
 
 use App\Kits\FanClip;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class CampaignEntryController
 {
-    public function store(Request $request, int $id): JsonResponse
+    public function store(Request $request, int $id, TikTokMetrics $metrics): JsonResponse
     {
         $fanKey = $request->header('X-Fan-Key');
         if (! is_string($fanKey) || trim($fanKey) === '') {
@@ -27,45 +29,126 @@ class CampaignEntryController
             return response()->json(['message' => 'Clipul nu e gata încă.'], 409);
         }
 
-        $postUrl = $request->input('post_url');
-        if (! is_string($postUrl) || ! filter_var($postUrl, FILTER_VALIDATE_URL)
-            || parse_url($postUrl, PHP_URL_SCHEME) !== 'https'
-            || ! is_string(parse_url($postUrl, PHP_URL_HOST))) {
-            return response()->json(['message' => 'Linkul postării trebuie să fie o adresă HTTPS validă.'], 422);
-        }
-
-        $entry = CampaignEntry::query()->where('fan_clip_id', $clip->id)->first();
-        if ($entry !== null) {
-            if ($entry->status === 'trimisa') {
-                $this->verifyPost($entry);
-            }
-
-            return response()->json($entry->fresh()->forApi());
-        }
-
         $campaign = Campaign::query()
             ->where('kit_id', $clip->kit_id)
             ->where('status', 'activa')
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
             ->latest('id')
             ->first();
-
-        if ($campaign === null || ($campaign->ends_at !== null && $campaign->ends_at->isPast())) {
+        if ($campaign === null) {
             return response()->json(['message' => 'Înscrierile pentru acest kit nu sunt deschise.'], 409);
         }
 
-        $entry = CampaignEntry::query()->create([
-            'campaign_id' => $campaign->id,
-            'fan_clip_id' => $clip->id,
-            'post_url' => $postUrl,
-            'platform' => self::platformFor($postUrl),
-            'video_id' => self::videoIdFromUrl($postUrl),
-            'code' => CampaignEntry::generateCode(),
-            'status' => 'trimisa',
-        ]);
+        $account = TikTokAccount::query()->where('key_hash', $clip->kitOpen->key_hash)->first();
+        if ($account === null) {
+            return response()->json(['message' => 'Conectează-ți contul TikTok ca să te înscrii.'], 409);
+        }
 
-        $this->verifyPost($entry);
+        $existing = CampaignEntry::query()->where('fan_clip_id', $clip->id)->first();
+        if ($existing !== null) {
+            if ($existing->status === 'trimisa') {
+                $existing->forceFill(['tiktok_account_id' => $account->id])->save();
+                $metrics->refresh($existing);
+            }
 
-        return response()->json($entry->fresh()->forApi());
+            return response()->json($existing->fresh()->forApi());
+        }
+
+        $postUrl = null;
+        $videoId = $request->input('video_id');
+        if (is_string($videoId) && $videoId !== '') {
+            if (preg_match('/^\d{1,32}$/', $videoId) !== 1) {
+                return response()->json(['message' => 'Alege o postare TikTok validă.'], 422);
+            }
+        } else {
+            $inputUrl = $request->input('post_url');
+            if (! is_string($inputUrl) || ! filter_var($inputUrl, FILTER_VALIDATE_URL)
+                || parse_url($inputUrl, PHP_URL_SCHEME) !== 'https'
+                || ! is_string(parse_url($inputUrl, PHP_URL_HOST))
+                || self::platformFor($inputUrl) !== 'tiktok') {
+                return response()->json(['message' => 'Linkul trebuie să fie o postare TikTok HTTPS validă.'], 422);
+            }
+
+            $postUrl = $inputUrl;
+            if (self::hostFor($inputUrl) === 'vm.tiktok.com') {
+                $postUrl = $this->resolveShortUrl($inputUrl);
+                if ($postUrl === null) {
+                    return response()->json(['message' => 'Nu am putut citi linkul scurt TikTok. Verifică linkul și încearcă din nou.'], 422);
+                }
+            }
+
+            $videoId = self::videoIdFromUrl($postUrl);
+            if ($videoId === null) {
+                return response()->json(['message' => 'Linkul nu conține o postare TikTok validă.'], 422);
+            }
+        }
+
+        $lookup = $metrics->queryVideos($account, [$videoId]);
+        if ($lookup['error'] === null) {
+            $video = collect($lookup['videos'])->first(fn (array $candidate): bool => (string) ($candidate['id'] ?? '') === $videoId);
+            if (! is_array($video)) {
+                return response()->json(['message' => 'Postarea asta nu e de pe contul TikTok conectat.'], 422);
+            }
+        } else {
+            $video = null;
+        }
+
+        if (CampaignEntry::query()->where('campaign_id', $campaign->id)->where('video_id', $videoId)->exists()) {
+            return response()->json(['message' => 'Postarea asta e deja înscrisă.'], 409);
+        }
+
+        $shareUrl = is_array($video) ? $this->httpsUrl($video['share_url'] ?? null) : null;
+        $postUrl ??= $shareUrl ?? 'https://www.tiktok.com/@post/video/'.$videoId;
+        $postUrl = $shareUrl ?? $postUrl;
+        $metadata = $this->oEmbed($postUrl);
+        $title = is_array($video)
+            ? trim((string) ($video['video_description'] ?? $video['title'] ?? ''))
+            : '';
+        $hashtag = trim((string) $campaign->hashtag);
+        $hashtagFound = $hashtag === '' || ! is_array($metadata)
+            || ! is_string($metadata['title'] ?? null)
+            || mb_stripos($metadata['title'], $hashtag) !== false;
+
+        try {
+            $entry = DB::transaction(fn (): CampaignEntry => CampaignEntry::query()->create([
+                'campaign_id' => $campaign->id,
+                'fan_clip_id' => $clip->id,
+                'post_url' => $postUrl,
+                'platform' => 'tiktok',
+                'video_id' => $videoId,
+                'code' => CampaignEntry::generateCode(),
+                'status' => is_array($video) ? 'verificata' : 'trimisa',
+                'post_author' => is_array($metadata) && is_string($metadata['author_name'] ?? null)
+                    ? $metadata['author_name']
+                    : $account->display_name,
+                'post_title' => $title !== '' ? $title : null,
+                'post_thumbnail_url' => (is_array($metadata) ? $this->httpsUrl($metadata['thumbnail_url'] ?? null) : null)
+                    ?? (is_array($video) ? $this->httpsUrl($video['cover_image_url'] ?? null) : null),
+                'tiktok_account_id' => $account->id,
+                'views' => is_array($video) ? self::count($video['view_count'] ?? null) : null,
+                'likes' => is_array($video) ? self::count($video['like_count'] ?? null) : null,
+                'comments' => is_array($video) ? self::count($video['comment_count'] ?? null) : null,
+                'shares' => is_array($video) ? self::count($video['share_count'] ?? null) : null,
+                'metrics_at' => is_array($video) ? now() : null,
+                'metrics_checked_at' => is_array($video) ? now() : null,
+                'note' => ! is_array($video)
+                    ? 'Nu am putut verifica postarea acum.'
+                    : (! $hashtagFound ? 'Descrierea nu are hashtag-ul campaniei.' : null),
+            ]));
+        } catch (QueryException) {
+            $existing = CampaignEntry::query()->where('fan_clip_id', $clip->id)->first();
+            if ($existing !== null) {
+                return response()->json($existing->forApi());
+            }
+
+            if (CampaignEntry::query()->where('campaign_id', $campaign->id)->where('video_id', $videoId)->exists()) {
+                return response()->json(['message' => 'Postarea asta e deja înscrisă.'], 409);
+            }
+
+            return response()->json(['message' => 'Nu am putut înregistra înscrierea. Încearcă din nou.'], 500);
+        }
+
+        return response()->json($entry->forApi());
     }
 
     public static function platformFor(string $postUrl): string
@@ -92,74 +175,13 @@ class CampaignEntryController
             : null;
     }
 
-    private function verifyPost(CampaignEntry $entry): void
-    {
-        if ($entry->platform !== 'tiktok') {
-            $entry->forceFill([
-                'status' => 'trimisa',
-                'note' => 'Verificarea automată este disponibilă doar pentru TikTok.',
-            ])->save();
-
-            return;
-        }
-
-        try {
-            $url = $entry->post_url;
-            if (self::hostFor($url) === 'vm.tiktok.com') {
-                $url = $this->resolveShortUrl($url);
-                if ($url === null) {
-                    $this->markUnverified($entry);
-
-                    return;
-                }
-            }
-
-            if (self::platformFor($url) !== 'tiktok') {
-                $this->markUnverified($entry);
-
-                return;
-            }
-
-            $videoId = self::videoIdFromUrl($url);
-            if ($videoId !== null && $entry->video_id !== $videoId) {
-                $entry->forceFill(['video_id' => $videoId])->save();
-            }
-
-            $canonicalUrl = $this->canonicalUrl($url, $videoId);
-            $response = Http::timeout(5)->get('https://www.tiktok.com/oembed', ['url' => $canonicalUrl]);
-            $data = $response->json();
-
-            if (! $response->successful() || ! is_array($data)
-                || ! is_string($data['author_name'] ?? null)
-                || ! is_string($data['title'] ?? null)
-                || ! is_string($data['thumbnail_url'] ?? null)) {
-                $this->markUnverified($entry);
-
-                return;
-            }
-
-            $campaign = $entry->campaign;
-            $hashtag = trim((string) $campaign?->hashtag);
-            $hashtagFound = $hashtag === '' || mb_stripos($data['title'], $hashtag) !== false;
-
-            $entry->forceFill([
-                'video_id' => $videoId,
-                'post_author' => $data['author_name'],
-                'post_title' => $data['title'],
-                'post_thumbnail_url' => $data['thumbnail_url'],
-                'status' => $hashtagFound ? 'verificata' : 'trimisa',
-                'note' => $hashtagFound ? null : 'Descrierea nu are hashtag-ul campaniei.',
-            ])->save();
-        } catch (Throwable) {
-            $this->markUnverified($entry);
-        }
-    }
-
     private function resolveShortUrl(string $url): ?string
     {
-        $response = Http::timeout(5)
-            ->withOptions(['allow_redirects' => false])
-            ->get($url);
+        try {
+            $response = Http::timeout(5)->withOptions(['allow_redirects' => false])->get($url);
+        } catch (Throwable) {
+            return null;
+        }
 
         $location = $response->header('Location');
         if (! is_string($location) || $location === '') {
@@ -174,34 +196,39 @@ class CampaignEntryController
             $resolved = $location;
         }
 
-        if (filter_var($resolved, FILTER_VALIDATE_URL)
-            && parse_url($resolved, PHP_URL_SCHEME) === 'https') {
-            return $resolved;
-        }
-
-        return null;
+        return filter_var($resolved, FILTER_VALIDATE_URL)
+            && parse_url($resolved, PHP_URL_SCHEME) === 'https'
+            && self::platformFor($resolved) === 'tiktok'
+            ? $resolved
+            : null;
     }
 
-    private function canonicalUrl(string $url, ?string $videoId): string
+    /** @return array<string, mixed>|null */
+    private function oEmbed(string $url): ?array
     {
-        $path = (string) parse_url($url, PHP_URL_PATH);
-        if ($videoId !== null && preg_match('~(?:^|/)(@[^/]+)/video/\d+~', $path, $matches) === 1) {
-            return 'https://www.tiktok.com/'.$matches[1].'/video/'.$videoId;
-        }
+        try {
+            $response = Http::timeout(5)->get('https://www.tiktok.com/oembed', ['url' => $url]);
+            $data = $response->json();
 
-        return $url;
+            return $response->successful() && is_array($data) ? $data : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
-    private function markUnverified(CampaignEntry $entry): void
+    private function httpsUrl(mixed $url): ?string
     {
-        $entry->forceFill([
-            'status' => 'trimisa',
-            'note' => 'Nu am putut verifica postarea acum.',
-        ])->save();
+        return is_string($url) && filter_var($url, FILTER_VALIDATE_URL)
+            && parse_url($url, PHP_URL_SCHEME) === 'https' ? $url : null;
     }
 
     private static function hostFor(string $url): string
     {
         return strtolower((string) parse_url($url, PHP_URL_HOST));
+    }
+
+    private static function count(mixed $value): ?int
+    {
+        return is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
     }
 }
