@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import Sticker from '@/components/Sticker.vue';
 import KitShare from './KitShare.vue';
 import { aiModeLabel, newRequestId, postVariant, rendering } from './useLot';
 import type {
@@ -29,9 +30,15 @@ const formats = {
     tranzitie: 'Tranziție',
 };
 const variantStatuses = {
-    propus: 'Propus',
-    aprobat: 'Aprobat',
-    exclus: 'Exclus',
+    propus: { label: 'Propus', tone: 'border-ai/25 bg-ai/15 text-ai' },
+    aprobat: {
+        label: 'Aprobat',
+        tone: 'border-artist/30 bg-artist/15 text-artist',
+    },
+    exclus: {
+        label: 'Exclus',
+        tone: 'border-red-300/30 bg-red-400/10 text-red-200',
+    },
 };
 const renderStatuses = {
     in_coada: 'În coadă',
@@ -279,35 +286,28 @@ function play(event: Event) {
 <template>
     <article
         v-if="version"
-        class="min-w-0 rounded-xl border bg-surface p-3"
-        :class="
-            variant.status === 'aprobat' ? 'border-artist/50' : 'border-line'
-        "
+        class="min-w-0 studio-enter studio-panel p-4"
+        :class="variant.status === 'aprobat' ? 'studio-approved' : undefined"
         :aria-labelledby="`variant-${variant.id}`"
     >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4
-                :id="`variant-${variant.id}`"
-                class="font-display text-base font-bold"
-            >
-                {{ formats[variant.format] }}
+        <div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
+            <h4 :id="`variant-${variant.id}`" class="font-display">
+                <Sticker tone="ai" :tilt="variant.format === 'mesaj' ? 3 : -4">
+                    {{ formats[variant.format] }}
+                </Sticker>
             </h4>
             <span
-                class="rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold"
-                :class="
-                    variant.status === 'aprobat'
-                        ? 'bg-artist/10 text-artist'
-                        : 'bg-raised text-muted'
-                "
+                class="rounded-full border px-2.5 py-0.5 text-[13px] leading-5 font-bold"
+                :class="variantStatuses[variant.status].tone"
                 aria-live="polite"
             >
-                {{ variantStatuses[variant.status] }}
+                {{ variantStatuses[variant.status].label }}
             </span>
         </div>
 
         <div
             v-if="variant.versions.length > 1"
-            class="mt-2 flex flex-wrap gap-1"
+            class="mt-3 flex flex-wrap gap-1.5"
             role="group"
             aria-label="Versiunile clipului"
         >
@@ -331,46 +331,54 @@ function play(event: Event) {
         </div>
 
         <div
-            class="mt-2 aspect-[9/16] max-h-80 w-full overflow-hidden rounded-lg border border-line bg-night"
+            class="mt-4 rounded-2xl bg-linear-to-b from-night/80 via-ai/10 to-night/80 px-2 py-3"
         >
-            <video
-                v-if="version.render_status === 'gata' && version.video_url"
-                :key="version.id"
-                ref="video"
-                :src="version.video_url"
-                :poster="version.poster_url ?? undefined"
-                :aria-label="`${formats[variant.format]} · v${version.number}`"
-                class="h-full w-full object-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-artist"
-                controls
-                playsinline
-                preload="none"
-                @play="play"
-            ></video>
             <div
-                v-else
-                class="grid h-full place-content-center gap-2 p-4 text-center text-sm break-words text-muted"
-                aria-live="polite"
+                class="mx-auto aspect-[9/16] w-full max-w-[14rem] overflow-hidden rounded-xl border border-white/15 bg-night shadow-lg shadow-black/55"
             >
-                <p class="font-semibold">
-                    {{ renderStatuses[version.render_status] }}
-                </p>
-                <p v-if="version.message">{{ version.message }}</p>
+                <video
+                    v-if="version.render_status === 'gata' && version.video_url"
+                    :key="version.id"
+                    ref="video"
+                    :src="version.video_url"
+                    :poster="version.poster_url ?? undefined"
+                    :aria-label="`${formats[variant.format]} · v${version.number}`"
+                    class="h-full w-full object-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-artist"
+                    controls
+                    playsinline
+                    preload="none"
+                    @play="play"
+                ></video>
+                <div
+                    v-else
+                    class="grid h-full place-content-center gap-2 p-4 text-center text-sm wrap-anywhere"
+                    :class="rendering(version) ? 'text-muted' : 'text-red-200'"
+                    aria-live="polite"
+                >
+                    <p class="font-semibold">
+                        {{ renderStatuses[version.render_status] }}
+                    </p>
+                    <p v-if="version.message">{{ version.message }}</p>
+                </div>
             </div>
         </div>
 
-        <p class="mt-2 text-[13px] font-semibold text-ai">
+        <p
+            class="mt-3 inline-flex w-fit max-w-full items-start gap-1.5 rounded-lg border border-ai/20 bg-ai/10 px-2.5 py-1 text-[13px] font-semibold text-ai"
+        >
+            <span aria-hidden="true">✦</span>
             {{ version.plan.ai_label || 'Montaj asistat de AI' }}
         </p>
         <p
             v-if="version.render_ms !== null"
-            class="mt-0.5 text-[13px] text-muted"
+            class="mt-1.5 text-[13px] text-muted"
         >
             Randat în {{ (version.render_ms / 1000).toLocaleString('ro-RO') }} s
         </p>
 
         <div
             v-if="version.changes"
-            class="mt-4 space-y-2 rounded-xl border border-line bg-night/60 p-3 text-sm break-words"
+            class="mt-4 space-y-2 rounded-xl border border-ai/20 bg-ai/8 p-3 text-sm break-words"
         >
             <h4 class="font-bold text-ai">Ce am înțeles</h4>
             <p>{{ version.changes.summary }}</p>
@@ -406,7 +414,7 @@ function play(event: Event) {
                     </li>
                 </ul>
             </details>
-            <div v-if="version.changes.rejected.length" class="text-fan">
+            <div v-if="version.changes.rejected.length" class="text-red-200">
                 <p class="font-bold">Ce nu s-a putut aplica</p>
                 <ul class="mt-1 list-disc space-y-1 pl-4">
                     <li
@@ -441,7 +449,8 @@ function play(event: Event) {
             <button
                 v-if="version.id !== variant.approved_version_id && !confirming"
                 type="button"
-                :class="button"
+                class="studio-primary"
+                :class="focus"
                 :disabled="correctionPending || approving"
                 @click="confirmApproval(version)"
             >
@@ -467,7 +476,7 @@ function play(event: Event) {
                         :id="`instruction-${variant.id}`"
                         ref="correctionField"
                         v-model="instruction"
-                        class="mt-1 block min-h-24 w-full min-w-0 rounded-lg border border-line bg-night/60 p-3 text-sm text-ink disabled:opacity-50"
+                        class="mt-1 block min-h-24 w-full min-w-0 rounded-xl border border-white/15 bg-night/75 p-3 text-base text-ink disabled:opacity-50 sm:text-sm"
                         :class="focus"
                         maxlength="500"
                         required
@@ -497,7 +506,7 @@ function play(event: Event) {
                     Trimite corectura
                 </button>
             </fieldset>
-            <div class="text-sm break-words text-fan" aria-live="polite">
+            <div class="text-sm break-words text-red-200" aria-live="polite">
                 <p v-if="correctionError" class="mt-2">{{ correctionError }}</p>
                 <div v-if="refusal" class="mt-2 space-y-1">
                     <p class="font-bold">{{ refusal.summary }}</p>
@@ -525,7 +534,7 @@ function play(event: Event) {
 
         <div
             v-if="confirming"
-            class="mt-4 space-y-2 border-t border-line pt-4 text-sm"
+            class="mt-4 space-y-2 rounded-xl border border-artist/25 bg-artist/8 p-3 text-sm"
         >
             <p>
                 Aprobi v{{ confirming.number }}? Fanii primesc kitul acestui
@@ -535,7 +544,8 @@ function play(event: Event) {
                 <button
                     ref="confirmButton"
                     type="button"
-                    :class="button"
+                    class="studio-primary"
+                    :class="focus"
                     :disabled="approving"
                     @click="approve"
                 >
@@ -552,7 +562,9 @@ function play(event: Event) {
             </div>
             <div aria-live="polite">
                 <p v-if="approving" class="text-muted">Pregătesc kitul…</p>
-                <p v-if="approvalError" class="text-fan">{{ approvalError }}</p>
+                <p v-if="approvalError" class="text-red-200">
+                    {{ approvalError }}
+                </p>
             </div>
         </div>
 
@@ -572,3 +584,10 @@ function play(event: Event) {
         </p>
     </article>
 </template>
+
+<style scoped>
+.studio-approved {
+    border-color: rgb(200 247 58 / 0.53);
+    box-shadow: 0 0 26px rgb(200 247 58 / 0.15);
+}
+</style>

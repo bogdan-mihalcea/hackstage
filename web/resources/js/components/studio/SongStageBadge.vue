@@ -1,7 +1,7 @@
 <template>
     <span
         title="Vizibilă doar echipei"
-        class="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-muted"
+        class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-night/55 px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-muted"
     >
         <svg
             viewBox="0 0 16 16"

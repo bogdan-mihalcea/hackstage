@@ -5,7 +5,9 @@ defineProps<{ songTitle?: string }>();
 </script>
 
 <template>
-    <header class="border-b border-line bg-surface/40">
+    <header
+        class="sticky top-0 z-30 border-b border-white/10 bg-night/85 backdrop-blur-xl"
+    >
         <div
             class="studio-shell grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-1.5 sm:gap-x-5"
         >
@@ -36,16 +38,21 @@ defineProps<{ songTitle?: string }>();
                     </svg>
                     Seed
                 </Link>
-                <span class="h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+                <span
+                    class="h-6 w-px shrink-0 bg-white/15"
+                    aria-hidden="true"
+                />
                 <Link
                     v-if="songTitle"
                     href="/studio"
-                    class="inline-flex min-h-11 shrink-0 items-center rounded-md text-sm font-semibold text-muted hover:text-ink"
+                    class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-1 text-sm font-semibold text-muted transition-colors hover:bg-raised hover:text-artist sm:px-2"
                 >
                     Studio
                 </Link>
                 <template v-if="songTitle">
-                    <span class="text-muted/70" aria-hidden="true">/</span>
+                    <span class="shrink-0 text-muted/70" aria-hidden="true"
+                        >›</span
+                    >
                     <span
                         class="min-w-0 truncate text-sm font-semibold text-ink"
                         :title="songTitle"
@@ -55,7 +62,7 @@ defineProps<{ songTitle?: string }>();
                 </template>
                 <span
                     v-else
-                    class="text-sm font-semibold text-ink"
+                    class="rounded-full border border-artist/25 bg-artist/8 px-3 py-1 text-sm font-semibold text-artist"
                     aria-current="page"
                     >Studio</span
                 >

@@ -276,11 +276,12 @@ function deleteRow(index: number, row: EditableLyric) {
 onUnmounted(clearRowPlayback);
 
 const fieldClass =
-    'min-h-11 w-full min-w-0 rounded-lg border border-line bg-night/60 px-2.5 text-base text-ink sm:text-sm';
+    'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-night/70 px-2.5 text-base text-ink sm:text-sm';
 const tonedButton =
-    'min-h-11 rounded-lg border border-line bg-raised px-3 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:opacity-50';
+    'min-h-11 rounded-xl border border-white/15 bg-night/40 px-3 py-2 text-sm font-bold text-ink transition-colors hover:border-artist/45 hover:bg-raised hover:text-artist disabled:opacity-50';
 const lyricGrid =
     'lg:grid-cols-[2.75rem_minmax(0,1fr)_4.75rem_4.75rem_8.25rem_2.75rem]';
+const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
 </script>
 
 <template>
@@ -293,23 +294,37 @@ const lyricGrid =
         />
     </StudioHeader>
 
-    <main class="studio-shell pt-5 pb-12 sm:pt-7">
-        <div class="flex min-w-0 items-center gap-3 sm:gap-5">
+    <main class="studio-ambient studio-shell pt-5 pb-16 sm:pt-8">
+        <div
+            class="studio-song-hero relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-3xl border border-white/15 p-4 sm:min-h-60 sm:gap-7 sm:p-8"
+        >
+            <img
+                v-if="cover"
+                :src="cover"
+                alt=""
+                class="absolute inset-0 -z-20 size-full scale-110 object-cover object-[center_45%] opacity-65 blur-2xl"
+            />
+            <div
+                class="studio-hero-wash absolute inset-0 -z-10"
+                aria-hidden="true"
+            ></div>
             <SongCover
                 :title="song.title"
-                :url="footages[0]?.thumbnail_url ?? null"
-                class="w-16 text-2xl sm:w-20 sm:text-3xl"
+                :url="cover"
+                class="w-18 text-3xl sm:w-32 sm:text-5xl"
             />
             <div class="min-w-0">
                 <h1
-                    class="text-[2rem] leading-tight font-extrabold tracking-tight wrap-break-word sm:text-4xl"
+                    class="text-[clamp(1.9rem,5.6vw,4.75rem)] leading-[1.02] font-extrabold tracking-tight wrap-break-word"
                 >
                     {{ song.title }}
                 </h1>
-                <p class="mt-0.5 text-base wrap-break-word text-muted">
+                <p
+                    class="mt-1.5 text-base wrap-break-word text-muted sm:text-xl"
+                >
                     {{ song.artist }}
                 </p>
-                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <div class="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <SongStatus :status="song.status" :batch="batch" />
                     <SongStageBadge v-if="song.is_stage" />
                     <span
@@ -319,20 +334,20 @@ const lyricGrid =
                     >
                     <span
                         v-if="song.duration > 0"
-                        class="px-1 text-[13px] text-muted tabular-nums"
+                        class="rounded-full border border-white/15 bg-night/55 px-2.5 py-0.5 font-mono text-[13px] leading-5 text-ink tabular-nums"
                         >{{ clockTime(song.duration) }}</span
                     >
                 </div>
                 <p
                     v-if="song.import_source"
-                    class="mt-2 max-w-prose text-[13px] wrap-break-word text-muted"
+                    class="mt-2 max-w-3xl text-[13px] wrap-break-word text-muted"
                 >
                     Sunet luat de pe YouTube:
                     <a
                         :href="`https://www.youtube.com/watch?v=${song.import_source.youtube_id}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="font-semibold text-artist underline"
+                        class="inline-block min-h-11 content-center rounded font-semibold text-artist underline underline-offset-4"
                         >{{
                             song.import_source.youtube_title ??
                             song.import_source.youtube_id
@@ -349,27 +364,33 @@ const lyricGrid =
         </div>
 
         <ol
-            class="mt-5 grid grid-cols-4 border-y border-line py-2 sm:mt-6 sm:max-w-2xl"
+            class="mt-4 grid grid-cols-4 studio-panel px-2 py-4 sm:mt-5 sm:px-7 sm:py-5"
             aria-label="Etapele piesei"
         >
             <li
                 v-for="(step, index) in workflow"
                 :key="step"
                 :aria-current="index === currentStep ? 'step' : undefined"
-                class="flex min-w-0 items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold sm:justify-start sm:gap-2 sm:px-2"
-                :class="
-                    index === currentStep ? 'bg-raised text-ink' : 'text-muted'
-                "
+                class="relative flex min-w-0 flex-col items-center gap-2 text-xs font-bold sm:text-sm"
+                :class="index <= currentStep ? 'text-ink' : 'text-muted'"
             >
                 <span
+                    v-if="index < workflow.length - 1"
+                    class="absolute top-[15px] left-1/2 h-0.5 w-full sm:top-[17px]"
+                    :class="
+                        index < currentStep ? 'bg-artist/70' : 'bg-white/15'
+                    "
                     aria-hidden="true"
-                    class="grid size-5 shrink-0 place-items-center rounded-full border text-[11px] leading-none"
+                ></span>
+                <span
+                    aria-hidden="true"
+                    class="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border text-xs leading-none sm:size-9"
                     :class="
                         index === currentStep
-                            ? 'border-artist bg-artist text-on-artist'
+                            ? 'studio-current-step border-2 border-artist bg-night text-artist'
                             : index < currentStep
-                              ? 'border-artist/40 text-artist'
-                              : 'border-line'
+                              ? 'border-artist bg-artist text-on-artist'
+                              : 'border-white/15 bg-night'
                     "
                 >
                     {{ index < currentStep ? '✓' : index + 1 }}
@@ -383,11 +404,14 @@ const lyricGrid =
 
         <section
             v-if="workInProgress && song.status !== 'analiza'"
-            class="mt-5 max-w-2xl rounded-xl border border-line bg-surface p-4 sm:p-5"
+            class="mt-6 max-w-2xl studio-panel p-4 sm:p-6"
             aria-labelledby="preparation-heading"
         >
             <div class="flex items-center justify-between gap-2">
-                <h2 id="preparation-heading" class="text-xl font-bold">
+                <h2
+                    id="preparation-heading"
+                    class="text-2xl font-extrabold tracking-tight"
+                >
                     Pregătirea piesei
                 </h2>
                 <span
@@ -443,11 +467,13 @@ const lyricGrid =
 
         <section
             v-else-if="song.status === 'eroare'"
-            class="mt-5 max-w-2xl rounded-xl border border-fan/25 bg-surface p-4 sm:p-5"
+            class="mt-6 max-w-2xl rounded-2xl border border-red-300/25 bg-surface p-4 sm:p-6"
         >
-            <h2 class="text-xl font-bold">Piesa are nevoie de atenție</h2>
+            <h2 class="text-2xl font-extrabold tracking-tight">
+                Piesa are nevoie de atenție
+            </h2>
             <p
-                class="mt-1 max-w-prose text-[15px] wrap-break-word text-fan"
+                class="mt-1 max-w-prose text-[15px] wrap-break-word text-red-200"
                 role="alert"
             >
                 {{ song.error }}
@@ -462,10 +488,13 @@ const lyricGrid =
 
         <section
             v-else-if="song.status === 'versuri'"
-            class="mt-5"
+            class="mt-6 sm:mt-8"
             aria-labelledby="lyrics-heading"
         >
-            <h2 id="lyrics-heading" class="text-xl font-bold">
+            <h2
+                id="lyrics-heading"
+                class="text-2xl font-extrabold tracking-tight sm:text-3xl"
+            >
                 Verifică versurile
             </h2>
             <p class="mt-1 max-w-prose text-[15px] leading-relaxed text-muted">
@@ -483,9 +512,11 @@ const lyricGrid =
                 Verifică textul și timpii.
             </p>
 
-            <div class="sticky top-0 z-10 mt-3 bg-night py-2">
+            <div
+                class="sticky top-16 z-20 mt-3 bg-night/85 py-2 backdrop-blur-xl"
+            >
                 <div
-                    class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5 sm:px-3"
+                    class="flex min-w-0 flex-wrap items-center justify-between gap-2 studio-panel p-2.5 sm:px-3"
                 >
                     <audio
                         ref="audio"
@@ -522,7 +553,7 @@ const lyricGrid =
                 </div>
                 <p
                     v-if="playbackError"
-                    class="mt-1 text-sm text-fan"
+                    class="mt-1 text-sm text-red-200"
                     role="alert"
                 >
                     {{ playbackError }}
@@ -539,11 +570,13 @@ const lyricGrid =
                         <span></span><span>Vers</span><span>Început (s)</span
                         ><span>Sfârșit (s)</span><span>Secțiune</span>
                     </div>
-                    <ol class="grid gap-1.5 [&_:is(button,input)]:scroll-my-32">
+                    <ol
+                        class="grid gap-2 [&_:is(button,input)]:scroll-mt-52 [&_:is(button,input)]:scroll-mb-28"
+                    >
                         <li
                             v-for="(row, index) in form.lyrics"
                             :key="row.id"
-                            class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2 rounded-lg border p-2 lg:items-center lg:py-1.5"
+                            class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2 rounded-xl border p-2 transition-colors hover:border-artist/30 lg:items-center lg:py-1.5"
                             :class="[
                                 lyricGrid,
                                 rowPlayback?.id === row.id
@@ -631,7 +664,7 @@ const lyricGrid =
                             </div>
                             <button
                                 type="button"
-                                class="col-start-4 row-start-2 grid size-11 place-items-center rounded-lg text-muted hover:bg-raised hover:text-fan disabled:opacity-40 lg:col-start-auto lg:row-start-auto"
+                                class="col-start-4 row-start-2 grid size-11 place-items-center rounded-lg text-muted hover:bg-raised hover:text-red-200 disabled:opacity-40 lg:col-start-auto lg:row-start-auto"
                                 :aria-label="`Șterge rândul ${index + 1}`"
                                 :disabled="form.lyrics.length < 2"
                                 @click="deleteRow(index, row)"
@@ -653,7 +686,7 @@ const lyricGrid =
                             </button>
                             <p
                                 v-if="rowError(index)"
-                                class="col-span-full text-sm wrap-break-word text-fan"
+                                class="col-span-full text-sm wrap-break-word text-red-200"
                                 role="alert"
                             >
                                 {{ rowError(index) }}
@@ -662,15 +695,15 @@ const lyricGrid =
                     </ol>
                 </fieldset>
 
-                <div class="sticky bottom-0 z-10 bg-night py-2">
-                    <div
-                        class="rounded-xl border border-line bg-surface p-2.5 sm:px-3"
-                    >
+                <div
+                    class="sticky bottom-0 z-20 bg-night/85 py-2 backdrop-blur-xl"
+                >
+                    <div class="studio-panel p-2.5 sm:px-3">
                         <p
                             v-if="
                                 form.errors.lyrics || generateForm.errors.batch
                             "
-                            class="mb-2 text-sm text-fan"
+                            class="mb-2 text-sm text-red-200"
                             role="alert"
                         >
                             {{
@@ -693,7 +726,7 @@ const lyricGrid =
                             </button>
                             <button
                                 type="submit"
-                                class="min-h-11 rounded-lg bg-artist px-3 py-2 text-sm font-extrabold text-on-artist hover:bg-artist/90 disabled:opacity-50"
+                                class="studio-primary"
                                 :disabled="saving"
                                 @click.prevent="saveLyrics(true)"
                             >
@@ -706,19 +739,22 @@ const lyricGrid =
 
             <section
                 v-if="footages.length"
-                class="mt-5"
+                class="mt-8"
                 aria-labelledby="footage-heading"
             >
-                <h2 id="footage-heading" class="text-xl font-bold">
+                <h2
+                    id="footage-heading"
+                    class="text-2xl font-extrabold tracking-tight"
+                >
                     Imagini și filmări
                 </h2>
                 <ul
-                    class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6"
+                    class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6"
                 >
                     <li
                         v-for="footage in footages"
                         :key="footage.id"
-                        class="min-w-0 overflow-hidden rounded-lg border border-line bg-surface"
+                        class="min-w-0 overflow-hidden studio-panel transition-colors hover:border-ai/45"
                     >
                         <img
                             v-if="footage.thumbnail_url"
@@ -733,12 +769,12 @@ const lyricGrid =
                         >
                             Filmare
                         </div>
-                        <p class="p-2 text-[13px] wrap-break-word">
+                        <p class="p-3 text-[13px] wrap-break-word">
                             {{ footage.label }}
                         </p>
                         <p
                             v-if="footage.origin === 'ai_image'"
-                            class="px-2 pb-2 text-[13px] text-ai"
+                            class="px-3 pb-3 text-[13px] text-ai"
                         >
                             Imagine generată cu AI
                         </p>
@@ -750,7 +786,7 @@ const lyricGrid =
         <LotBoard
             v-if="showLot"
             :key="song.id"
-            class="mt-5"
+            class="mt-6 sm:mt-8"
             :song-id="song.id"
             :generating="song.status === 'analiza'"
             :toned-button="tonedButton"
@@ -768,7 +804,7 @@ const lyricGrid =
                 </button>
                 <p
                     v-if="generateForm.errors.batch"
-                    class="mt-2 text-sm text-fan"
+                    class="mt-2 text-sm text-red-200"
                     role="alert"
                 >
                     {{ generateForm.errors.batch }}
@@ -777,3 +813,30 @@ const lyricGrid =
         </LotBoard>
     </main>
 </template>
+
+<style scoped>
+.studio-song-hero {
+    background: linear-gradient(120deg, #21143b, #382653 68%, #412344);
+    box-shadow: 0 16px 40px rgb(7 3 19 / 0.3);
+}
+
+.studio-hero-wash {
+    background:
+        linear-gradient(90deg, #130b26ed 0%, #130b26cc 48%, #130b2673 100%),
+        linear-gradient(0deg, #130b2699, transparent 75%);
+}
+
+.studio-current-step {
+    animation: studio-step-pulse 2200ms ease-out infinite;
+}
+
+@keyframes studio-step-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 4px rgb(200 247 58 / 0.12);
+    }
+    50% {
+        box-shadow: 0 0 0 7px rgb(200 247 58 / 0.19);
+    }
+}
+</style>

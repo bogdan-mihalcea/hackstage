@@ -34,6 +34,45 @@
     @apply mx-auto w-full max-w-[75rem] px-4 sm:px-6 lg:px-8;
 }
 
+@utility studio-ambient {
+    isolation: isolate;
+
+    &::before {
+        position: fixed;
+        z-index: -1;
+        inset: 0;
+        pointer-events: none;
+        content: '';
+        background:
+            radial-gradient(ellipse at 9% 0%, #7c4dff30, transparent 56%),
+            radial-gradient(ellipse at 100% 100%, #ff7ab81a, transparent 51%),
+            radial-gradient(ellipse at 95% 9%, #c8f73a0d, transparent 40%),
+            radial-gradient(circle, #f5f1ff0d 1px, transparent 1px) 0 0 / 20px
+                20px;
+    }
+}
+
+@utility studio-panel {
+    @apply rounded-2xl border border-line bg-linear-to-br from-surface to-night/80;
+    box-shadow: 0 12px 32px rgb(7 3 19 / 0.22);
+}
+
+@utility studio-primary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-artist px-4 py-2 text-center text-sm font-extrabold text-on-artist transition-colors hover:bg-[#ddff78] disabled:opacity-50;
+    box-shadow: 0 4px 16px rgb(200 247 58 / 0.16);
+}
+
+@utility studio-enter {
+    animation: studio-enter 260ms ease-out both;
+}
+
+@keyframes studio-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
 @layer base {
     html {
         background-color: var(--color-night);

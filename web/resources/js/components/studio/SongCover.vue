@@ -13,7 +13,7 @@ watch(
 
 <template>
     <div
-        class="relative grid aspect-[3/4] shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-raised font-display font-semibold text-muted"
+        class="relative grid aspect-[4/5] shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15 bg-linear-to-br from-raised via-surface to-night font-display font-extrabold text-ink shadow-lg shadow-ai-solid/25"
         aria-hidden="true"
     >
         <img

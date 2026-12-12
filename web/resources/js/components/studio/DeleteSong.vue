@@ -13,7 +13,7 @@ const trigger = ref<HTMLButtonElement>();
 const cancel = ref<HTMLButtonElement>();
 const confirmationId = useId();
 const button =
-    'inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold disabled:opacity-50';
+    'inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-semibold transition-colors disabled:opacity-50';
 
 async function show() {
     open.value = true;
@@ -49,7 +49,7 @@ function destroy() {
             button,
             compact ? 'mt-2 mr-2 size-11 self-start px-0' : 'px-2 sm:px-3',
         ]"
-        class="text-muted hover:bg-raised hover:text-fan"
+        class="text-muted hover:bg-red-400/10 hover:text-red-200"
         :aria-label="`Șterge piesa „${title}”`"
         :title="compact ? 'Șterge piesa' : undefined"
         @click="show"
@@ -73,7 +73,7 @@ function destroy() {
         v-else
         role="group"
         :aria-labelledby="confirmationId"
-        class="col-span-full min-w-0 rounded-lg border border-fan/25 bg-night p-3"
+        class="col-span-full min-w-0 rounded-xl border border-red-300/30 bg-night p-3 shadow-lg"
         :class="compact ? 'mx-3 mb-3' : 'mb-2 w-full max-w-sm justify-self-end'"
         @keydown.esc.stop.prevent="close"
     >
@@ -82,7 +82,7 @@ function destroy() {
         </p>
         <p
             v-if="form.errors.delete_song"
-            class="mt-2 text-sm text-fan"
+            class="mt-2 text-sm text-red-200"
             role="alert"
         >
             {{ form.errors.delete_song }}
@@ -91,7 +91,7 @@ function destroy() {
             <button
                 type="button"
                 :class="button"
-                class="bg-fan text-night hover:bg-fan/90"
+                class="bg-red-200 text-night hover:bg-red-100"
                 :disabled="form.processing"
                 @click="destroy"
             >

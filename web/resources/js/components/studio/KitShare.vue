@@ -84,41 +84,53 @@ async function copy() {
 
 <template>
     <div
-        class="mt-3 space-y-2 rounded-lg border border-artist/30 bg-night/60 p-3 text-sm"
+        class="mt-4 min-w-0 space-y-3 rounded-2xl border border-fan/35 bg-linear-to-br from-fan/15 via-surface to-night p-3 text-sm sm:p-4"
     >
-        <h4 class="font-bold text-artist">Kit de fan · v{{ versionNumber }}</h4>
-        <div class="min-h-44">
+        <h4
+            class="flex flex-wrap items-center gap-2 font-display text-xl font-extrabold tracking-tight text-fan"
+        >
+            <span aria-hidden="true">♥</span> Kit de fan
+            <span
+                class="rounded-full border border-fan/25 bg-night/45 px-2 py-0.5 font-mono text-xs font-semibold tracking-normal text-fan"
+                >v{{ versionNumber }}</span
+            >
+        </h4>
+        <div
+            class="grid min-h-44 place-items-center rounded-xl bg-night/40 py-2"
+        >
             <img
                 v-if="qr"
                 :src="qr"
                 :alt="url"
                 width="176"
                 height="176"
-                class="size-44 max-w-full rounded-lg bg-white"
+                class="aspect-square h-auto w-44 max-w-full rounded-xl border-4 border-artist bg-white shadow-lg shadow-artist/15"
             />
-            <p v-else-if="qrError" class="text-fan" aria-live="polite">
+            <p v-else-if="qrError" class="text-red-200" aria-live="polite">
                 {{ qrError }}
             </p>
         </div>
         <a
             ref="link"
             :href="url"
-            class="inline-flex min-h-11 max-w-full items-center rounded [overflow-wrap:anywhere] text-artist underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist"
+            class="block min-h-11 max-w-full content-center rounded-lg border border-fan/20 bg-night/75 px-2.5 py-2 font-mono text-xs leading-relaxed wrap-anywhere text-ink underline decoration-fan/70 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist"
             >{{ url }}</a
         >
-        <div class="flex flex-wrap items-center gap-2">
+        <div
+            class="flex flex-wrap items-center gap-2 [&>a]:flex-auto [&>button]:flex-auto"
+        >
             <button type="button" :class="tonedButton" @click="copy">
                 Copiază linkul
             </button>
             <Link
                 href="/campaigns"
-                :class="[tonedButton, 'inline-flex items-center']"
+                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-fan px-3 py-2 text-center text-sm font-extrabold text-on-artist transition-colors hover:bg-pink-200"
             >
                 Creează o campanie
             </Link>
             <span class="text-muted" aria-live="polite">{{ copyStatus }}</span>
         </div>
-        <p class="text-sm text-muted">
+        <p class="text-sm leading-relaxed text-muted">
             Campania leagă un premiu de kitul acestui clip. O pornești din
             pagina de campanii, la „Pornește pe un kit”.
         </p>
