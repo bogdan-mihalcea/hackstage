@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { CampaignListItem } from "@/api/types";
 import { Icon } from "@/components/Icon";
@@ -118,18 +118,18 @@ export default function LineupScreen() {
               value={query}
             />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <View style={styles.chips}>
             <Chip label="Toate scenele" selected={stage === null} onPress={() => setStage(null)} />
             {stageIds.map((id) => (
               <Chip key={id} label={stages[id].name} selected={stage === id} onPress={() => setStage(id)} />
             ))}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          </View>
+          <View style={styles.chips}>
             <Chip label="Toate zilele" selected={day === null} onPress={() => setDay(null)} />
             {festival.days.map((label, index) => (
               <Chip key={label} label={label} selected={day === index} onPress={() => setDay(index)} />
             ))}
-          </ScrollView>
+          </View>
           <CampaignState showEmpty={false} />
           <View style={styles.grid}>
             {result.kind === "ready" && visibleCampaigns.map((campaign) => (
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   input: { flex: 1, minHeight: 44, color: colors.white, fontFamily: fonts.label, fontSize: 16 },
-  chips: { gap: 6 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
   card: {
     width: "48.5%",
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     top: "37%",
     color: colors.darkInk,
     fontFamily: fonts.display,
-    fontSize: 49,
+    fontSize: 41,
     letterSpacing: -2,
   },
   artistTop: {
@@ -222,8 +222,8 @@ const styles = StyleSheet.create({
   heart: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panel, justifyContent: "center", alignItems: "center" },
   dateTag: {
     ...hostText.meta,
-    fontSize: 10,
-    fontFamily: fonts.display,
+    fontSize: 9,
+    fontFamily: fonts.displayBold,
     backgroundColor: colors.panel,
     borderRadius: 10,
     overflow: "hidden",
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   campaignPoster: { ...StyleSheet.absoluteFill },
   campaignTag: { position: "absolute", right: 8, top: 8 },
   caption: { paddingHorizontal: 10, paddingVertical: 11, gap: 4 },
-  artistName: { color: colors.white, fontFamily: fonts.display, fontSize: 17, letterSpacing: -0.3 },
+  artistName: { color: colors.white, fontFamily: fonts.display, fontSize: 14, letterSpacing: -0.3 },
   artistMeta: { color: colors.paleGreen, fontFamily: fonts.label, fontSize: 12 },
   pressed: { opacity: 0.7 },
   placeholder: { ...hostText.meta, textAlign: "center", marginTop: 24 },

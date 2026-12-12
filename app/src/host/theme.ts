@@ -16,7 +16,8 @@ export const hostColors = {
 } as const;
 
 export const hostFonts = {
-  display: "BricolageGrotesque_800ExtraBold",
+  display: "Unbounded_900Black",
+  displayBold: "Unbounded_700Bold",
   label: "BricolageGrotesque_600SemiBold",
 } as const;
 

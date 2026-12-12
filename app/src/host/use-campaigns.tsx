@@ -17,7 +17,7 @@ type CampaignContextValue = {
   hasAccess: boolean;
   result: CampaignResult;
   refreshing: boolean;
-  loadOnFocus: () => () => void;
+  loadOnFocus: (reuseCampaigns?: boolean) => () => void;
   refresh: () => void;
   retry: () => void;
   openCampaign: (campaign: CampaignListItem) => void;
@@ -51,7 +51,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     };
   }, [invalidate]);
 
-  const loadOnFocus = useCallback(() => {
+  const loadOnFocus = useCallback((reuseCampaigns = false) => {
     let active = true;
     const server = getServer();
     const requestRevision = revision.current;
@@ -69,6 +69,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
         }
 
         setHasAccess(true);
+        if (reuseCampaigns) return;
         const { campaigns } = await api.campaigns();
         if (isCurrent()) setResult({ kind: "ready", attempt, campaigns });
       } catch (error: unknown) {
@@ -104,6 +105,6 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
 
 export function useCampaigns() {
   const value = useContext(CampaignContext);
-  if (!value) throw new Error("Festival tabs require CampaignProvider.");
+  if (!value) throw new Error("Festival screens require CampaignProvider.");
   return value;
 }

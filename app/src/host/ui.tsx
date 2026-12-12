@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useFocusEffect } from "expo-router";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,17 +7,19 @@ import { Icon, type IconName } from "@/components/Icon";
 import { hostColors as colors, hostFonts as fonts, hostGutter, tabBarGap, tabBarHeight } from "@/host/theme";
 import { useCampaigns } from "@/host/use-campaigns";
 
-export function HostScreen({ children, scroll = true, refreshable = false, contentStyle, fixedHeader }: {
+export function HostScreen({ children, scroll = true, refreshable = false, contentStyle, fixedHeader, withTabBar = true }: {
   children: ReactNode;
   scroll?: boolean;
   refreshable?: boolean;
   contentStyle?: ViewStyle;
   fixedHeader?: ReactNode;
+  withTabBar?: boolean;
 }) {
   const { bottom } = useSafeAreaInsets();
-  const { hasAccess, loadOnFocus, refresh, refreshing } = useCampaigns();
-  useFocusEffect(loadOnFocus);
-  const paddingBottom = bottom + tabBarHeight + tabBarGap + 16;
+  const { hasAccess, loadOnFocus, refresh, refreshing, result } = useCampaigns();
+  const reuseCampaigns = !withTabBar && result.kind !== "loading" && !refreshing;
+  useFocusEffect(useCallback(() => loadOnFocus(reuseCampaigns), [loadOnFocus, reuseCampaigns]));
+  const paddingBottom = bottom + (withTabBar ? tabBarHeight + tabBarGap : 0) + 16;
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
@@ -124,13 +126,13 @@ export const hostText = StyleSheet.create({
   heading: {
     color: colors.white,
     fontFamily: fonts.display,
-    fontSize: 36,
+    fontSize: 30,
     letterSpacing: -1,
   },
   section: {
     color: colors.white,
     fontFamily: fonts.display,
-    fontSize: 24,
+    fontSize: 20,
     letterSpacing: -0.5,
   },
   body: {
@@ -143,8 +145,8 @@ export const hostText = StyleSheet.create({
   },
   overline: {
     color: colors.green,
-    fontFamily: fonts.display,
-    fontSize: 12,
+    fontFamily: fonts.displayBold,
+    fontSize: 10,
     letterSpacing: 0.6,
   },
 });
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  buttonLabel: { flexShrink: 1, fontFamily: fonts.display, fontSize: 14, textAlign: "center" },
+  buttonLabel: { flexShrink: 1, fontFamily: fonts.displayBold, fontSize: 11, textAlign: "center" },
   filled: { backgroundColor: colors.green, borderColor: colors.green },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.72 },
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   flexChip: { flex: 1, paddingHorizontal: 5 },
-  chipLabel: { color: colors.white, fontFamily: fonts.display, fontSize: 12, textAlign: "center" },
+  chipLabel: { color: colors.white, fontFamily: fonts.displayBold, fontSize: 10, textAlign: "center" },
   selectedChipLabel: { color: colors.darkInk },
   state: {
     alignItems: "center",

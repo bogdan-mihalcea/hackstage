@@ -31,6 +31,23 @@ export const artists: readonly Artist[] = [
   { name: "Lună de Iulie", stage: "val", day: 3 },
 ];
 
+export type FestivalSong = {
+  id: string;
+  title: string;
+  artist: string;
+  stage: Stage;
+  day: FestivalDay;
+  cover: 0 | 1 | 2 | 3 | 4;
+};
+
+export const festivalSongs: readonly FestivalSong[] = [
+  { id: "sare", title: "Sare pe buze", artist: "Valul 9", stage: "mare", day: 1, cover: 0 },
+  { id: "neon", title: "Neon", artist: "Căpitan Neon", stage: "mare", day: 0, cover: 1 },
+  { id: "zero", title: "Kilometrul zero", artist: "Kilometrul Zero", stage: "mare", day: 2, cover: 2 },
+  { id: "luna", title: "Lună de iulie", artist: "Lună de Iulie", stage: "val", day: 3, cover: 3 },
+  { id: "nisip", title: "Nisip în buzunare", artist: "Nisip Fin", stage: "nisip", day: 3, cover: 4 },
+];
+
 export const stands = [
   { name: "Gogoși de plajă", shape: "rings" },
   { name: "Limonadă rece", shape: "bars" },

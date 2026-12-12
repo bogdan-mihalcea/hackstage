@@ -68,7 +68,7 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.green, paddingVertical: 8, overflow: "hidden" },
-  text: { color: colors.darkInk, fontFamily: fonts.display, fontSize: 11 },
+  text: { color: colors.darkInk, fontFamily: fonts.displayBold, fontSize: 9 },
   static: { textAlign: "center", paddingHorizontal: 6 },
   invisible: { opacity: 0 },
   measure: { position: "absolute", left: 0, top: 0, width: 2048, flexDirection: "row", opacity: 0 },

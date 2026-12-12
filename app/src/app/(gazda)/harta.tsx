@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   mare: { top: "9%", left: "8%", backgroundColor: colors.green },
   val: { top: "36%", right: "8%", backgroundColor: colors.magenta },
   nisip: { top: "62%", left: "8%", backgroundColor: colors.paleGreen },
-  stageLabel: { color: colors.darkInk, fontFamily: fonts.display, fontSize: 15, flexShrink: 1 },
+  stageLabel: { color: colors.darkInk, fontFamily: fonts.displayBold, fontSize: 12, flexShrink: 1 },
   entrance: {
     position: "absolute",
     bottom: 10,
@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  entranceLabel: { color: colors.white, fontFamily: fonts.display, fontSize: 13 },
+  entranceLabel: { color: colors.white, fontFamily: fonts.displayBold, fontSize: 12 },
 });

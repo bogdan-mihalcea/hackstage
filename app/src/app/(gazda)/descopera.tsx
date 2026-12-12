@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { stages, stands } from "@/host/brand";
 import { CampaignCard } from "@/host/campaign-card";
@@ -32,11 +32,11 @@ export default function DiscoverScreen() {
   return (
     <HostScreen refreshable>
       <Text accessibilityRole="header" style={hostText.heading}>DESCOPERĂ</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      <View style={styles.chips}>
         {filters.map((label) => (
           <Chip key={label} label={label} selected={filter === label} onPress={() => setFilter(label)} />
         ))}
-      </ScrollView>
+      </View>
       {(filter === "Toate" || filter === "Activări") && (
         <View style={styles.section}>
           <Text accessibilityRole="header" style={hostText.section}>ACTIVĂRI</Text>
@@ -67,7 +67,7 @@ export default function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { gap: 6 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   section: { gap: 10 },
   grid: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", rowGap: 10 },
   place: {
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   placeName: {
     color: colors.white,
     fontFamily: fonts.display,
-    fontSize: 15,
+    fontSize: 12,
     textAlign: "center",
     backgroundColor: colors.raised,
     borderRadius: 10,

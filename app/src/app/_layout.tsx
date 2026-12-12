@@ -5,19 +5,30 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque/600SemiBold";
 import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
+import { Unbounded_700Bold } from "@expo-google-fonts/unbounded/700Bold";
+import { Unbounded_900Black } from "@expo-google-fonts/unbounded/900Black";
 
 import { getAccess } from "@/api/access";
 import { loadServer } from "@/api/server";
 import { hostColors } from "@/host/theme";
+import { CampaignProvider } from "@/host/use-campaigns";
 import { theme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
+
+const hostPageOptions = {
+  headerShown: false,
+  gestureEnabled: true,
+  contentStyle: { backgroundColor: hostColors.background },
+};
 
 export default function RootLayout() {
   const [accessRead, setAccessRead] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_800ExtraBold,
+    Unbounded_700Bold,
+    Unbounded_900Black,
   });
 
   useEffect(() => {
@@ -50,7 +61,7 @@ export default function RootLayout() {
   if (!accessRead || (!fontsLoaded && !fontError)) return null;
 
   return (
-    <>
+    <CampaignProvider>
       <StatusBar style="light" />
       <Stack
         UNSTABLE_router={(original) => ({
@@ -88,6 +99,8 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: hostColors.background },
           }}
         />
+        <Stack.Screen name="melodii/index" options={{ ...hostPageOptions, title: "Melodii noi" }} />
+        <Stack.Screen name="melodii/[id]" options={{ ...hostPageOptions, title: "Piesă" }} />
         <Stack.Screen name="acces" options={{ title: "Acces" }} />
         <Stack.Screen name="setari" options={{ title: "Setări demo" }} />
         <Stack.Screen name="artist/index" options={{ title: "Piesele tale", headerLargeTitle: true }} />
@@ -108,6 +121,6 @@ export default function RootLayout() {
         <Stack.Screen name="fan/clip/[id]/concurs" options={{ title: "Concurs" }} />
         <Stack.Screen name="tiktok-conectat" options={{ headerShown: false }} />
       </Stack>
-    </>
+    </CampaignProvider>
   );
 }

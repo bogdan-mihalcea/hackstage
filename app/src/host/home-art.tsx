@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   },
   artistInnerOrbit: { width: "96%", borderColor: colors.paleGreen },
   initials: {
-    color: colors.green, fontFamily: fonts.display, fontSize: 128, letterSpacing: -8,
+    color: colors.green, fontFamily: fonts.display, fontSize: 108, letterSpacing: -5,
     textShadowColor: colors.darkInk, textShadowOffset: { width: 5, height: 6 }, textShadowRadius: 0,
   },
   artistStripe: {

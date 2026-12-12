@@ -115,8 +115,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     color: colors.darkInk,
     backgroundColor: colors.green,
-    fontFamily: fonts.display,
-    fontSize: 10,
+    fontFamily: fonts.displayBold,
+    fontSize: 9,
     letterSpacing: 0.6,
   },
   card: {
@@ -130,6 +130,6 @@ const styles = StyleSheet.create({
   cardDetails: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
   cardPoster: { width: 82, aspectRatio: 9 / 16, borderRadius: 12 },
   cardCopy: { flex: 1, gap: 6 },
-  cardTitle: { ...hostText.section, fontSize: 23 },
+  cardTitle: { ...hostText.section, fontSize: 18 },
   credit: { ...hostText.meta, textAlign: "center" },
 });

@@ -11,6 +11,7 @@ import {
 } from "@/host/brand";
 import { CampaignPoster, CampaignTag } from "@/host/campaign-card";
 import { AnnouncementArt, ContestArt, artFrame } from "@/host/home-art";
+import { HomeSongs } from "@/host/songs";
 import { hostColors as colors, hostFonts as fonts, hostGutter } from "@/host/theme";
 import { CampaignState, HostButton, hostText } from "@/host/ui";
 import { useCampaigns } from "@/host/use-campaigns";
@@ -147,6 +148,7 @@ export function HomeFeed({ reduceMotion }: { reduceMotion: boolean }) {
 
   return (
     <View style={styles.sheet}>
+      <HomeSongs />
       <View style={styles.feed}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>ANUNȚURI</Text>
         <CampaignState />
@@ -185,14 +187,14 @@ const styles = StyleSheet.create({
     marginTop: -24, paddingTop: 42, borderTopWidth: 1, borderTopColor: colors.greenBorder,
   },
   feed: { paddingHorizontal: hostGutter, gap: 22 },
-  sectionTitle: { ...hostText.heading, fontSize: 33, textAlign: "center", marginBottom: 8 },
+  sectionTitle: { ...hostText.heading, fontSize: 23, textAlign: "center", marginBottom: 8 },
   story: { gap: 15 },
   storyCopy: { gap: 9 },
-  date: { ...hostText.overline, fontSize: 11, letterSpacing: 1.6 },
-  headline: { ...hostText.section, fontSize: 23, letterSpacing: -0.3 },
+  date: { ...hostText.overline, letterSpacing: 1.6 },
+  headline: { ...hostText.section, fontSize: 19, letterSpacing: -0.3 },
   summary: { ...hostText.meta, fontSize: 15, lineHeight: 21 },
   storyLink: {
-    color: colors.white, fontFamily: fonts.display, fontSize: 12, letterSpacing: 1.25, marginTop: 4,
+    color: colors.white, fontFamily: fonts.displayBold, fontSize: 10, letterSpacing: 1.25, marginTop: 4,
   },
   arrow: { color: colors.green, fontSize: 16 },
   contestTag: { position: "absolute", top: 12, left: 12 },

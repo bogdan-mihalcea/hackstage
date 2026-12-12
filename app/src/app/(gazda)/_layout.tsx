@@ -2,8 +2,8 @@ import { Tabs, type BottomTabBarProps } from "expo-router/tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/Icon";
-import { hostColors as colors, hostFonts as fonts, tabBarGap, tabBarHeight } from "@/host/theme";
-import { CampaignProvider, useCampaigns } from "@/host/use-campaigns";
+import { hostColors as colors, tabBarGap, tabBarHeight } from "@/host/theme";
+import { useCampaigns } from "@/host/use-campaigns";
 
 const icons: Record<string, IconName> = {
   index: "house.fill",
@@ -15,19 +15,17 @@ const icons: Record<string, IconName> = {
 
 export default function HostLayout() {
   return (
-    <CampaignProvider>
-      <Tabs
-        backBehavior="initialRoute"
-        screenOptions={{ headerShown: false }}
-        tabBar={(props) => <FestivalTabBar {...props} />}
-      >
-        <Tabs.Screen name="index" options={{ title: "Home" }} />
-        <Tabs.Screen name="lineup" options={{ title: "Line-up" }} />
-        <Tabs.Screen name="harta" options={{ title: "Map" }} />
-        <Tabs.Screen name="portofel" options={{ title: "Wallet" }} />
-        <Tabs.Screen name="descopera" options={{ title: "Discover" }} />
-      </Tabs>
-    </CampaignProvider>
+    <Tabs
+      backBehavior="initialRoute"
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <FestivalTabBar {...props} />}
+    >
+      <Tabs.Screen name="index" options={{ title: "Home" }} />
+      <Tabs.Screen name="lineup" options={{ title: "Line-up" }} />
+      <Tabs.Screen name="harta" options={{ title: "Map" }} />
+      <Tabs.Screen name="portofel" options={{ title: "Wallet" }} />
+      <Tabs.Screen name="descopera" options={{ title: "Discover" }} />
+    </Tabs>
   );
 }
 
@@ -95,7 +93,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     paddingVertical: 3,
   },
-  label: { fontFamily: fonts.label, fontSize: 11 },
+  label: { fontSize: 11, fontWeight: "600" },
   active: { backgroundColor: colors.raised },
   pressed: { opacity: 0.68 },
 });
