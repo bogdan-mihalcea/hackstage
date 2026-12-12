@@ -79,18 +79,39 @@ onMounted(() => {
         const pieces = section.querySelectorAll('.festival-confetti');
         if (!hero || !closing || !centerScrim) return;
 
-        const phoneOffset = () =>
-            window.innerWidth >= 1024 ? window.innerWidth * 0.1 : 0;
-        gsap.set(hero, {
-            x: phoneOffset,
-            xPercent: -50,
-            yPercent: -50,
-        });
+        // The hero phone stays in its own slot of the wall. It starts large
+        // near the middle of the screen through a transform only, so when the
+        // wall fills up it lands exactly in its place.
+        const wall = section.querySelector<HTMLElement>('.phone-wall');
+        if (!wall) return;
+        const isDesktop = () => window.innerWidth >= 1024;
+        const heroShift = () => {
+            let x = hero.offsetWidth / 2;
+            let y = hero.offsetHeight / 2;
+            let element: HTMLElement | null = hero;
+            while (element && element !== wall) {
+                x += element.offsetLeft;
+                y += element.offsetTop;
+                element = element.offsetParent as HTMLElement | null;
+            }
+            const wallBox = wall.getBoundingClientRect();
+            const sectionBox = section.getBoundingClientRect();
+            return {
+                x:
+                    sectionBox.width * (isDesktop() ? 0.6 : 0.5) -
+                    (wallBox.left - sectionBox.left + x),
+                y:
+                    sectionBox.height * (isDesktop() ? 0.5 : 0.58) -
+                    (wallBox.top - sectionBox.top + y),
+            };
+        };
+        const heroX = () => heroShift().x;
+        const heroY = () => heroShift().y;
         const rings = [
             ...new Set(others.map((phone) => Number(phone.dataset.distance))),
         ].sort((a, b) => a - b);
         const phoneScale = () =>
-            (window.innerHeight * (window.innerWidth >= 1024 ? 0.62 : 0.46)) /
+            (window.innerHeight * (isDesktop() ? 0.62 : 0.46)) /
             hero.offsetHeight;
         const intro = gsap.timeline({
             scrollTrigger: {
@@ -114,11 +135,17 @@ onMounted(() => {
             );
         intro.fromTo(
             hero,
-            { scale: () => phoneScale() * 0.78, autoAlpha: 0, y: 24 },
+            {
+                scale: () => phoneScale() * 0.78,
+                autoAlpha: 0,
+                x: heroX,
+                y: () => heroY() + 24,
+            },
             {
                 scale: phoneScale,
                 autoAlpha: 1,
-                y: 0,
+                x: heroX,
+                y: heroY,
                 duration: 0.75,
                 ease: 'power3.out',
             },
@@ -140,11 +167,16 @@ onMounted(() => {
                 scrub: 0.6,
                 anticipatePin: 1,
                 invalidateOnRefresh: true,
-                onRefresh: () => gsap.set(hero, { x: phoneOffset() }),
             },
         });
         timeline.to({}, { duration: 0.3 });
-        timeline.to(hero, { scale: 1, duration: 0.8, ease: 'power2.inOut' });
+        timeline.to(hero, {
+            scale: 1,
+            x: 0,
+            y: 0,
+            duration: 0.8,
+            ease: 'power2.inOut',
+        });
 
         for (const distance of rings) {
             const ring = others.filter(
@@ -509,11 +541,13 @@ onBeforeUnmount(() => mm?.revert());
     will-change: transform;
 }
 .is-stage .wall-phone[data-hero='true'] {
-    position: absolute;
+    position: relative;
     z-index: 5;
-    top: 50%;
-    left: 50%;
     transform-origin: center;
+}
+.is-stage .wall-column:has([data-hero='true']) {
+    position: relative;
+    z-index: 5;
 }
 .is-stage .festival-scrim {
     z-index: 3;
@@ -591,9 +625,6 @@ onBeforeUnmount(() => mm?.revert());
     }
     .is-stage .festival-heading h2 {
         font-size: clamp(2.2rem, 7vw, 3.6rem);
-    }
-    .is-stage .wall-phone[data-hero='true'] {
-        top: 58svh;
     }
     .is-stage .festival-closing {
         top: 56%;
