@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 12:35
+Actualizat: sâm. 12 dec., 12:40
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -19,14 +19,15 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Piese comune pentru fan (fb22fe1): cheia de fan (`app/src/api/fan-key.ts`), kitul deschis ținut în memorie și constanta `CAPTURE_MODE` (`app/src/fan/kit-session.ts`), playerul cu cheie de fan și mărime mică.
 - T9 · fanul: „Scanează un kit” și invitația (45a4766). Verificat pe simulator, pe date de probă: un link de pe altă adresă e refuzat („Codul acesta nu e un kit Seed.”); linkul kitului de probă deschide invitația; „Deschide kitul pe acest telefon” de pe ecranul artistului ajunge la aceeași invitație. Scanarea cu camera nu e verificată (simulatorul nu are cameră).
 - T10 · fanul: „Ascultă fragmentul, apoi filmează” cu selectorul de sistem, trimiterea multipart cu progres, cererea păstrată pe telefon, așteptarea randării (3f4e2a6). Verificat pe simulator, pe date de probă: galeria se deschide fără cerere de permisiune; un clip de 2 s e refuzat („Filmarea are sub 3 s…”); un clip de 5 s trece prin „Trimit filmarea… 83%” → „Montez clipul…” → navigare la `/fan/clip/501`. Neverificat: reluarea după închiderea aplicației, starea `eroare`, trimiterea reală spre server.
+- T11 · „Clipul tău e gata” (5e0c7a6). Verificat pe simulator, pe date de probă, tot drumul fanului: link → invitație → galerie → trimitere → „Montez clipul…” → clipul se redă; „Salvează în galerie” cere doar dreptul de adăugare („Allow Seed to add photos and videos…”) și ajunge la „Salvat în galerie ✓”; „Distribuie” deschide foaia nativă cu fișierul video; bifa de acord se pune prin `setConsent`. Neverificat: descărcarea clipului real de pe server cu cheia de fan.
 
 ## În lucru
-- T11 · „Clipul tău e gata” (`/fan/clip/[id]`): playerul din fișierul local, „Salvează în galerie”, „Distribuie”, „Refilmează”, bifa pentru ecranul demo — Luna, worktree, pornit 12:28 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A4c1f950b-92da-4219-b83a-60e59536b9b7`
+- T12 · camera din aplicație (`/fan/kit/[token]/camera`): pregătirea piesei, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere — Luna, worktree, pornit 12:40 — `taskId`: (îl trec la pornire)
 
 ## Urmează (în ordine)
-1. T12 · Camera din aplicație: numărătoarea 3, 2, 1, piesa care se aude, filmarea fără sunet, rândul de versuri (cere telefonul fizic; ține loc și de proba de captură). Până atunci `CAPTURE_MODE` e „selector”.
-2. Proba pe telefon: redarea unui MP4 de pe server cu antetul de acces și derulare, trimiterea pe date mobile, galeria (cere rutele lui W).
-3. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
+1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
+2. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
+3. Build-ul Release pentru demo, pe ambele iPhone-uri.
 
 ## Ce aștept de la oameni
 - De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
