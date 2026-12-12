@@ -15,14 +15,14 @@ class RowsFromTranscript
 
     public function __construct(private AlignWrittenLyrics $alignment = new AlignWrittenLyrics) {}
 
-    public function build(array $segments, ?string $knownLyrics = null): array
+    public function build(array $segments, ?string $knownLyrics = null, bool $keepWritten = false): array
     {
         $rows = $this->cleanSegments($segments);
         if ($rows === []) {
             return [];
         }
 
-        $rows = $this->alignment->align($rows, $knownLyrics) ?? $this->shapeRows($rows);
+        $rows = $this->alignment->align($rows, $knownLyrics, $keepWritten) ?? $this->shapeRows($rows);
         $refrain = $this->refrain($rows);
 
         $result = [];

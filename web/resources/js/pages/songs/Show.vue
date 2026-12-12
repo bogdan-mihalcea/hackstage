@@ -96,6 +96,13 @@ const progress = computed(() => {
         };
     }
 
+    if (props.song.prep_step === 'cautare') {
+        return {
+            title: 'Piesa se pregătește',
+            detail: 'Caut versurile piesei pe internet.',
+        };
+    }
+
     return props.song.status === 'nou'
         ? {
               title: 'Piesa este în coadă',
@@ -361,6 +368,10 @@ const tonedButton =
                     </template>
                     <template v-else-if="song.lyrics_source === 'lrc'">
                         Versuri importate din LRC.
+                    </template>
+                    <template v-else-if="song.lyrics_source === 'internet'">
+                        Versuri găsite pe internet (LRCLIB) și potrivite pe
+                        sunetul piesei.
                     </template>
                     Verifică textul și timpii.
                 </p>

@@ -2,8 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Lyrics\RowsFromTranscript;
-use App\Lyrics\WhisperTranscriber;
+use App\Lyrics\PrepareLyrics;
 use App\Models\Song;
 use App\Songs\LrcParser;
 use App\Songs\MediaDuration;
@@ -29,7 +28,7 @@ class PrepareSong implements ShouldQueue
         }
     }
 
-    public function handle(LrcParser $parser, MediaDuration $probe, WhisperTranscriber $whisper, RowsFromTranscript $transcript): void
+    public function handle(LrcParser $parser, MediaDuration $probe, PrepareLyrics $preparation): void
     {
         $song = Song::query()->find($this->songId);
         if (! $song) {
@@ -51,8 +50,8 @@ class PrepareSong implements ShouldQueue
             $lrcPath = "songs/{$song->id}/lyrics.lrc";
             $hasLrc = $disk->fileExists($lrcPath);
 
-            if (! $hasLrc && ! config('seed.whisper.enabled')) {
-                $this->markError('Încarcă și fișierul LRC al piesei. Transcrierea automată nu este disponibilă încă.');
+            if (! $hasLrc && ! config('seed.whisper.enabled') && ! $preparation->lookupAvailable($song)) {
+                $this->markError(PrepareLyrics::LRC_REQUIRED);
 
                 return;
             }
@@ -68,13 +67,13 @@ class PrepareSong implements ShouldQueue
                 $source = 'lrc';
                 $message = 'Fișierul LRC nu conține versuri cu timpi pe rând.';
             } else {
-                $message = 'Nu am putut transcrie piesa. Încarcă fișierul LRC sau încearcă din nou.';
-                Song::query()->whereKey($song->id)->where('status', 'pregatire')->update(['prep_step' => 'transcriere']);
-                $textPath = "songs/{$song->id}/lyrics.txt";
-                $knownLyrics = $disk->fileExists($textPath) ? $disk->get($textPath) : null;
-                $segments = $whisper->transcribe($audioPath, $knownLyrics);
-                $lyrics = $segments === null ? [] : $transcript->build($segments, $knownLyrics);
-                $source = 'transcriere';
+                $message = PrepareLyrics::TRANSCRIPTION_FAILED;
+                $result = $preparation->prepare($song, $duration, progress: function (string $step) use ($song): void {
+                    Song::query()->whereKey($song->id)->where('status', 'pregatire')->update(['prep_step' => $step]);
+                });
+                $lyrics = $result['rows'] ?? [];
+                $source = $result['source'] ?? null;
+                $message = $result['error'] ?? $message;
             }
 
             if ($lyrics === []) {

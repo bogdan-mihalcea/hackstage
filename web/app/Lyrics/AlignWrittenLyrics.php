@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 
 class AlignWrittenLyrics
 {
-    public function align(array $rows, ?string $lyrics): ?array
+    public function align(array $rows, ?string $lyrics, bool $keepWritten = false): ?array
     {
         $lines = array_map(Str::squish(...), preg_split('/\R/u', $lyrics ?? '') ?: []);
         $lines = array_values(array_filter($lines, fn (string $line) => $line !== ''));
@@ -47,7 +47,7 @@ class AlignWrittenLyrics
             ];
         }
 
-        if (count($matches) * 2 < count($lines)) {
+        if (! $keepWritten && count($matches) * 2 < count($lines)) {
             return null;
         }
 
