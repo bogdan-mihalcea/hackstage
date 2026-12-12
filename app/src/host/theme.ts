@@ -24,5 +24,3 @@ export const hostFonts = {
 } as const;
 
 export const hostGutter = 18;
-export const tabBarHeight = 62;
-export const tabBarGap = 8;

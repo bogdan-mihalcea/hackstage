@@ -33,14 +33,14 @@ export default function WalletScreen() {
 
   if (loading && !reduceMotion) {
     return (
-      <HostScreen scroll={false} backgroundColor={colors.wallet} contentStyle={styles.loader}>
+      <HostScreen scroll={false} backgroundColor={colors.wallet} contentStyle={styles.loader} safeAreaEdges={["top", "left", "right", "bottom"]}>
         <ActivityIndicator accessibilityLabel="Se încarcă portofelul" color={colors.green} size="large" />
       </HostScreen>
     );
   }
 
   return (
-    <HostScreen backgroundColor={colors.wallet} contentStyle={styles.content}>
+    <HostScreen backgroundColor={colors.wallet} contentStyle={styles.content} safeAreaEdges={["top", "left", "right", "bottom"]}>
       <Svg width={width} height={height} style={styles.backdrop} pointerEvents="none">
         <Defs>
           <RadialGradient id="wallet-glow" cx="24%" cy="17%" rx="94%" ry="55%">
