@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 13:45
+Actualizat: sâm. 12 dec., 13:10
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -39,6 +39,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- **Metro e oprit de la 13:09**: procesul pornit de orchestrator a atins limita de 2 ore a sarcinilor de fundal. Build-urile de dezvoltare (simulator și telefon) nu mai primesc cod până nu îl pornește M într-un terminal: `cd app && npx expo start --dev-client`.
+- Orele notate în acest fișier între 12:15 și 13:45 au fost estimate și sunt cu circa 35 de minute înaintea ceasului real (ultima intrare reală: 13:10). Ordinea lor e corectă.
 - Tunelul lui W a fost oprit la 12:26 (`ERR_NGROK_3200`, „endpoint is offline”): aplicația arată „Serverul a răspuns cu o eroare (404)”. Îl repornește W; până atunci lucrăm pe date de probă.
 - Trimiterea filmării folosește încărcarea nativă din `expo-file-system` (singura cu progres), care nu are opțiune de refuzat redirecționările. Adresa de plecare e verificată (doar serverul configurat), dar dacă serverul ar redirecționa spre altă adresă, cheia de fan ar putea pleca acolo. De pus în auditul dinaintea demo-ului; serverul nu trebuie să redirecționeze `POST /api/k/{token}/fan-clips`.
 - Pe simulator, reîncărcarea automată (Fast Refresh) nu mai ajunge la aplicație („No apps connected” în jurnalul Metro): după o schimbare de cod repornesc aplicația. O rută nouă cere oricum repornire.
