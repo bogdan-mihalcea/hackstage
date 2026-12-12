@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -25,7 +25,7 @@ import { ApiRequestError } from "@/api/http";
 import { getSource, type DataSource } from "@/api/source";
 import type { CampaignEntry, CampaignEntryRequest, FanClipTikTokAccount, TikTokVideo } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
-import { Button } from "@/components/Button";
+import { Button, type ButtonVariant } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
@@ -100,7 +100,7 @@ function StepCard({ number, title, done, children }: {
   number: number;
   title: string;
   done: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <View style={styles.stepCard}>
@@ -140,6 +140,7 @@ export default function FanContestScreen() {
   const [isSharing, setIsSharing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [source, setSource] = useState<DataSource | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const focused = useRef(false);
   const mounted = useRef(false);
   const clipRequest = useRef(0);
@@ -153,6 +154,7 @@ export default function FanContestScreen() {
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openedKit = token ? recallKit(token) : null;
   const campaign = openedKit?.kit.campaign ?? null;
+  const entry = contestState.kind === "ready" ? contestState.entry : null;
   const accountName = contestState.kind === "ready" && !contestState.entry
     ? contestState.tiktok?.display_name
     : undefined;
@@ -175,6 +177,9 @@ export default function FanContestScreen() {
     const { entry, tiktok } = contestState;
     if (tiktok && previous.tiktok?.display_name !== tiktok.display_name) {
       AccessibilityInfo.announceForAccessibility("Cont TikTok conectat.");
+    }
+    if (entry && !previous.entry) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
     }
     if (entry && previous.entry?.status !== entry.status) {
       AccessibilityInfo.announceForAccessibility(statusLabel(entry.status));
@@ -427,15 +432,24 @@ export default function FanContestScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]} headerInset>
       <KeyboardAvoidingView style={styles.keyboardAvoidingView} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
+          ref={scrollRef}
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + theme.spacing.lg }]}
-          contentInsetAdjustmentBehavior="automatic"
+          contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {entry ? (
+            <View style={styles.resultCard}>
+              <Text accessibilityRole="header" style={styles.resultTitle}>Ești în concurs</Text>
+              <EntryDetails entry={entry} />
+              <MetricsBlock entry={entry} source={source} onRefresh={() => void refreshClip()} />
+            </View>
+          ) : null}
+
           {campaign ? (
             <View style={styles.campaignHeader}>
               <Text style={styles.campaignEyebrow}>{campaign.partner_name} · {campaign.title}</Text>
@@ -458,39 +472,47 @@ export default function FanContestScreen() {
             />
           ) : (
             <>
-              <StepCard number={1} title="Postează clipul pe TikTok" done={contestState.entry !== null}>
-                <Button
-                  accessibilityLabel={isSharing ? undefined : "Deschide foaia de partajare ca să postezi clipul pe TikTok."}
-                  color="pink"
-                  disabled={isSharing}
-                  label={isSharing ? "Pregătesc clipul…" : "Postează pe TikTok"}
-                  onPress={() => void shareClip(contestState.videoUrl)}
-                  variant="filled"
-                />
-                <Text style={styles.bodyText}>
-                  {campaign?.hashtag
-                    ? "Alege TikTok în foaia de partajare și lipește hashtagul în descriere."
-                    : "Alege TikTok în foaia de partajare."}
-                </Text>
-                {shareUnavailable ? (
-                  <Text accessibilityRole="alert" style={styles.errorText}>
-                    Nu pot deschide partajarea. Salvează clipul în Poze și postează-l din TikTok.
-                  </Text>
-                ) : null}
-                {campaign?.hashtag ? (
-                  <Button
-                    accessibilityLabel={copied ? `Hashtagul ${campaign.hashtag} a fost copiat.` : `Copiază hashtagul ${campaign.hashtag} în clipboard.`}
-                    color="pink"
-                    label={copied ? "Copiat" : `Copiază ${campaign.hashtag}`}
-                    onPress={() => void copyHashtag()}
-                    variant="toned"
-                  />
+              <StepCard number={1} title="Postează clipul pe TikTok" done={entry !== null}>
+                {!entry ? (
+                  <>
+                    <Button
+                      accessibilityLabel={isSharing ? undefined : "Deschide foaia de partajare ca să postezi clipul pe TikTok."}
+                      color="pink"
+                      disabled={isSharing}
+                      label={isSharing ? "Pregătesc clipul…" : "Postează pe TikTok"}
+                      onPress={() => void shareClip(contestState.videoUrl)}
+                      variant="toned"
+                    />
+                    <Text style={styles.bodyText}>
+                      {campaign?.hashtag
+                        ? "Alege TikTok în foaia de partajare și lipește hashtagul în descriere."
+                        : "Alege TikTok în foaia de partajare."}
+                    </Text>
+                    {shareUnavailable ? (
+                      <Text accessibilityRole="alert" style={styles.errorText}>
+                        Nu pot deschide partajarea. Salvează clipul în Poze și postează-l din TikTok.
+                      </Text>
+                    ) : null}
+                    {campaign?.hashtag ? (
+                      <Button
+                        accessibilityLabel={copied ? `Hashtagul ${campaign.hashtag} a fost copiat.` : `Copiază hashtagul ${campaign.hashtag} în clipboard.`}
+                        color="pink"
+                        label={copied ? "Copiat" : `Copiază ${campaign.hashtag}`}
+                        onPress={() => void copyHashtag()}
+                        variant="toned"
+                      />
+                    ) : null}
+                  </>
                 ) : null}
               </StepCard>
 
-              <StepCard number={2} title="Conectează TikTok" done={contestState.tiktok !== null}>
-                <Text style={styles.bodyText}>Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri).</Text>
-                <Text style={styles.bodyText}>La finalul evenimentului ștergem contul conectat și înscrierea.</Text>
+              <StepCard number={2} title="Conectează TikTok" done={entry !== null || contestState.tiktok !== null}>
+                {!entry || !contestState.tiktok ? (
+                  <>
+                    <Text style={styles.bodyText}>Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri).</Text>
+                    <Text style={styles.bodyText}>La finalul evenimentului ștergem contul conectat și înscrierea.</Text>
+                  </>
+                ) : null}
                 {contestState.tiktok ? (
                   <>
                     <Text style={styles.connectedText}>Cont conectat: {contestState.tiktok.display_name}</Text>
@@ -515,19 +537,14 @@ export default function FanContestScreen() {
                       disabled={isConnecting}
                       label={isConnecting ? "Deschid TikTok…" : "Conectează TikTok"}
                       onPress={() => void connectTikTok()}
-                      variant="filled"
+                      variant={entry ? "toned" : "filled"}
                     />
                   </>
                 )}
               </StepCard>
 
-              <StepCard number={3} title="Alege postarea" done={contestState.entry !== null}>
-                {contestState.entry ? (
-                  <>
-                    <EntryDetails entry={contestState.entry} />
-                    <MetricsBlock entry={contestState.entry} source={source} onRefresh={() => void refreshClip()} />
-                  </>
-                ) : !contestState.tiktok ? (
+              <StepCard number={3} title={entry ? "Postare înscrisă" : "Alege postarea"} done={entry !== null}>
+                {entry ? null : !contestState.tiktok ? (
                   <Text style={styles.bodyText}>Conectează întâi contul TikTok.</Text>
                 ) : (
                   <>
@@ -561,6 +578,7 @@ export default function FanContestScreen() {
                               disabled={selectedId === null || submitting !== null || isDisconnecting}
                               sending={submitting === "video_id"}
                               error={submissionError?.method === "video_id" ? submissionError.message : null}
+                              variant={showFallback ? "toned" : "filled"}
                               onPress={() => {
                                 if (selectedId !== null) void submitEntry({ video_id: selectedId });
                               }}
@@ -616,6 +634,7 @@ export default function FanContestScreen() {
                           sending={submitting === "post_url"}
                           error={submissionError?.method === "post_url" ? submissionError.message : null}
                           onPress={submitFallback}
+                          variant="filled"
                         />
                       </View>
                     ) : null}
@@ -669,11 +688,12 @@ function VideoRow({ video, selected, showFixtureTag, disabled, onPress }: {
   );
 }
 
-function EntryButton({ disabled, sending, error, onPress }: {
+function EntryButton({ disabled, sending, error, onPress, variant }: {
   disabled: boolean;
   sending: boolean;
   error: string | null;
   onPress: () => void;
+  variant: ButtonVariant;
 }) {
   return (
     <>
@@ -684,7 +704,7 @@ function EntryButton({ disabled, sending, error, onPress }: {
         disabled={disabled}
         label={sending ? "Înscriu postarea…" : "Înscrie postarea"}
         onPress={onPress}
-        variant="filled"
+        variant={variant}
       />
     </>
   );
@@ -764,6 +784,15 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.xl,
     gap: theme.spacing.md,
   },
+  resultCard: {
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.pink,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+  },
+  resultTitle: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, lineHeight: 34 },
   campaignHeader: {
     gap: theme.spacing.sm,
     padding: theme.spacing.md,

@@ -340,6 +340,19 @@ export default function FanClipResultScreen() {
   // The fan clip holds only the fan's own footage, so it never takes the artist clip's label (plan/05).
   const aiLabel = "Montaj asistat de AI";
   const campaign = token ? recallKit(token)?.kit.campaign ?? null : null;
+  const entry = clipState.kind === "ready" ? clipState.response.entry : null;
+  const contestAction = entry ? {
+    label: "Vezi înscrierea",
+    accessibilityLabel: "Vezi înscrierea ta la concurs.",
+  } : campaign?.entry_open ? {
+    label: "Intră în concurs",
+    accessibilityLabel: "Intră în concurs și înscrie postarea ta de pe TikTok.",
+  } : null;
+  const openContest = () => router.push({
+    pathname: "/fan/clip/[id]/concurs",
+    params: { id: String(clipId), token: token ?? "" },
+  } as never);
+  const barContestAction = campaign && saveState === "saved" ? contestAction : null;
 
   return (
     <Screen contentStyle={styles.screen} edges={["right", "left"]}>
@@ -388,42 +401,30 @@ export default function FanClipResultScreen() {
             {clipState.response.warning ? (
               <Text style={styles.warning}>{clipState.response.warning}</Text>
             ) : null}
-            {clipState.response.entry ? (
+            {entry || campaign ? (
               <View style={styles.campaignCard}>
-                <Text style={styles.campaignTitle}>Ești în concurs</Text>
-                <Text style={styles.campaignCode}>{clipState.response.entry.code}</Text>
-                <Button
-                  accessibilityLabel="Vezi înscrierea ta la concurs."
-                  color="pink"
-                  label="Vezi înscrierea"
-                  onPress={() => router.push({
-                    pathname: "/fan/clip/[id]/concurs",
-                    params: { id: String(clipId), token: token ?? "" },
-                  } as never)}
-                  variant="toned"
-                />
-              </View>
-            ) : campaign ? (
-              campaign.entry_open ? (
-                <View style={styles.campaignCard}>
-                  <Text style={styles.campaignTitle}>Intră în concurs</Text>
-                  <Text style={styles.campaignText}>Premiu: {campaign.reward}</Text>
+                {entry ? (
+                  <>
+                    <Text style={styles.campaignTitle}>Ești în concurs</Text>
+                    <Text style={styles.campaignCode}>{entry.code}</Text>
+                  </>
+                ) : campaign?.entry_open ? (
+                  <>
+                    <Text style={styles.campaignTitle}>Intră în concurs</Text>
+                    <Text style={styles.campaignText}>Premiu: {campaign.reward}</Text>
+                  </>
+                ) : (
+                  <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
+                )}
+                {contestAction ? (
                   <Button
-                    accessibilityLabel="Intră în concurs și înscrie postarea ta de pe TikTok."
+                    {...contestAction}
                     color="pink"
-                    label="Intră în concurs"
-                    onPress={() => router.push({
-                      pathname: "/fan/clip/[id]/concurs",
-                      params: { id: String(clipId), token: token ?? "" },
-                    } as never)}
+                    onPress={openContest}
                     variant="toned"
                   />
-                </View>
-              ) : (
-                <View style={styles.campaignCard}>
-                  <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
-                </View>
-              )
+                ) : null}
+              </View>
             ) : null}
             <View style={styles.consentBlock}>
               <Text style={styles.consentLabel}>Opțional</Text>
@@ -458,21 +459,30 @@ export default function FanClipResultScreen() {
       </ScrollView>
       {clipState.kind === "ready" ? (
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.md }]}>
+          {barContestAction ? (
+            <Text accessibilityLabel="Clipul a fost salvat în Poze." style={styles.savedConfirmation}>
+              Salvat în Poze ✓
+            </Text>
+          ) : null}
           <View style={styles.bottomBarActions}>
             <View style={styles.bottomButton}>
-              <Button
-                accessibilityLabel={saveState === "saved"
-                  ? "Clipul a fost salvat în Poze."
-                  : saveState === "saving"
-                    ? undefined
-                    : "Salvează clipul în aplicația Poze."}
-                color="pink"
-                disabled={saveState === "saving" || saveState === "saved"}
-                icon={saveState === "saved" ? "checkmark" : undefined}
-                label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
-                onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
-                variant="filled"
-              />
+              {barContestAction ? (
+                <Button {...barContestAction} color="pink" onPress={openContest} variant="filled" />
+              ) : (
+                <Button
+                  accessibilityLabel={saveState === "saved"
+                    ? "Clipul a fost salvat în Poze."
+                    : saveState === "saving"
+                      ? undefined
+                      : "Salvează clipul în aplicația Poze."}
+                  color="pink"
+                  disabled={saveState === "saving" || saveState === "saved"}
+                  icon={saveState === "saved" ? "checkmark" : undefined}
+                  label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
+                  onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
+                  variant="filled"
+                />
+              )}
             </View>
             <View style={styles.bottomButton}>
               <Button
@@ -580,6 +590,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.background,
+  },
+  savedConfirmation: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    textAlign: "center",
   },
   bottomBarActions: {
     flexDirection: "row",
