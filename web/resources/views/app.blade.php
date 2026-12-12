@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-@php($festivalPages = ['Studio', 'songs/Show', 'campaigns/Index', 'campaigns/Show', 'kit/Live'])
+@php($festivalPages = ['Studio', 'songs/Show', 'artists/Index', 'artists/Show', 'campaigns/Index', 'campaigns/Show', 'kit/Live'])
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
     data-festival-pages="{{ implode(' ', $festivalPages) }}"
     @class([

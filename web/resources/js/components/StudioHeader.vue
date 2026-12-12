@@ -1,7 +1,20 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineProps<{ songTitle?: string }>();
+
+const page = usePage();
+const sections = [
+    { href: '/artists', label: 'Artiști' },
+    { href: '/studio', label: 'Piese' },
+    { href: '/campaigns', label: 'Campanii' },
+];
+const current = computed(() => {
+    if (page.component.startsWith('artists/')) return '/artists';
+    if (page.component.startsWith('campaigns/')) return '/campaigns';
+    return '/studio';
+});
 </script>
 
 <template>
@@ -9,11 +22,11 @@ defineProps<{ songTitle?: string }>();
         class="sticky top-0 z-30 border-b border-(--color-green-line) bg-night"
     >
         <div
-            class="studio-shell grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-1.5 sm:gap-x-5"
+            class="studio-shell grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-5"
         >
             <nav
                 class="flex min-w-0 items-center gap-2 sm:gap-4"
-                aria-label="Navigare în studio"
+                aria-label="Poziție în studio"
             >
                 <Link
                     href="/"
@@ -39,6 +52,7 @@ defineProps<{ songTitle?: string }>();
                     Seed
                 </Link>
                 <span
+                    v-if="songTitle"
                     class="h-6 w-px shrink-0 bg-(--color-green-line)"
                     aria-hidden="true"
                 />
@@ -60,12 +74,27 @@ defineProps<{ songTitle?: string }>();
                         >{{ songTitle }}</span
                     >
                 </template>
-                <span
-                    v-else
-                    class="studio-tag bg-artist text-on-artist"
-                    aria-current="page"
-                    >Studio</span
+            </nav>
+            <nav
+                class="col-span-full row-start-2 flex min-w-0 items-center gap-1 overflow-x-auto sm:col-span-1 sm:col-start-2 sm:row-start-1"
+                aria-label="Administrare"
+            >
+                <Link
+                    v-for="section in sections"
+                    :key="section.href"
+                    :href="section.href"
+                    :aria-current="
+                        current === section.href ? 'page' : undefined
+                    "
+                    class="studio-pill inline-flex min-h-11 shrink-0 items-center px-3 transition-colors"
+                    :class="
+                        current === section.href
+                            ? 'bg-artist text-on-artist'
+                            : 'text-muted hover:bg-raised hover:text-ink'
+                    "
                 >
+                    {{ section.label }}
+                </Link>
             </nav>
             <slot />
         </div>

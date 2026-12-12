@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Access\Viewer;
 use App\Campaigns\CampaignEntry;
+use App\Models\Artist;
 use App\Models\Song;
 use App\Tracking\RecordPostSnapshot;
 use Carbon\CarbonImmutable;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +42,14 @@ class AppServiceProvider extends ServiceProvider
             // Eloquent still has the original attributes when it fires this event.
             if ($entry->isDirty('metrics_at') && $entry->metrics_at !== null) {
                 app(RecordPostSnapshot::class)->handle($entry);
+            }
+        });
+
+        Song::saved(function (Song $song): void {
+            try {
+                Artist::findOrCreateByName($song->artist);
+            } catch (Throwable $exception) {
+                report($exception);
             }
         });
     }

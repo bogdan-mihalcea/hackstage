@@ -20,7 +20,9 @@ const maximum = computed(() =>
             :key="row.label"
             class="grid items-center sm:grid-cols-[minmax(8.5rem,2fr)_3fr] sm:gap-3"
         >
-            <span class="text-sm text-muted">{{ row.label }}</span>
+            <span class="text-sm wrap-anywhere text-muted">{{
+                row.label
+            }}</span>
             <div
                 class="group relative grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-sm"
                 tabindex="0"
@@ -45,7 +47,7 @@ const maximum = computed(() =>
                     >{{ count(maximum) }}</span
                 >
                 <span
-                    class="studio-chart-tooltip right-0 bottom-full"
+                    class="studio-chart-tooltip right-0 bottom-full wrap-anywhere"
                     aria-hidden="true"
                 >
                     {{ row.label }}: {{ count(row.count) }}

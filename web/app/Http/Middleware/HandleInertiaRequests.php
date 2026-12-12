@@ -4,11 +4,10 @@ namespace App\Http\Middleware;
 
 use App\Access\Viewer;
 use App\Models\Song;
-use App\Models\Version;
+use App\Studio\BatchProgress;
 use App\Studio\StudioOverview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -54,6 +53,8 @@ class HandleInertiaRequests extends Middleware
         }
 
         if ($request->routeIs('studio')) {
+            $artist = $request->query('artist');
+            $props['prefill_artist'] = is_string($artist) ? $artist : '';
             $props['song_deleted'] = fn () => $request->session()->get('song_deleted');
             $props['transcription_available'] = (bool) config('seed.whisper.enabled');
             $props['link_import'] = config('seed.link_import.enabled') && app(Viewer::class)->isTeam();
@@ -71,19 +72,8 @@ class HandleInertiaRequests extends Middleware
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get(['id', 'title', 'artist', 'status', 'duration', 'is_stage', 'is_demo', 'lyrics_source', 'import_source', 'batch_id', 'created_at', 'error']);
-        $pollingStates = Version::PENDING_RENDER_STATUSES;
-        $counts = DB::table('versions')
-            ->join('variants', 'variants.id', '=', 'versions.variant_id')
-            ->join('fragments', 'fragments.id', '=', 'variants.fragment_id')
+        $counts = BatchProgress::query()
             ->whereIn('fragments.batch_id', $songs->pluck('batch_id')->filter()->unique())
-            ->where('versions.number', 1)
-            ->groupBy('fragments.batch_id')
-            ->selectRaw(
-                'fragments.batch_id, count(*) as total,
-                sum(case when versions.render_status = ? then 1 else 0 end) as rendered,
-                sum(case when versions.render_status in (?, ?) then 1 else 0 end) as pending',
-                ['gata', ...$pollingStates],
-            )
             ->get()->keyBy('batch_id');
 
         return $songs->map(function (Song $song) use ($counts): array {

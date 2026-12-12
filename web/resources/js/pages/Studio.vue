@@ -36,19 +36,20 @@ const props = defineProps<{
     song_deleted: string | null;
     link_import: boolean;
     transcription_available: boolean;
+    prefill_artist: string;
     songs: StudioSong[];
     overview: Overview;
 }>();
 
 const audioMode = ref<'file' | 'link'>(props.link_import ? 'link' : 'file');
-const mobileFormOpen = ref(false);
+const mobileFormOpen = ref(!!props.prefill_artist);
 const customMaterialsOpen = ref(false);
 const importing = computed(
     () => props.link_import && audioMode.value === 'link',
 );
 const form = useForm({
     title: '',
-    artist: '',
+    artist: props.prefill_artist,
     audio: null as File | null,
     link: '',
     rights: false,

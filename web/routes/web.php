@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\Media\StudioSongMediaController;
 use App\Http\Controllers\Media\VersionMediaController;
 use App\Http\Controllers\SongDemoController;
@@ -12,6 +13,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
 Route::inertia('/studio', 'Studio')->name('studio');
+Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
+Route::post('/artists', [ArtistController::class, 'store'])->name('artists.store');
+Route::get('/artists/{artist}', [ArtistController::class, 'show'])->whereNumber('artist')->name('artists.show');
+Route::put('/artists/{artist}', [ArtistController::class, 'update'])->whereNumber('artist')->name('artists.update');
+Route::delete('/artists/{artist}', [ArtistController::class, 'destroy'])->whereNumber('artist')->name('artists.destroy');
 Route::post('/songs', [StudioSongController::class, 'store'])->name('songs.store');
 Route::post('/songs/import', [StudioSongImportController::class, 'store'])->name('songs.import');
 Route::post('/songs/demo', [SongDemoController::class, 'store'])->name('songs.demo');
