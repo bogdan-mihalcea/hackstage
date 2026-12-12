@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePoll } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
+import LotBoard from '@/components/studio/LotBoard.vue';
 
 type Section = 'refren' | 'strofa';
 type Lyric = {
@@ -69,10 +70,8 @@ const chorusCount = computed(
 const workInProgress = computed(() =>
     ['nou', 'pregatire', 'analiza'].includes(props.song.status),
 );
-const shouldPoll = computed(
-    () =>
-        workInProgress.value ||
-        (props.song.status === 'gata' && !!props.batch?.pending),
+const showLot = computed(
+    () => props.song.status === 'analiza' || props.song.status === 'gata',
 );
 const poll = usePoll(
     2000,
@@ -80,13 +79,6 @@ const poll = usePoll(
     { autoStart: false, keepAlive: true },
 );
 const progress = computed(() => {
-    if (props.song.status === 'analiza') {
-        return {
-            title: 'AI-ul alege fragmentele',
-            detail: 'Lotul se pregătește. Continuă în aplicația Seed.',
-        };
-    }
-
     if (props.song.status === 'nou' && props.song.prep_step === 'descarcare') {
         return {
             title: 'Piesa se pregătește',
@@ -116,7 +108,7 @@ const progress = computed(() => {
 });
 
 function syncPoll() {
-    if (shouldPoll.value) {
+    if (workInProgress.value && !document.hidden) {
         poll.start();
     } else {
         poll.stop();
@@ -128,8 +120,12 @@ function resetLyrics() {
     form.defaults();
 }
 
-onMounted(syncPoll);
-watch(shouldPoll, syncPoll);
+onMounted(() => {
+    document.addEventListener('visibilitychange', syncPoll);
+    syncPoll();
+});
+onUnmounted(() => document.removeEventListener('visibilitychange', syncPoll));
+watch(workInProgress, syncPoll);
 watch(
     () => props.song.status,
     (status) => {
@@ -312,18 +308,13 @@ const tonedButton =
             </div>
 
             <section
-                v-if="workInProgress"
+                v-if="workInProgress && !showLot"
                 class="max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8"
                 aria-live="polite"
             >
                 <div class="flex items-start gap-4">
                     <span
-                        class="mt-1 size-5 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin"
-                        :class="
-                            song.status === 'analiza'
-                                ? 'text-ai'
-                                : 'text-artist'
-                        "
+                        class="mt-1 size-5 shrink-0 rounded-full border-2 border-current border-r-transparent text-artist motion-safe:animate-spin"
                         aria-hidden="true"
                     ></span>
                     <div class="min-w-0">
@@ -357,25 +348,17 @@ const tonedButton =
                 </Link>
             </section>
 
-            <section
-                v-else-if="song.status === 'gata'"
-                class="max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8"
+            <LotBoard
+                v-else-if="showLot"
+                :key="song.id"
+                :song-id="song.id"
+                :generating="song.status === 'analiza'"
+                :toned-button="tonedButton"
             >
-                <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                    Lotul e gata
-                </h1>
-                <p
-                    v-if="batch"
-                    class="mt-3 text-sm text-muted"
-                    aria-live="polite"
-                >
-                    Lotul {{ batch.number }} · {{ batch.rendered }} din
-                    {{ batch.total }} clipuri randate
-                </p>
-                <p class="mt-6 font-semibold">Continuă în aplicația Seed</p>
                 <button
+                    v-if="song.status === 'gata'"
                     type="button"
-                    class="mt-5"
+                    class="mt-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist"
                     :class="tonedButton"
                     :disabled="saving"
                     @click="generate"
@@ -389,7 +372,7 @@ const tonedButton =
                 >
                     {{ generateForm.errors.batch }}
                 </p>
-            </section>
+            </LotBoard>
 
             <section v-else-if="song.status === 'versuri'">
                 <h1 class="text-3xl font-extrabold tracking-tight sm:text-5xl">
