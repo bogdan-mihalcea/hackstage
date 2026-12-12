@@ -6,6 +6,11 @@ import { getServer } from "@/api/server";
 import { getSource } from "@/api/source";
 
 const PREPARE_ERROR = "Nu am putut pregăti piesa. Încearcă din nou.";
+const downloads = new Set<Promise<string>>();
+
+export async function finishKitAudioDownloads(): Promise<void> {
+  await Promise.allSettled(downloads);
+}
 
 function statusFromError(error: unknown): number | undefined {
   if (!(error instanceof Error)) return undefined;
@@ -39,6 +44,16 @@ export async function fetchKitAudioFile({
   const destination = new File(Paths.cache, `kit-audio-${id}-${cacheToken(token)}.m4a`);
   if (destination.exists) return destination.uri;
 
+  const download = downloadKitAudio(audioUrl, destination);
+  downloads.add(download);
+  try {
+    return await download;
+  } finally {
+    downloads.delete(download);
+  }
+}
+
+async function downloadKitAudio(audioUrl: string, destination: File): Promise<string> {
   try {
     const headers = await mediaHeaders(audioUrl);
     const downloaded = await File.downloadFileAsync(audioUrl, destination, { headers });

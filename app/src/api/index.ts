@@ -47,10 +47,20 @@ import type { DemoAccess } from "@/api/access";
 const fixtureDelayMs = 300;
 let lotCalls = 0;
 let fanClipCalls = 0;
-let fixtureContest: { tiktok: FanClipTikTokAccount | null; entry: CampaignEntry | null } = {
-  tiktok: null,
-  entry: null,
-};
+function newFixtureFan() {
+  return {
+    tiktok: null as FanClipTikTokAccount | null,
+    entry: null as CampaignEntry | null,
+    display_consent: false,
+  };
+}
+
+let fixtureFan = newFixtureFan();
+
+export function clearFixtureFan(): void {
+  fanClipCalls = 0;
+  fixtureFan = newFixtureFan();
+}
 
 async function fixture<T>(value: T): Promise<T> {
   await new Promise<void>((resolve) => setTimeout(resolve, fixtureDelayMs));
@@ -206,13 +216,13 @@ export const api = {
     signal?: AbortSignal,
   ): Promise<FanClipCreateResponse> {
     if ((await getSource()) === "fixtures") {
+      const session = fixtureFan;
       onProgress?.(0);
       for (let step = 1; step <= 6; step += 1) {
         await delay(250, signal);
         onProgress?.(step / 6);
       }
-      fanClipCalls = 0;
-      fixtureContest = { tiktok: null, entry: null };
+      if (session === fixtureFan) clearFixtureFan();
       return fixture(fanClipCreateFixture);
     }
 
@@ -239,7 +249,7 @@ export const api = {
     if ((await getSource()) === "fixtures") {
       const base = fanClipCalls < 2 ? fanClipInProgressFixture : fanClipReadyFixture;
       fanClipCalls += 1;
-      return fixture({ ...base, ...fixtureContest });
+      return fixture({ ...base, ...fixtureFan });
     }
     return request<FanClipResponse>(`/api/fan-clips/${id}`, { fanKey });
   },
@@ -249,7 +259,10 @@ export const api = {
     consent: boolean,
     fanKey: string,
   ): Promise<FanClipConsentResponse> {
-    if ((await getSource()) === "fixtures") return fixture(fanClipConsentFixture);
+    if ((await getSource()) === "fixtures") {
+      fixtureFan.display_consent = consent;
+      return fixture({ ...fanClipConsentFixture, display_consent: consent });
+    }
     return request<FanClipConsentResponse>(`/api/fan-clips/${id}/consent`, {
       method: "PUT",
       body: { consent },
@@ -259,7 +272,7 @@ export const api = {
 
   async submitEntry(clipId: number, fanKey: string, body: CampaignEntryRequest): Promise<CampaignEntry> {
     if ((await getSource()) === "fixtures") {
-      const session = fixtureContest;
+      const session = fixtureFan;
       if (!session.tiktok) {
         throw new ApiRequestError("Conectează-ți contul TikTok ca să te înscrii.", "server", 409);
       }
@@ -290,7 +303,7 @@ export const api = {
 
   async tiktokConnect(clipId: number, fanKey: string): Promise<TikTokConnectResponse> {
     if ((await getSource()) === "fixtures") {
-      const session = fixtureContest;
+      const session = fixtureFan;
       await delay(1_000);
       session.tiktok = { display_name: "@fan.de.proba" };
       return { url: null };
@@ -304,7 +317,7 @@ export const api = {
   async tiktokDisconnect(clipId: number, fanKey: string): Promise<void> {
     try {
       if ((await getSource()) === "fixtures") {
-        const session = fixtureContest;
+        const session = fixtureFan;
         await fixture(undefined);
         session.tiktok = null;
         return;
@@ -322,7 +335,7 @@ export const api = {
 
   async tiktokVideos(clipId: number, fanKey: string): Promise<TikTokVideosResponse> {
     if ((await getSource()) === "fixtures") {
-      if (!fixtureContest.tiktok) {
+      if (!fixtureFan.tiktok) {
         throw new ApiRequestError("Conectează-ți contul TikTok ca să te înscrii.", "server", 409);
       }
       return fixture(tiktokVideosFixture);

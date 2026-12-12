@@ -12,12 +12,14 @@ import { getFanKey } from "@/api/fan-key";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError, mediaHeaders } from "@/api/http";
 import { getApiOrigin } from "@/api/server";
+import { getCurrentSource } from "@/api/source";
 import type { FanClipSource } from "@/api/types";
 import { Button } from "@/components/Button";
 import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { FootagePreview } from "@/fan/FootagePreview";
+import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { recallKit } from "@/fan/kit-session";
 import {
   clearPendingClip,
@@ -144,7 +146,8 @@ export default function FanFilmingScreen() {
   const pendingRef = useRef<PendingFanClip | null>(null);
   const foregroundRef = useRef(AppState.currentState === "active");
   const foregroundWaitersRef = useRef(new Set<() => void>());
-  const audioPlayable = kit ? hasConfiguredOrigin(kit.audio_url) : false;
+  const isSample = getCurrentSource() === "fixtures";
+  const audioPlayable = kit !== null && (isSample || hasConfiguredOrigin(kit.audio_url));
   const isChoosing = screenState === "alege";
 
   const redirectForAccess = useCallback(() => {
@@ -186,11 +189,14 @@ export default function FanFilmingScreen() {
   useEffect(() => {
     if (!hasAccess || !kit || !audioPlayable || !isChoosing) return;
     let active = true;
+    const audio = isSample
+      ? fetchKitAudioFile({ token, audioUrl: kit.audio_url }).then((uri) => ({ uri }))
+      : mediaHeaders(kit.audio_url).then((headers) => ({ uri: kit.audio_url, headers }));
     void Promise.all([
       setAudioModeAsync({ playsInSilentMode: true }),
-      mediaHeaders(kit.audio_url),
-    ]).then(([, headers]) => {
-      if (active) player.replace({ uri: kit.audio_url, headers });
+      audio,
+    ]).then(([, source]) => {
+      if (active) player.replace(source);
     }).catch(() => {
       if (active) setErrorMessage("Nu pot reda fragmentul. Redeschide invitația sau alege filmarea.");
     });
@@ -199,7 +205,7 @@ export default function FanFilmingScreen() {
       player.pause();
       setIsPlaying(false);
     };
-  }, [audioPlayable, hasAccess, isChoosing, kit, player]);
+  }, [audioPlayable, hasAccess, isChoosing, isSample, kit, player, token]);
 
   const waitForForeground = useCallback((sequence: number): Promise<void> => {
     if (!mountedRef.current || sequence !== flowSequenceRef.current || foregroundRef.current) {

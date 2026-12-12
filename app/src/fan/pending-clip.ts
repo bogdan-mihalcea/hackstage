@@ -1,7 +1,8 @@
 import * as SecureStore from "expo-secure-store";
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 
 import { getServer } from "@/api/server";
+import { getCurrentSource } from "@/api/source";
 import type { FanClipSource } from "@/api/types";
 import { SERVERS } from "@/config";
 
@@ -23,7 +24,9 @@ export interface NewPendingFanClip extends Omit<PendingFanClip, "fileUri" | "fil
 }
 
 const KEY_PREFIX = "seed.fan-pending.";
+const FIXTURE_KEY_PREFIX = "seed.fan-pending-fixtures.";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RECORDING_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-.+$/i;
 const ALLOWED_KEYS = [
   "token",
   "requestId",
@@ -36,10 +39,41 @@ const ALLOWED_KEYS = [
   "fanClipId",
 ] as const;
 
+let storage = Promise.resolve();
+
+function withStorage<T>(operation: () => Promise<T>): Promise<T> {
+  const pending = storage.then(operation);
+  storage = pending.then(() => undefined, () => undefined);
+  return pending;
+}
+
 function storageKey(token: string): string {
+  if (getCurrentSource() === "fixtures") return `${FIXTURE_KEY_PREFIX}${token}`;
   const { id } = getServer();
   // Keep the original key for recordings made before server selection existed.
   return id === SERVERS[0].id ? `${KEY_PREFIX}${token}` : `${KEY_PREFIX}${id}.${token}`;
+}
+
+// SecureStore cannot enumerate keys. Keep an index of the records made or opened by this build.
+function keyIndex(): Directory {
+  return new Directory(Paths.document, "fan-pending-keys");
+}
+
+function legacyResetMarker(): File {
+  return new File(Paths.document, "fan-pending-legacy-cleared");
+}
+
+function indexKey(key: string): void {
+  const directory = keyIndex();
+  directory.create({ idempotent: true });
+  const marker = new File(directory, key);
+  if (!marker.exists) marker.create();
+}
+
+async function deletePendingKey(key: string): Promise<void> {
+  await SecureStore.deleteItemAsync(key);
+  const marker = new File(keyIndex(), key);
+  if (marker.exists) marker.delete();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,72 +127,102 @@ export async function savePendingClip(input: NewPendingFanClip): Promise<Pending
   if (!isLocalFileUri(input.sourceUri)) throw new TypeError("The selected video must be a local file.");
 
   const key = storageKey(input.token);
-  const existing = await SecureStore.getItemAsync(key);
-  if (existing !== null) throw new Error("A pending fan clip already exists for this kit.");
+  return withStorage(async () => {
+    const existing = await readPendingClipAtKey(key, input.token);
+    if (existing) throw new Error("A pending fan clip already exists for this kit.");
 
-  const fileName = `${input.requestId}-${safeFileName(input.fileName)}`;
-  const destination = new File(Paths.document, fileName);
-  try {
-    await new File(input.sourceUri).copy(destination);
-    const record: PendingFanClip = {
-      token: input.token,
-      requestId: input.requestId,
-      fileUri: destination.uri,
-      fileName,
-      mimeType: input.mimeType,
-      durationMs: input.durationMs,
-      audioOffsetMs: input.audioOffsetMs,
-      source: input.source,
-      fanClipId: null,
-    };
-    if (!parsePendingClip(JSON.stringify(record), input.token)) {
-      throw new TypeError("Invalid pending fan clip record.");
+    const fileName = `${input.requestId}-${safeFileName(input.fileName)}`;
+    const destination = new File(Paths.document, fileName);
+    try {
+      await new File(input.sourceUri).copy(destination);
+      const record: PendingFanClip = {
+        token: input.token,
+        requestId: input.requestId,
+        fileUri: destination.uri,
+        fileName,
+        mimeType: input.mimeType,
+        durationMs: input.durationMs,
+        audioOffsetMs: input.audioOffsetMs,
+        source: input.source,
+        fanClipId: null,
+      };
+      if (!parsePendingClip(JSON.stringify(record), input.token)) {
+        throw new TypeError("Invalid pending fan clip record.");
+      }
+      indexKey(key);
+      await SecureStore.setItemAsync(key, JSON.stringify(record));
+      return record;
+    } catch (error: unknown) {
+      if (destination.exists) destination.delete();
+      throw error;
     }
-    await SecureStore.setItemAsync(key, JSON.stringify(record));
-    return record;
-  } catch (error: unknown) {
-    if (destination.exists) destination.delete();
-    throw error;
-  }
+  });
 }
 
 export async function readPendingClip(token: string): Promise<PendingFanClip | null> {
-  return readPendingClipAtKey(storageKey(token), token);
+  const key = storageKey(token);
+  return withStorage(() => readPendingClipAtKey(key, token));
 }
 
 async function readPendingClipAtKey(key: string, token: string): Promise<PendingFanClip | null> {
   const value = await SecureStore.getItemAsync(key);
   const record = parsePendingClip(value, token);
-  if (value !== null && record === null) await SecureStore.deleteItemAsync(key);
-  return record;
+  if (record && (!legacyResetMarker().exists || new File(keyIndex(), key).exists)) {
+    indexKey(key);
+    return record;
+  }
+  // Keys from older builds can only be deleted once their token is known.
+  if (value !== null) await deletePendingKey(key);
+  return null;
 }
 
 export async function updatePendingClipId(token: string, fanClipId: number): Promise<PendingFanClip | null> {
   if (!Number.isSafeInteger(fanClipId) || fanClipId <= 0) throw new TypeError("Invalid fan clip id.");
-  const key = storageKey(token);
-  const record = await readPendingClipAtKey(key, token);
-  if (!record) return null;
-  const updated = { ...record, fanClipId };
-  await SecureStore.setItemAsync(key, JSON.stringify(updated));
-  return updated;
+  return updatePendingClip(token, { fanClipId });
 }
 
 export async function replacePendingClipRequestId(token: string, requestId: string): Promise<PendingFanClip | null> {
   if (!UUID_PATTERN.test(requestId)) throw new TypeError("Invalid fan clip request id.");
+  return updatePendingClip(token, { requestId, fanClipId: null });
+}
+
+function updatePendingClip(token: string, changes: Partial<Pick<PendingFanClip, "requestId" | "fanClipId">>) {
   const key = storageKey(token);
-  const record = await readPendingClipAtKey(key, token);
-  if (!record) return null;
-  const updated = { ...record, requestId, fanClipId: null };
-  await SecureStore.setItemAsync(key, JSON.stringify(updated));
-  return updated;
+  return withStorage(async () => {
+    const record = await readPendingClipAtKey(key, token);
+    if (!record) return null;
+    const updated = { ...record, ...changes };
+    await SecureStore.setItemAsync(key, JSON.stringify(updated));
+    return updated;
+  });
 }
 
 export async function clearPendingClip(token: string): Promise<void> {
   const key = storageKey(token);
-  const record = await readPendingClipAtKey(key, token);
-  if (record) {
-    const file = new File(record.fileUri);
-    if (file.exists) file.delete();
-  }
-  await SecureStore.deleteItemAsync(key);
+  return withStorage(async () => {
+    const record = await readPendingClipAtKey(key, token);
+    if (record) {
+      const file = new File(record.fileUri);
+      if (file.exists) file.delete();
+    }
+    await deletePendingKey(key);
+  });
+}
+
+export function clearAllPendingClips(): Promise<void> {
+  return withStorage(async () => {
+    const legacy = legacyResetMarker();
+    if (!legacy.exists) legacy.create();
+    for (const file of Paths.document.list()) {
+      if (file instanceof File && RECORDING_NAME.test(file.name)) file.delete();
+    }
+    const directory = keyIndex();
+    if (!directory.exists) return;
+    for (const marker of directory.list()) {
+      if (marker instanceof File && (marker.name.startsWith(KEY_PREFIX) || marker.name.startsWith(FIXTURE_KEY_PREFIX))) {
+        await deletePendingKey(marker.name);
+      }
+    }
+    directory.delete();
+  });
 }

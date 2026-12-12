@@ -5,7 +5,7 @@ import { api } from "@/api";
 import { clearAccess, getAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
 import { getServer, subscribe as subscribeServer } from "@/api/server";
-import { subscribe as subscribeSource } from "@/api/source";
+import { getSource, subscribe as subscribeSource } from "@/api/source";
 import type { CampaignListItem } from "@/api/types";
 
 type CampaignResult =
@@ -59,9 +59,10 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
 
     async function loadCampaigns() {
       try {
-        const access = await getAccess();
+        const source = await getSource();
+        const allowed = source === "fixtures" || (await getAccess()) !== null;
         if (!isCurrent()) return;
-        if (access === null) {
+        if (!allowed) {
           setHasAccess(false);
           setResult({ kind: "loading" });
           router.replace("/acces");

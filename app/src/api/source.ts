@@ -5,7 +5,7 @@ import { IS_PLACEHOLDER_ORIGIN } from "@/config";
 export type DataSource = "fixtures" | "server";
 
 const SOURCE_KEY = "seed.api-source";
-const defaultSource: DataSource = IS_PLACEHOLDER_ORIGIN ? "fixtures" : "server";
+const defaultSource: DataSource = __DEV__ && IS_PLACEHOLDER_ORIGIN ? "fixtures" : "server";
 const listeners = new Set<(source: DataSource) => void>();
 
 let sourceValue: DataSource = defaultSource;
@@ -21,7 +21,6 @@ function notify(source: DataSource): void {
 }
 
 export async function getSource(): Promise<DataSource> {
-  if (!__DEV__) return "server";
   if (sourceLoaded) return sourceValue;
   if (sourcePromise) return sourcePromise;
 
@@ -46,18 +45,16 @@ export async function getSource(): Promise<DataSource> {
 }
 
 export async function setSource(source: DataSource): Promise<DataSource> {
-  if (!__DEV__) {
-    sourceValue = "server";
-    sourceLoaded = true;
-    notify("server");
-    return "server";
-  }
-
+  await getSource();
   await SecureStore.setItemAsync(SOURCE_KEY, source);
   sourceValue = source;
   sourceLoaded = true;
   notify(source);
   return source;
+}
+
+export function getCurrentSource(): DataSource {
+  return sourceValue;
 }
 
 export function subscribe(listener: (source: DataSource) => void): () => void {

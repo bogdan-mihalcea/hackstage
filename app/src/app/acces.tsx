@@ -32,9 +32,8 @@ export default function AccessScreen() {
     motiv === "respins" ? "Acces refuzat. Verifică numele de utilizator și parola." : null,
   );
   const busy = useRef(false);
-  const [operation, setOperation] = useState<"switching" | "submitting" | null>(null);
+  const [operation, setOperation] = useState<"switching" | "submitting" | "source" | null>(null);
   const useSavedAccess = savedServerId === server.id && !user.trim() && !password;
-  // Development only: lets the shell run on fixtures before the server is reachable.
   const [source, setSourceValue] = useState<DataSource | null>(null);
 
   useEffect(() => {
@@ -73,7 +72,7 @@ export default function AccessScreen() {
   };
 
   const submit = async () => {
-    if (busy.current || server !== getServer()) return;
+    if (busy.current || server !== getServer() || source !== "server") return;
     if (useSavedAccess) {
       router.dismissTo("/");
       return;
@@ -102,6 +101,22 @@ export default function AccessScreen() {
     }
   };
 
+  const toggleSource = async () => {
+    if (busy.current || source === null) return;
+    busy.current = true;
+    setOperation("source");
+    setError(null);
+    try {
+      const nextSource = await setSource(source === "fixtures" ? "server" : "fixtures");
+      if (nextSource === "fixtures") router.dismissTo("/");
+    } catch {
+      setError("Nu am putut schimba sursa datelor. Încearcă din nou.");
+    } finally {
+      busy.current = false;
+      setOperation(null);
+    }
+  };
+
   return (
     <Screen contentStyle={styles.screen}>
       <KeyboardAvoidingView
@@ -115,9 +130,11 @@ export default function AccessScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.title}>Acces la demo</Text>
-          <Text style={styles.explanation}>
-            Introdu datele primite în privat. Le păstrăm pe acest telefon.
-          </Text>
+          {source !== "fixtures" && (
+            <Text style={styles.explanation}>
+              Introdu datele primite în privat. Le păstrăm pe acest telefon.
+            </Text>
+          )}
 
           <View style={styles.form}>
             <View style={styles.field}>
@@ -146,7 +163,7 @@ export default function AccessScreen() {
               <Text style={styles.hint}>Fiecare server are datele lui de acces.</Text>
             </View>
 
-            <View style={styles.field}>
+            {source !== "fixtures" && <View style={styles.field}>
               <Text style={styles.label}>Nume de utilizator</Text>
               <TextInput
                 accessibilityLabel="Numele de utilizator pentru demo."
@@ -161,9 +178,9 @@ export default function AccessScreen() {
                 textContentType="none"
                 value={user}
               />
-            </View>
+            </View>}
 
-            <View style={styles.field}>
+            {source !== "fixtures" && <View style={styles.field}>
               <Text style={styles.label}>Parolă</Text>
               <TextInput
                 accessibilityLabel="Parola pentru demo."
@@ -180,7 +197,7 @@ export default function AccessScreen() {
                 textContentType="oneTimeCode"
                 value={password}
               />
-            </View>
+            </View>}
 
             {error ? (
               <Text accessibilityRole="alert" style={styles.error}>
@@ -188,25 +205,40 @@ export default function AccessScreen() {
               </Text>
             ) : null}
 
-            <Button
-              accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
-              label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
-              color="lime"
-              variant="filled"
-              disabled={operation !== null}
-              onPress={() => void submit()}
-            />
+            {source === "fixtures" ? (
+              <Button
+                label="Revino la festival"
+                color="lime"
+                variant="filled"
+                disabled={operation !== null}
+                onPress={() => router.dismissTo("/")}
+              />
+            ) : (
+              <Button
+                accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
+                label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
+                color="lime"
+                variant="filled"
+                disabled={operation !== null || source === null}
+                onPress={() => void submit()}
+              />
+            )}
 
-            {__DEV__ && source !== null ? (
+            {source !== null ? (
               <Button
                 accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
                 label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
                 color="neutral"
                 variant="toned"
                 disabled={operation !== null}
-                onPress={() => void setSource(source === "fixtures" ? "server" : "fixtures")}
+                onPress={() => void toggleSource()}
               />
             ) : null}
+            <Button
+              label="Setări demo"
+              disabled={operation !== null}
+              onPress={() => router.push("/setari")}
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

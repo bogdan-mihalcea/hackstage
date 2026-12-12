@@ -4,6 +4,7 @@ import { File, UploadType } from "expo-file-system";
 import { EXTRA_REQUEST_HEADERS } from "@/config";
 import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
 import { getApiOrigin } from "@/api/server";
+import { getCurrentSource } from "@/api/source";
 
 export type ApiErrorKind = "access" | "network" | "server";
 
@@ -44,6 +45,12 @@ export interface UploadFanClipOptions {
 
 function requireSelectedOrigin(origin: string): void {
   if (origin !== getApiOrigin()) throw new ApiRequestError(ORIGIN_ERROR, "server");
+}
+
+function requireServerSource(): void {
+  if (getCurrentSource() === "fixtures") {
+    throw new ApiRequestError("Sunt active datele de probă.", "server");
+  }
 }
 
 function resolveApiUrl(path: string, origin: string): string {
@@ -96,6 +103,7 @@ export async function request<T>(
   const url = resolveApiUrl(path, origin);
   const access = options.access ?? (await getAccess());
   requireSelectedOrigin(origin);
+  requireServerSource();
 
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
 
@@ -162,6 +170,7 @@ export async function uploadFanClipFile<T>(
   const url = resolveApiUrl(path, origin);
   const access = await getAccess();
   requireSelectedOrigin(origin);
+  requireServerSource();
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
 
   if (fileNameFromUri(options.fileUri) !== options.fileName) {
@@ -246,6 +255,7 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
 
   const access = await getAccess();
   requireSelectedOrigin(origin);
+  requireServerSource();
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
   return {
     Authorization: basicAuthHeader(access),

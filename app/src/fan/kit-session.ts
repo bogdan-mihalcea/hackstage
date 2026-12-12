@@ -1,6 +1,7 @@
 import * as Device from "expo-device";
 
-import { subscribe } from "@/api/server";
+import { subscribe as subscribeServer } from "@/api/server";
+import { subscribe as subscribeSource } from "@/api/source";
 import type { KitEntry, KitOpenResponse } from "@/api/types";
 
 /**
@@ -23,7 +24,12 @@ export interface OpenedKit {
 }
 
 const opened = new Map<string, OpenedKit>();
-subscribe(() => opened.clear());
+subscribeServer(clearRememberedKits);
+subscribeSource(clearRememberedKits);
+
+export function clearRememberedKits(): void {
+  opened.clear();
+}
 
 /** The invitation stores the opened kit; the filming and upload screens read it back. */
 export function rememberKit(value: OpenedKit): void {

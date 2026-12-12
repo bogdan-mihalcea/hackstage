@@ -11,6 +11,11 @@ const DOWNLOAD_ERROR = "Nu am putut descărca clipul. Încearcă din nou.";
 // is tied to its kit as well, and a file left by an earlier run is never reused.
 const fetchedThisRun = new Map<string, Promise<string>>();
 
+export async function clearFanClipDownloads(): Promise<void> {
+  await Promise.allSettled(fetchedThisRun.values());
+  fetchedThisRun.clear();
+}
+
 function statusFromError(error: unknown): number | undefined {
   if (!(error instanceof Error)) return undefined;
   const match = error.message.match(/(?:HTTP|status(?: has)?|response has status)\D{0,8}(\d{3})/i);

@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque/600SemiBold";
 import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
 import { Unbounded_700Bold } from "@expo-google-fonts/unbounded/700Bold";
@@ -11,6 +13,7 @@ import { Unbounded_900Black } from "@expo-google-fonts/unbounded/900Black";
 
 import { getAccess } from "@/api/access";
 import { loadServer } from "@/api/server";
+import { getCurrentSource, getSource, subscribe } from "@/api/source";
 import { hostColors } from "@/host/theme";
 import { CampaignProvider } from "@/host/use-campaigns";
 import { theme } from "@/theme";
@@ -33,6 +36,7 @@ const hostPageOptions = {
 
 export default function RootLayout() {
   const [accessRead, setAccessRead] = useState(false);
+  const source = useSyncExternalStore(subscribe, getCurrentSource, getCurrentSource);
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_800ExtraBold,
@@ -50,8 +54,7 @@ export default function RootLayout() {
         .catch(() => undefined);
     }
 
-    void loadServer()
-      .then(getAccess)
+    void Promise.all([loadServer().then(getAccess), getSource()])
       .finally(() => {
         if (active) {
           setAccessRead(true);
@@ -72,6 +75,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
     <CampaignProvider>
+      <View style={styles.app}>
       <StatusBar style="light" />
       <Stack
         UNSTABLE_router={(original) => ({
@@ -132,7 +136,26 @@ export default function RootLayout() {
         <Stack.Screen name="fan/clip/[id]/concurs" options={{ title: "Concurs" }} />
         <Stack.Screen name="tiktok-conectat" options={{ headerShown: false }} />
       </Stack>
+      {source === "fixtures" && (
+        <SafeAreaView edges={["bottom", "left", "right"]} style={styles.fixtureBanner}>
+          <Text style={styles.fixtureLabel}>Date de probă</Text>
+        </SafeAreaView>
+      )}
+      </View>
     </CampaignProvider>
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  app: { flex: 1 },
+  fixtureBanner: { backgroundColor: theme.colors.surface },
+  fixtureLabel: {
+    color: theme.colors.lime,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    fontWeight: "600",
+    paddingVertical: theme.spacing.xs,
+    textAlign: "center",
+  },
+});
