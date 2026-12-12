@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import EnergyBars from '@/components/EnergyBars.vue';
 import PhoneMock from '@/components/PhoneMock.vue';
 
 const subtitle =
@@ -132,6 +133,10 @@ const subtitle =
                     </ul>
                 </div>
             </section>
+
+            <div class="border-y border-line py-8" aria-hidden="true">
+                <EnergyBars />
+            </div>
 
             <section class="border-t border-line py-16 sm:py-20">
                 <p
