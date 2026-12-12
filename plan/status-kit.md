@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 16:26
+Actualizat: sâm. 12 dec., 16:21
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -17,7 +17,7 @@ Actualizat: sâm. 12 dec., 16:26
 - Drumul complet pe serverul de pe Mac-ul lui M, prin tunel, cu curl (16:20): `seed:demo-song` → 6 clipuri gata → `approve` → kitul real `538E4W8F0G` (prin `IssueKit` chemat de W) → `open` → filmare trimisă → `gata` în ~1,4 s → clipul se descarcă doar cu cheia celui care l-a trimis (altă cheie → 404) → `/k/538E4W8F0G` → 200. Reparat: clipul fanului poartă mereu „Montaj asistat de AI” (prelua eticheta „Conține imagini generate cu AI” a clipului aprobat, contrar `plan/05`).
 
 ## În lucru
-- Prima traversare în aplicație pe server real (tunelul lui M): cerută orchestratorului aplicației la 16:25, în thread-ul „Planificarea Aplicației Mobile”. Eu repar diferențele care țin de server.
+- Prima traversare în aplicație pe server real (tunelul lui M): cerută orchestratorului aplicației la 16:21, în thread-ul „Planificarea Aplicației Mobile”. Eu repar diferențele care țin de server.
 
 ## Urmează (în ordine)
 1. Reparațiile de server scoase la iveală de traversare.
