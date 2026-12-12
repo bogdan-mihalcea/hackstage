@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 11:50
+Actualizat: sâm. 12 dec., 12:25
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -13,31 +13,41 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T3 · accesul la demo, clientul API cu comutatorul „date de probă / server”, ecranul rolului cu ping, lista pieselor (eacc964, a268437, b3fe016), după consultul Astra. Verificat pe simulator, pe date de probă: acces → rol → piese → lot (provizoriu) → înapoi. Pe serverul real (tunelul ngrok), verificat pe simulator la 11:30: parolă greșită → „Cod de acces greșit”; acces corect → ecranul rolului cu „Server: conectat · ora”.
 - T6 · ecranul lotului (b83825a): carduri, stări, polling la 2 s, timpii lotului, „Aprobă”, „Generează alt lot”. Verificat pe simulator, pe date de probă: lotul pe jumătate randat trece singur la cel randat; „Generează alt lot” reia secvența.
 
+- T7 · ecranul clipului (8831fdb, 1704b61): player cu antetul de acces, pastile de versiuni, „De ce acest fragment”, „Ce am înțeles”, „Compoziția”, corectura cu cipuri și `request_id` păstrat, „Aprobă vN”, „Kit de fan”. Verificat pe simulator, pe date de probă: v1/v2, corectură acceptată, corectură respinsă („Cererea nu a produs o versiune nouă”), aprobare, „1 aprobat”. Redarea unui MP4 real nu e verificată: serverul nu are încă clipuri.
+- T8 · ecranul kitului (1f21333): QR pentru `/k/{token}?e=qr`, „Copiază linkul”, „Deschide kitul pe acest telefon”. Verificat pe simulator, pe date de probă.
+- Build-ul de dezvoltare e instalat pe „Bogdan's iPhone” (12:00), semnat cu echipa personală Apple. Nepornit încă pe telefon: trebuie „Trust” în Setări și aceeași rețea cu laptopul.
+- Piese comune pentru fan (fb22fe1): cheia de fan (`app/src/api/fan-key.ts`), kitul deschis ținut în memorie și constanta `CAPTURE_MODE` (`app/src/fan/kit-session.ts`), playerul cu cheie de fan și mărime mică.
+
 ## În lucru
-- T7 · ecranul clipului: player, pastile de versiuni, „De ce acest fragment”, „Ce am înțeles”, „Compoziția”, corectura cu cipuri și `request_id` păstrat, „Aprobă vN” — Luna, checkout comun, pornit 11:48, comite local fără push — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A21e070f4-c9f6-4778-8873-a22940726b7f`
-- T8 · ecranul kitului cu QR, „Copiază linkul”, „Deschide kitul pe acest telefon” — Luna, worktree, pornit 11:48 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Ab055f322-b165-4153-b58b-bd685abf5179`
+- T9 · fanul: „Scanează un kit” (QR, doar adrese ale serverului Seed) și invitația — Luna, worktree, pornit 12:20 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A4145bac3-d95e-4b4d-95a1-c0aca58a13c8`
+- T10 · fanul: „Ascultă fragmentul, apoi filmează” (selectorul de sistem), trimiterea multipart cu progres și reluare, așteptarea randării — Luna, worktree, pornit 12:22 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Abd8aa59b-ecbc-40bf-8bc2-269751c79ab6`
 
 ## Urmează (în ordine)
-2. T4 · Ecranul de probă: captura locală fără sunet + piesa, trimiterea prin ruta de probă a lui W, salvarea în galerie, selectorul de sistem (decizia 13:30).
-3. T5 · Redarea unui MP4 de pe server cu antetul de acces și derulare (controlul 12:30); rezerva: descărcare în cache.
-4. T9 · Fanul: „Scanează un kit” (cameră, doar pe telefon), invitația, deschiderea kitului cu cheia de fan.
-5. T10 · Fanul: captura cu piesa, trimiterea cu progres și reluare, „Clipul tău e gata”, salvarea în galerie (cere telefonul fizic și ruta lui W).
-6. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
+1. T11 · „Clipul tău e gata”: playerul, „Salvează în galerie”, „Distribuie”, „Refilmează”, bifa pentru ecranul demo (`/fan/clip/[id]`).
+2. T12 · Camera din aplicație: numărătoarea 3, 2, 1, piesa care se aude, filmarea fără sunet, rândul de versuri (cere telefonul fizic; ține loc și de proba de captură). Până atunci `CAPTURE_MODE` e „selector”.
+3. Proba pe telefon: redarea unui MP4 de pe server cu antetul de acces și derulare, trimiterea pe date mobile, galeria (cere rutele lui W).
+4. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
 
 ## Ce aștept de la oameni
-- Linkul HTTPS stabil al serverului (de la W) și utilizatorul + parola de hosting (se tastează pe telefon, nu intră în repo).
+- De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
+- De la W: rutele `/api/songs`, `/api/songs/{id}/lot` și un MP4 randat, ca să verificăm redarea reală.
 - Al doilea iPhone: legat prin cablu când ajungem la proba pe două telefoane (nu acum).
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
-- Forma rutei de probă de la W (calea și câmpurile), pentru T4.
 
 ## Buguri și riscuri cunoscute
+- Pe simulator, reîncărcarea automată (Fast Refresh) nu mai ajunge la aplicație („No apps connected” în jurnalul Metro): după o schimbare de cod repornesc aplicația. O rută nouă cere oricum repornire.
+- „Deschide camera” din selectorul de sistem e ascuns până la proba pe telefon: camera sistemului filmează cu sunet, iar build-ul nostru nu are permisiunea de microfon; se poate închide aplicația.
+- Pe datele de probă, kitul apare doar la varianta deja aprobată din fixture (POV); aprobarea altei variante arată „Aprobă o versiune ca să apară kitul de fan” pe ecranul kitului. Pe server, lotul recitit aduce kitul.
+- Ecranul clipului: eroarea de la „Aprobă” apare în cardul de corectură, jos; câmpul de corectură subliniază cu roșu cuvintele românești când tastatura e în engleză. De reparat la trecerea de design.
 - De spus lui W: `GET /api/songs` nu există încă (404), iar mesajul de eroare vine în engleză („The route api/songs could not be found.”); contractul cere `message` în română, gata de afișat, și pentru 404/500.
 - iOS oferă „Save Password?” la ieșirea de pe ecranul de acces, chiar cu `textContentType` schimbat. Se închide cu „Not Now”; de tastat accesul înainte de oglindire.
 - Fixture-urile au adrese media pe `seed.example`: în modul „date de probă” posterele și clipurile nu se pot încărca.
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
-- La 10:45: iPhone-ul e văzut („available (paired)”), Android-ul nu (`adb devices` gol). `security find-identity -p codesigning` arată 0 identități de semnare: de verificat Apple ID-ul în Xcode.
 
 ## Decizii (câte un rând)
+- 12:20 · Fanul se construiește întâi în forma „selector de sistem” (ascultă fragmentul, apoi alege filmarea), fiindcă se poate verifica pe simulator; camera din aplicație vine după, pe telefon. Comutarea e constanta `CAPTURE_MODE`.
+- 12:15 · Playerul de clip are mărime fixă (cel mult 52% din înălțimea ecranului), nu lățimea întreagă: un cadru 9:16 lat cât ecranul îl umplea cu totul.
+- 12:00 · Semnarea: Apple ID-ul lui M în Xcode (echipa personală). Certificatul intermediar Apple WWDR G3 e în keychain, deci `security find-identity` vede acum o identitate validă și merge și build-ul prin Expo CLI.
 - 11:25 · Culorile aplicației sunt cele din `web/resources/css/app.css` (`app/src/theme.ts`).
 - 11:30 · **Design:** aplicația se inspiră din web (studioul lui W: culori, fonturi, ton), iar pentru revizuirea ecranelor folosim skillul `apple-design` (github.com/dickwu/apple-design-skill, MIT, commit 244c446). E instalat local în `.claude/skills/apple-design/` și e în afara Git, fiindcă include textul ghidurilor Apple, care nu e sub MIT. Implementatorii îl citesc de la calea absolută `/Users/bogdan/Dev/Personal/hackstage/.claude/skills/apple-design/SKILL.md`. De declarat la predare ca unealtă AI de design.
 - 11:20 · Inspectorul de rețea al build-ului de dezvoltare e oprit (`app/plugins/withoutDevNetworkInspector.js`). De ce: trimitea spre Metro toate antetele, inclusiv parola de acces (consult Astra).
@@ -55,4 +65,4 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - 10:40 · Fixture-urile sunt fișiere JSON în `app/src/fixtures/`, ca W să le poată folosi direct ca model de răspuns. Numele de câmpuri pe care `plan/03` nu le fixează sunt listate în `app/src/fixtures/README.md`, de confirmat cu W la înghețare.
 
 ## Adresa demo
-- Server: (de la W)
+- Server: `https://reboot-antitoxic-tux.ngrok-free.dev` (tunelul lui W; utilizatorul și parola se tastează pe telefon).
