@@ -20,6 +20,8 @@ interface ClipPlayerProps {
   fanKey?: string;
   /** A smaller frame, for a clip shown as an example next to other content. */
   compact?: boolean;
+  /** Accessible name for an artist clip with a known format and version. */
+  accessibilityLabel?: string;
 }
 
 function isConfiguredMediaUrl(value: string | null): value is string {
@@ -32,16 +34,16 @@ function isConfiguredMediaUrl(value: string | null): value is string {
   }
 }
 
-function Placeholder() {
+function Placeholder({ label }: { label: string }) {
   return (
     <View style={styles.placeholder}>
       <Icon name="play.fill" size={28} color={theme.colors.violet} />
-      <Text style={styles.placeholderText}>Previzualizarea apare când clipul e pe server.</Text>
+      <Text style={styles.placeholderText}>{label}</Text>
     </View>
   );
 }
 
-export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey, compact = false }: ClipPlayerProps) {
+export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey, compact = false, accessibilityLabel }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const frameHeight = Math.round(Math.min(windowHeight * (compact ? 0.3 : 0.52), ((windowWidth - 2 * theme.spacing.md) * 16) / 9));
@@ -101,7 +103,7 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
             <ActivityIndicator color={theme.colors.violet} />
             <Text style={styles.stateText}>{loadingLabel}</Text>
           </View>
-        ) : <Placeholder />}
+        ) : <Placeholder label="Clipul nu e încă disponibil." />}
       </View>
     );
   }
@@ -112,14 +114,14 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
       <View style={frameStyle}>
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.errorOverlay}>
-          <Text accessibilityRole="alert" style={styles.stateText}>{errorMessage}</Text>
+          <Text accessibilityRole="alert" style={styles.stateText}>Nu pot reda clipul. Încearcă din nou.</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Reîncearcă încărcarea clipului"
+            accessibilityLabel="Încearcă din nou redarea clipului."
             onPress={() => setRetry((value) => value + 1)}
             style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
           >
-            <Text style={styles.retryText}>Reîncearcă</Text>
+            <Text style={styles.retryText}>Încearcă din nou</Text>
           </Pressable>
         </View>
       </View>
@@ -132,7 +134,7 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.loadingOverlay}>
           <ActivityIndicator color={theme.colors.violet} />
-          <Text style={styles.stateText}>Se încarcă previzualizarea…</Text>
+          <Text style={styles.stateText}>Încarc clipul…</Text>
         </View>
       </View>
     );
@@ -141,7 +143,7 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
   return (
     <View style={frameStyle}>
       <VideoView
-        accessibilityLabel="Previzualizarea clipului"
+        accessibilityLabel={accessibilityLabel ?? "Clipul"}
         contentFit="contain"
         nativeControls
         player={player}
@@ -158,7 +160,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    backgroundColor: "#090511",
+    backgroundColor: theme.colors.background,
   },
   placeholder: {
     flex: 1,
@@ -179,7 +181,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: theme.spacing.md,
-    backgroundColor: "#130B26D9",
+    backgroundColor: theme.colors.background,
   },
   errorOverlay: {
     ...StyleSheet.absoluteFill,
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: theme.spacing.md,
     padding: theme.spacing.lg,
-    backgroundColor: "#130B26E8",
+    backgroundColor: theme.colors.background,
   },
   stateText: {
     color: theme.colors.text,

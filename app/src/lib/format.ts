@@ -11,6 +11,57 @@ export function formatInterval(start: number, end: number): string {
   return `${formatSeconds(start)}–${formatSeconds(end)}`;
 }
 
+function numericNoun(count: number, singular: string, plural: string): string {
+  const value = Math.max(0, Math.floor(count));
+  if (value === 1) return `1 ${singular}`;
+  const lastTwo = value % 100;
+  const needsDe = value >= 20 && !(value >= 100 && lastTwo >= 1 && lastTwo <= 19);
+  return `${value}${needsDe ? " de" : ""} ${plural}`;
+}
+
+export function formatClipCount(count: number): string {
+  return numericNoun(count, "clip", "clipuri");
+}
+
+export function formatApprovalCount(count: number): string {
+  const value = Math.max(0, Math.floor(count));
+  return value === 1 ? "1 aprobat" : `${value} aprobate`;
+}
+
+export function formatCorrectionCount(count: number): string {
+  const value = Math.max(0, Math.floor(count));
+  return value === 1 ? "o corectură" : numericNoun(value, "corectură", "corecturi");
+}
+
+export function formatElementCount(count: number): string {
+  const value = Math.max(0, Math.floor(count));
+  return value === 1 ? "un element" : numericNoun(value, "element", "elemente");
+}
+
+export function formatSpokenSeconds(seconds: number): string {
+  const value = Math.max(0, Math.floor(seconds));
+  return value === 1 ? "o secundă" : numericNoun(value, "secundă", "secunde");
+}
+
+export function formatSpokenMinutes(minutes: number): string {
+  const value = Math.max(0, Math.floor(minutes));
+  return value === 1 ? "un minut" : numericNoun(value, "minut", "minute");
+}
+
+export function formatTimeForVoice(seconds: number): string {
+  const value = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(value / 60);
+  const remainder = value % 60;
+  if (minutes === 0) return formatSpokenSeconds(value);
+  return remainder === 0
+    ? formatSpokenMinutes(minutes)
+    : `${formatSpokenMinutes(minutes)} și ${formatSpokenSeconds(remainder)}`;
+}
+
+export function formatIntervalForVoice(start: number, end: number): string {
+  return `de la ${formatTimeForVoice(start)} la ${formatTimeForVoice(end)}`;
+}
+
 export function kindLabel(kind: FragmentKind): string {
   return kind === "vers" ? "Vers" : "Refren";
 }
@@ -18,10 +69,10 @@ export function kindLabel(kind: FragmentKind): string {
 export function formatLabel(format: VariantFormat): string {
   switch (format) {
     case "pov":
-      return "Scenă POV";
+      return "POV";
     case "mesaj":
       return "Mesaj netrimis";
     case "tranzitie":
-      return "Tranziție pe accent";
+      return "Tăietură pe accent";
   }
 }

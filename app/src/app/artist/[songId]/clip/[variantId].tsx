@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
-  Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
@@ -26,12 +27,19 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
-import { formatInterval, formatLabel } from "@/lib/format";
+import {
+  formatElementCount,
+  formatInterval,
+  formatIntervalForVoice,
+  formatLabel,
+  formatSpokenSeconds,
+  kindLabel,
+} from "@/lib/format";
 import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 const CORRECTION_POLL_INTERVAL_MS = 2_000;
-const CORRECTION_PLACEHOLDER = "Spune ce vrei să schimbi, ca unui editor. Ex: pune dansul pe plajă la început și mută textul sus";
+const CORRECTION_PLACEHOLDER = "Mută versurile sus.";
 
 interface PendingCorrection {
   variantId: number;
@@ -49,8 +57,7 @@ function delay(milliseconds: number): Promise<void> {
 }
 
 function displayError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  return error instanceof Error ? error.message : "Serverul a răspuns cu o eroare.";
 }
 
 function isAccessError(error: unknown): boolean {
@@ -88,13 +95,37 @@ function latestVersion(variant: Variant): Version | null {
   );
 }
 
-function aiLabel(mode: "claude" | "simulat"): string {
-  return mode === "simulat" ? "AI simulat" : "AI";
-}
-
-function durationLabel(seconds: number): string {
+function formatDuration(seconds: number): string {
   const formatted = Number.isInteger(seconds) ? String(seconds) : String(seconds).replace(".", ",");
   return `${formatted} s`;
+}
+
+function formatDurationForVoice(seconds: number): string {
+  if (seconds === 1) return "o secundă";
+  if (Number.isInteger(seconds)) return formatSpokenSeconds(seconds);
+  return `${String(seconds).replace(".", ",")} secunde`;
+}
+
+function renderStatusLabel(version: Version): string {
+  switch (version.render_status) {
+    case "in_coada": return "În așteptare";
+    case "randare": return "Se montează";
+    case "gata": return version.render_ms === null ? "Gata" : `Montat în ${formatDuration(version.render_ms / 1_000)}`;
+    case "eroare": return version.message;
+  }
+}
+
+function renderStatusForVoice(version: Version): string {
+  switch (version.render_status) {
+    case "in_coada": return "Clipul e în așteptare";
+    case "randare": return "Clipul se montează";
+    case "gata": return version.render_ms === null ? "Clipul e gata" : `Clipul a fost montat în ${formatDurationForVoice(version.render_ms / 1_000)}`;
+    case "eroare": return version.message;
+  }
+}
+
+function changeForVoice(item: string): string {
+  return item.replace(/\s*→\s*/g, " cu ");
 }
 
 function VersionPill({
@@ -108,15 +139,15 @@ function VersionPill({
   selected: boolean;
   onPress: () => void;
 }) {
-  const isArtistVersion = version.author === "artist";
-  const authorText = isArtistVersion ? "corectura ta" : `propunerea ${aiLabel(aiMode)}`;
-  const accent = isArtistVersion ? theme.colors.lime : theme.colors.violet;
+  const artistVersion = version.author === "artist";
+  const authorText = artistVersion ? "corectura ta" : aiMode === "simulat" ? "AI simulat" : "Claude";
+  const accent = artistVersion ? theme.colors.lime : theme.colors.violet;
   const label = `v${version.number} · ${authorText}`;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Alege versiunea ${label}`}
+      accessibilityLabel={`Vezi versiunea ${version.number}, ${artistVersion ? "cu corectura ta" : `propusă de ${authorText}`}.`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.versionPill, selected && styles.versionPillSelected, pressed && styles.pressed]}
@@ -131,7 +162,7 @@ function AuthorTag({ artist }: { artist: boolean }) {
   return (
     <View style={[styles.authorTag, artist ? styles.artistTag : styles.aiTag]}>
       <Text style={[styles.authorTagText, { color: artist ? theme.colors.lime : theme.colors.violet }]}>
-        {artist ? "ales de tine" : "ales de AI"}
+        {artist ? "Tu" : "Seed"}
       </Text>
     </View>
   );
@@ -142,11 +173,61 @@ function CompositionRow({ label, chosenBy, accessibilityLabel }: {
   chosenBy: "ai" | "artist";
   accessibilityLabel: string;
 }) {
+  const author = chosenBy === "artist" ? "Tu ai ales acest element." : "Seed a ales acest element.";
   return (
-    <View accessibilityLabel={`${accessibilityLabel}, ${chosenBy === "artist" ? "ales de tine" : "ales de AI"}`} accessibilityRole="summary" style={styles.compositionRow}>
+    <View accessibilityLabel={`${accessibilityLabel}. ${author}`} accessibilityRole="summary" style={styles.compositionRow}>
       <Text style={styles.compositionLabel}>{label}</Text>
       <AuthorTag artist={chosenBy === "artist"} />
     </View>
+  );
+}
+
+function ExportBadge() {
+  return (
+    <View accessibilityLabel="Clipul a trecut toate cele 13 verificări tehnice ale Seed." style={styles.exportChip}>
+      <Icon name="checkmark" size={14} color={theme.colors.lime} />
+      <Text style={styles.exportChipText}>Export 13/13</Text>
+    </View>
+  );
+}
+
+function ClipAction({
+  label,
+  accessibilityLabel,
+  color = "neutral",
+  filled = false,
+  busy = false,
+  disabled = false,
+  style,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  color?: "lime" | "violet" | "neutral";
+  filled?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  onPress: () => void;
+}) {
+  const accent = color === "lime" ? theme.colors.lime : color === "violet" ? theme.colors.violet : theme.colors.muted;
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityState={{ busy, disabled: busy || disabled }}
+      disabled={busy || disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.clipAction,
+        style,
+        { backgroundColor: filled ? accent : theme.colors.raised, borderColor: accent },
+        pressed && !busy && !disabled && styles.pressed,
+        (busy || disabled) && styles.disabled,
+      ]}
+    >
+      <Text style={[styles.clipActionText, { color: filled ? theme.colors.background : accent }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -160,6 +241,7 @@ export default function ArtistClipScreen() {
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null);
   const [instruction, setInstruction] = useState("");
   const [pendingCorrection, setPendingCorrection] = useState<PendingCorrection | null>(null);
+  const [correctionOpen, setCorrectionOpen] = useState(false);
   const [isCorrecting, setIsCorrecting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [approvalError, setApprovalError] = useState<string | null>(null);
@@ -172,6 +254,7 @@ export default function ArtistClipScreen() {
   const activeRequestId = useRef<string | null>(null);
   const approveInFlight = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const correctionInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const redirectForAccess = useCallback(() => {
     if (accessRedirected.current) return;
@@ -231,8 +314,9 @@ export default function ArtistClipScreen() {
           setInstruction("");
           setSelectedVersionId(response.version_id);
           setRejection(null);
+          setCorrectionOpen(false);
+          setKeptExpanded(false);
           haptics.success();
-          // The new version and "Ce am înțeles" sit at the top; the form is at the bottom.
           scrollRef.current?.scrollTo({ y: 0, animated: true });
           await refetch();
           return;
@@ -243,11 +327,12 @@ export default function ArtistClipScreen() {
           if (!mounted.current) return;
           setPendingCorrection(null);
           setRejection(response.rejected);
+          setCorrectionOpen(true);
           haptics.warning();
           return;
         }
 
-        if (mounted.current) setActionError("Serverul nu a întors rezultatul corecturii.");
+        if (mounted.current) setActionError("Nu am primit răspunsul la corectură. Încearcă din nou.");
         return;
       }
     } finally {
@@ -268,6 +353,7 @@ export default function ArtistClipScreen() {
       }
       setInstruction(pending.body.instruction);
       setPendingCorrection(pending);
+      setCorrectionOpen(true);
       void executeCorrection(pending);
     }).catch((storeError: unknown) => {
       if (active) setActionError(displayError(storeError));
@@ -276,7 +362,7 @@ export default function ArtistClipScreen() {
   }, [executeCorrection, resolvedVariantId]);
 
   const applyCorrection = async () => {
-    if (!variant || !selectedVersion || !instruction.trim() || isCorrecting || activeRequestId.current !== null) return;
+    if (!variant || !selectedVersion || !instruction.trim() || isCorrecting || pendingCorrection || activeRequestId.current !== null) return;
     const pending: PendingCorrection = {
       variantId: variant.id,
       body: {
@@ -291,8 +377,8 @@ export default function ArtistClipScreen() {
       await SecureStore.setItemAsync(pendingKey(variant.id), JSON.stringify(pending));
       setPendingCorrection(pending);
       await executeCorrection(pending);
-    } catch (storeError: unknown) {
-      setActionError(displayError(storeError));
+    } catch {
+      setActionError("Nu am putut păstra corectura pe telefon. Încearcă din nou.");
     }
   };
 
@@ -309,7 +395,8 @@ export default function ArtistClipScreen() {
       await api.approve(variant.id, selectedVersion.id);
       haptics.success();
       if (mounted.current) setLocallyApprovedVersionId(selectedVersion.id);
-      await refetch();
+      void refetch().catch(() => undefined);
+      if (mounted.current) openKit();
     } catch (approveError: unknown) {
       if (isAccessError(approveError)) redirectForAccess();
       else if (mounted.current) setApprovalError(displayError(approveError));
@@ -329,248 +416,375 @@ export default function ArtistClipScreen() {
   const isApproved = Boolean(selectedVersion && (
     variant?.approved_version_id === selectedVersion.id || locallyApprovedVersionId === selectedVersion.id
   ));
-  const correctionNote = lot?.batch.ai_mode === "simulat"
-    ? "AI simulat: înțelege comenzi simple."
-    : "Claude traduce cererea în modificări de montaj.";
   const changes = selectedVersion?.changes ?? null;
-  const renderLabel = selectedVersion?.render_status === "in_coada"
-    ? "În coadă"
-    : selectedVersion?.render_status === "randare"
-      ? "Se randează"
-      : selectedVersion?.render_status === "eroare"
-        ? selectedVersion.message
-        : selectedVersion?.render_ms !== null && selectedVersion?.render_ms !== undefined
-          ? `randat în ${(selectedVersion.render_ms / 1_000).toFixed(1)} s`
-          : "randat";
+  const canEditCorrection = !isCorrecting && pendingCorrection === null;
+  const canCloseCorrection = !isCorrecting && pendingCorrection === null;
+  const errorState = selectedVersion?.render_status === "eroare";
+  const approvalInProgress = selectedVersion !== null && selectedVersion !== undefined && approvingVersionId === selectedVersion.id;
+
+  const closeCorrection = () => {
+    if (!canCloseCorrection) return;
+    setCorrectionOpen(false);
+  };
+
+  useEffect(() => {
+    if (!correctionOpen || isCorrecting || pendingCorrection !== null) return;
+    const frame = requestAnimationFrame(() => correctionInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [correctionOpen, isCorrecting, pendingCorrection]);
 
   return (
     <Screen contentStyle={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View style={styles.flex}>
-            <ScrollView
-              ref={scrollRef}
-              automaticallyAdjustKeyboardInsets
-              contentContainerStyle={styles.scrollContent}
-              contentInsetAdjustmentBehavior="automatic"
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {!hasAccess ? (
-                <StateView kind="loading" label="Verific codul de acces…" />
-              ) : showLoading ? (
-                <StateView kind="loading" label="Se încarcă lotul…" />
-              ) : error && !lot ? (
-                <StateView kind="error" message={displayError(error)} onRetry={() => void refetch()} />
-              ) : notFound ? (
-                <View style={styles.stateBlock}>
-                  <StateView kind="empty" message="Clipul nu mai există în acest lot." />
-                  <Button label="Înapoi la lot" color="neutral" onPress={() => router.back()} />
-                </View>
-              ) : variant && fragment && lot ? (
-                <>
-                  <View style={styles.header}>
-                    <Text style={styles.title}>Fragmentul {fragment.position} · {formatInterval(fragment.start, fragment.end)}</Text>
-                    <View style={styles.formatBadge}><Text style={styles.formatLabel}>{formatLabel(variant.format)}</Text></View>
-                  </View>
+      {!hasAccess ? (
+        <StateView kind="loading" label="Verific accesul…" />
+      ) : showLoading ? (
+        <View accessibilityLabel="Încarc clipul…" style={styles.loadingLayout}>
+          <View style={styles.loadingHeader}>
+            <View style={styles.skeletonLineLarge} />
+            <View style={styles.skeletonLine} />
+            <View style={styles.skeletonPlayer} />
+            <Text style={styles.loadingLabel}>Încarc clipul…</Text>
+          </View>
+        </View>
+      ) : error && !lot ? (
+        <View style={styles.initialError}>
+          <StateView kind="error" message={displayError(error)} />
+          <Pressable
+            accessibilityLabel="Încearcă din nou încărcarea clipului."
+            accessibilityRole="button"
+            onPress={() => void refetch()}
+            style={({ pressed }) => [styles.retryStateButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.retryStateText}>Încearcă din nou</Text>
+          </Pressable>
+        </View>
+      ) : notFound ? (
+        <View style={styles.stateBlock}>
+          <StateView kind="empty" message="Clipul nu mai e în lot. Alege alt clip." />
+          <Button label="Înapoi la lot" color="neutral" onPress={() => router.back()} />
+        </View>
+      ) : variant && fragment && lot ? (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={styles.scrollContent}
+            contentInsetAdjustmentBehavior="automatic"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.header}>
+              <Text
+                accessibilityLabel={`Fragmentul ${fragment.position}, ${kindLabel(fragment.kind)}, ${formatIntervalForVoice(fragment.start, fragment.end)}.`}
+                style={styles.title}
+              >{`Fragmentul ${fragment.position} · ${formatInterval(fragment.start, fragment.end)}`}</Text>
+              <View style={styles.formatBadge}>
+                <Text accessibilityLabel={`${formatLabel(variant.format)}, fragmentul ${fragment.position}, ${formatIntervalForVoice(fragment.start, fragment.end)}.`} style={styles.formatLabel}>
+                  {formatLabel(variant.format)}
+                </Text>
+              </View>
+            </View>
 
-                  {versions.length > 0 ? (
-                    <View style={styles.versionSection}>
-                      <Text style={styles.sectionTitle}>Versiuni</Text>
-                      <View style={styles.versionPills}>
-                        {versions.map((version) => (
-                          <VersionPill
-                            aiMode={lot.batch.ai_mode}
-                            key={version.id}
-                            onPress={() => {
-                              if (selectedVersion?.id !== version.id) haptics.selection();
-                              setSelectedVersionId(version.id);
-                            }}
-                            selected={selectedVersion?.id === version.id}
-                            version={version}
-                          />
-                        ))}
-                      </View>
-                    </View>
-                  ) : null}
-
-                  {selectedVersion ? (
-                    <>
-                      <ClipPlayer posterUrl={selectedVersion.poster_url} videoUrl={selectedVersion.video_url} />
-                      <Text accessibilityLiveRegion="polite" style={styles.renderStatus}>
-                        Versiunea · v{selectedVersion.number} · {renderLabel}
-                      </Text>
-
-                      <View style={styles.infoCard}>
-                        <View style={styles.cardHeadingRow}>
-                          <Text style={styles.cardTitle}>De ce acest fragment</Text>
-                          <View style={styles.authorTag}>
-                            <Text style={styles.authorTagText}>{lot.batch.ai_mode === "simulat" ? "ales de AI simulat" : "ales de AI"}</Text>
-                          </View>
-                        </View>
-                        <Text style={styles.bodyText}>{fragment.reason}</Text>
-                      </View>
-
-                      {changes ? (
-                        <View style={styles.sectionCard}>
-                          <Text style={styles.cardTitle}>Ce am înțeles</Text>
-                          <Text style={styles.bodyText}>{changes.summary}</Text>
-                          <View style={styles.changeList}>
-                            {changes.changed.map((item, index) => (
-                              <View accessibilityLabel={`Schimbare: ${item}`} key={`changed-${index}`} style={styles.changeRow}>
-                                <Icon name="checkmark" size={17} color={theme.colors.lime} />
-                                <Text style={styles.bodyText}>{item}</Text>
-                              </View>
-                            ))}
-                          </View>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`${keptExpanded ? "Ascunde" : "Arată"} ${changes.kept.length} ${changes.kept.length === 1 ? "element păstrat neschimbat" : "elemente păstrate neschimbate"}`}
-                            accessibilityState={{ expanded: keptExpanded }}
-                            onPress={() => setKeptExpanded((value) => !value)}
-                            style={({ pressed }) => [styles.expandButton, pressed && styles.pressed]}
-                          >
-                            <Text style={styles.expandText}>Am păstrat neschimbate {changes.kept.length} {changes.kept.length === 1 ? "element" : "elemente"}</Text>
-                            <Icon name={keptExpanded ? "chevron.up" : "chevron.down"} size={20} color={theme.colors.violet} />
-                          </Pressable>
-                          {keptExpanded ? changes.kept.map((item, index) => (
-                            <Text key={`kept-${index}`} style={styles.keptItem}>· {item}</Text>
-                          )) : null}
-                          {changes.rejected.length > 0 ? (
-                            <View style={styles.rejectedChanges}>
-                              <Text style={styles.rejectedTitle}>Nu s-a putut aplica</Text>
-                              {changes.rejected.map((item, index) => <Text key={`rejected-${index}`} style={styles.rejectedText}>· {item}</Text>)}
-                            </View>
-                          ) : null}
-                          <Text style={styles.interpretedNote}>Interpretat de {changes.mode === "simulat" ? "AI simulat" : "Claude"}.</Text>
-                        </View>
-                      ) : null}
-
-                      <View style={styles.sectionCard}>
-                        <Text style={styles.cardTitle}>Compoziția</Text>
-                        <Text style={styles.tableSubheading}>Cadre</Text>
-                        {selectedVersion.plan.shots.map((shot, index) => (
-                          <CompositionRow
-                            accessibilityLabel={`Cadrul ${index + 1}, ${shot.label}, ${durationLabel(shot.duration)}`}
-                            chosenBy={shot.chosen_by}
-                            key={shot.id}
-                            label={`Cadrul ${index + 1} · ${shot.label} · ${durationLabel(shot.duration)}`}
-                          />
-                        ))}
-                        {selectedVersion.plan.texts.length > 0 ? <Text style={styles.tableSubheading}>Texte</Text> : null}
-                        {selectedVersion.plan.texts.map((item: PlanText) => (
-                          <CompositionRow
-                            accessibilityLabel={`Text: ${item.text}, ${item.position}`}
-                            chosenBy={item.chosen_by}
-                            key={item.id}
-                            label={`Text · «${item.text}» · ${item.position}`}
-                          />
-                        ))}
-                      </View>
-
-                      <View style={styles.sectionCard}>
-                        <Text style={styles.cardTitle}>Corectează v{selectedVersion.number + 1}</Text>
-                        <TextInput
-                          accessibilityLabel={`Instrucțiunea pentru corectura v${selectedVersion.number + 1}`}
-                          autoCapitalize="sentences"
-                          autoCorrect={false}
-                          editable={!isCorrecting}
-                          multiline
-                          onChangeText={(value) => { setInstruction(value); setRejection(null); }}
-                          placeholder={CORRECTION_PLACEHOLDER}
-                          placeholderTextColor={theme.colors.muted}
-                          returnKeyType="default"
-                          spellCheck={false}
-                          textAlignVertical="top"
-                          value={instruction}
-                          style={styles.textInput}
-                        />
-                        {selectedVersion.suggestions.length > 0 ? (
-                          <View style={styles.suggestionBlock}>
-                            <Text style={styles.tableSubheading}>Sugestii</Text>
-                            <View style={styles.suggestionChips}>
-                              {selectedVersion.suggestions.map((suggestion, index) => (
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`Completează instrucțiunea: ${suggestion}`}
-                                  key={`${suggestion}-${index}`}
-                                  onPress={() => { setInstruction(suggestion); setRejection(null); }}
-                                  style={({ pressed }) => [styles.suggestionChip, pressed && styles.pressed]}
-                                >
-                                  <Text style={styles.suggestionText}>{suggestion}</Text>
-                                </Pressable>
-                              ))}
-                            </View>
-                          </View>
-                        ) : null}
-                        <Button
-                          label={isCorrecting ? "Interpretez corectura…" : "Aplică corectura"}
-                          color="violet"
-                          disabled={isCorrecting || !instruction.trim() || !selectedVersion}
-                          onPress={() => void applyCorrection()}
-                        />
-                        <Text style={styles.interpretedNote}>{correctionNote}</Text>
-                        {rejection ? (
-                          <View style={styles.rejectionBox}>
-                            <Text style={styles.rejectionTitle}>Cererea nu a produs o versiune nouă</Text>
-                            <Text style={styles.bodyText}>{rejection.summary}</Text>
-                            {rejection.reasons.map((reason, index) => <Text key={`reason-${index}`} style={styles.bodyText}>· {reason}</Text>)}
-                            <Text style={styles.interpretedNote}>Interpretat de {rejection.mode === "simulat" ? "AI simulat" : "Claude"}.</Text>
-                          </View>
-                        ) : null}
-                        {actionError ? (
-                          <View style={styles.actionErrorBox}>
-                            <Text accessibilityRole="alert" style={styles.errorText}>{actionError}</Text>
-                            {pendingCorrection ? <Button label="Încearcă din nou" color="neutral" onPress={retryCorrection} /> : null}
-                          </View>
-                        ) : null}
-                      </View>
-                    </>
-                  ) : (
-                    <Text style={styles.bodyText}>Versiunea clipului nu este disponibilă.</Text>
-                  )}
-
-                  {error && lot ? <Text style={styles.connectionNote}>Nu ajung la server. Ultimele date rămân afișate.</Text> : null}
-                </>
-              ) : null}
-            </ScrollView>
-
-            {hasAccess && !notFound && variant && selectedVersion ? (
-              <View style={styles.bottomBar}>
-                {approvalError ? (
-                  <Text accessibilityRole="alert" numberOfLines={1} style={styles.approvalErrorText}>
-                    {approvalError}
-                  </Text>
-                ) : null}
-                <View style={styles.bottomBarActions}>
-                  {isApproved ? (
-                    <>
-                      <Text accessibilityLiveRegion="polite" style={styles.approvedStatus}>v{selectedVersion.number} e aprobată</Text>
-                      <Button label="Kit de fan" color="violet" onPress={openKit} />
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        label={approvingVersionId === selectedVersion.id ? "Se aprobă…" : `Aprobă v${selectedVersion.number}`}
-                        color="lime"
-                        variant="filled"
-                        disabled={selectedVersion.render_status !== "gata" || approvingVersionId !== null || isCorrecting}
-                        onPress={() => void approve()}
-                      />
-                      {selectedVersion.checks?.passed === 13 && selectedVersion.checks.total === 13 ? (
-                        <View accessibilityLabel="13 din 13 verificări tehnice trecute" style={styles.exportChip}>
-                          <Icon name="checkmark" size={14} color={theme.colors.lime} />
-                          <Text style={styles.exportChipText}>Export 13/13</Text>
-                        </View>
-                      ) : null}
-                    </>
-                  )}
-                </View>
+            {versions.length > 0 ? (
+              <View style={styles.versionSection}>
+                <Text style={styles.sectionTitle}>Versiuni</Text>
+                <ScrollView
+                  contentContainerStyle={styles.versionPills}
+                  decelerationRate="fast"
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                >
+                  {versions.map((version) => (
+                    <VersionPill
+                      aiMode={lot.batch.ai_mode}
+                      key={version.id}
+                      onPress={() => {
+                        if (selectedVersion?.id !== version.id) haptics.selection();
+                        setKeptExpanded(false);
+                        setSelectedVersionId(version.id);
+                      }}
+                      selected={selectedVersion?.id === version.id}
+                      version={version}
+                    />
+                  ))}
+                </ScrollView>
               </View>
             ) : null}
-          </View>
-        </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+
+            {selectedVersion ? (
+              <>
+                <ClipPlayer
+                  accessibilityLabel={`Clipul ${formatLabel(variant.format)}, versiunea ${selectedVersion.number}.`}
+                  loadingLabel={selectedVersion.render_status === "in_coada"
+                    ? "În așteptare"
+                    : selectedVersion.render_status === "randare"
+                      ? "Se montează clipul…"
+                      : undefined}
+                  posterUrl={selectedVersion.poster_url}
+                  videoUrl={selectedVersion.video_url}
+                />
+                <Text
+                  accessibilityLabel={`Versiunea ${selectedVersion.number}. ${renderStatusForVoice(selectedVersion)}.`}
+                  accessibilityLiveRegion="polite"
+                  style={[styles.renderStatus, errorState && styles.errorText]}
+                >{`v${selectedVersion.number} · ${renderStatusLabel(selectedVersion)}`}</Text>
+                <View style={styles.aiLabel}>
+                  <Text style={styles.aiLabelText}>{selectedVersion.plan.ai_label}</Text>
+                </View>
+                <View style={styles.infoBlock}>
+                  <View style={styles.cardHeadingRow}>
+                    <Text style={styles.cardTitle}>De ce tocmai aici?</Text>
+                    <View style={styles.authorTag}>
+                      <Text style={styles.authorTagText}>{lot.batch.ai_mode === "simulat" ? "AI simulat" : "Claude"}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.bodyText}>{fragment.reason}</Text>
+                </View>
+
+                {changes ? (
+                  <View style={styles.sectionBlock}>
+                    <Text style={styles.cardTitle}>Ce am înțeles</Text>
+                    <Text style={styles.bodyText}>{changes.summary}</Text>
+                    {changes.changed.length > 0 ? (
+                      <View style={styles.changeList}>
+                        {changes.changed.map((item, index) => (
+                          <View accessibilityLabel={`Am schimbat ${changeForVoice(item)}.`} key={`changed-${index}`} style={styles.changeRow}>
+                            <Icon name="checkmark" size={18} color={theme.colors.lime} />
+                            <Text style={styles.bodyText}>{item}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                    {changes.kept.length > 0 ? (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={keptExpanded
+                            ? "Ascunde lista elementelor păstrate."
+                            : `Arată ce a rămas neschimbat. ${formatElementCount(changes.kept.length)}.`}
+                          accessibilityState={{ expanded: keptExpanded }}
+                          onPress={() => setKeptExpanded((value) => !value)}
+                          style={({ pressed }) => [styles.expandButton, pressed && styles.pressed]}
+                        >
+                          <Text style={styles.expandText}>Am păstrat {formatElementCount(changes.kept.length)}</Text>
+                          <Icon name={keptExpanded ? "chevron.up" : "chevron.down"} size={20} color={theme.colors.violet} />
+                        </Pressable>
+                        {keptExpanded ? changes.kept.map((item, index) => (
+                          <Text key={`kept-${index}`} style={styles.keptItem}>· {item}</Text>
+                        )) : null}
+                      </>
+                    ) : null}
+                    {changes.rejected.length > 0 ? (
+                      <View style={styles.rejectedChanges}>
+                        <Text style={styles.rejectedTitle}>Ce nu am putut schimba</Text>
+                        {changes.rejected.map((item, index) => <Text key={`rejected-${index}`} style={styles.rejectedText}>· {item}</Text>)}
+                      </View>
+                    ) : null}
+                    <Text style={styles.interpretedNote}>Cerere interpretată de {changes.mode === "simulat" ? "AI simulat" : "Claude"}.</Text>
+                    {changes.mode === "simulat" ? <Text style={styles.interpretedNote}>AI simulat folosește reguli simple pentru corecturi.</Text> : null}
+                  </View>
+                ) : null}
+
+                <View style={styles.sectionBlock}>
+                  <Text style={styles.cardTitle}>Montajul</Text>
+                  <Text style={styles.tableSubheading}>Cadre</Text>
+                  {selectedVersion.plan.shots.map((shot, index) => (
+                    <CompositionRow
+                      accessibilityLabel={`Cadrul ${index + 1}, ${shot.label}, ${formatDurationForVoice(shot.duration)}`}
+                      chosenBy={shot.chosen_by}
+                      key={shot.id}
+                      label={`Cadrul ${index + 1} · ${shot.label} · ${formatDuration(shot.duration)}`}
+                    />
+                  ))}
+                  {selectedVersion.plan.texts.length > 0 ? <Text style={styles.tableSubheading}>Texte</Text> : null}
+                  {selectedVersion.plan.texts.map((item: PlanText) => (
+                    <CompositionRow
+                      accessibilityLabel={`Textul „${item.text}” apare ${item.position}.`}
+                      chosenBy={item.chosen_by}
+                      key={item.id}
+                      label={`„${item.text}” · ${item.position}`}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : (
+              <Text style={styles.bodyText}>{versions.length > 0 ? "Versiunea nu e disponibilă. Alege altă versiune." : "Clipul nu e disponibil. Revino la lot."}</Text>
+            )}
+
+            {error && lot ? <Text style={styles.connectionNote}>Nu pot actualiza clipul. Verifică internetul.</Text> : null}
+          </ScrollView>
+
+          {selectedVersion ? (
+            <View style={styles.bottomBar}>
+              {approvalError ? <Text accessibilityRole="alert" style={styles.approvalErrorText}>{approvalError}</Text> : null}
+              {isApproved ? (
+                <View style={styles.approvedActions}>
+                  <Text accessibilityLabel={`Ai aprobat versiunea ${selectedVersion.number}.`} accessibilityLiveRegion="polite" style={styles.approvedStatus}>v{selectedVersion.number} · Aprobată</Text>
+                  <ClipAction
+                    accessibilityLabel="Vezi kitul de fan pentru versiunea aprobată."
+                    color="violet"
+                    label="Vezi kitul"
+                    onPress={openKit}
+                  />
+                </View>
+              ) : approvalInProgress ? (
+                <ClipAction
+                  accessibilityLabel={`Se aprobă versiunea ${selectedVersion.number}.`}
+                  busy
+                  color="lime"
+                  filled
+                  label="Se aprobă…"
+                  onPress={() => undefined}
+                />
+              ) : selectedVersion.render_status === "gata" ? (
+                <View style={styles.bottomBarActions}>
+                  <ClipAction
+                    accessibilityLabel={`Cere o corectură pentru versiunea ${selectedVersion.number}.`}
+                    label="Corectează"
+                    style={styles.clipActionInRow}
+                    color="violet"
+                    disabled={isCorrecting || pendingCorrection !== null}
+                    onPress={() => { setCorrectionOpen(true); setActionError(null); }}
+                  />
+                  <ClipAction
+                    label={`Aprobă v${selectedVersion.number}`}
+                    accessibilityLabel={`Aprobă versiunea ${selectedVersion.number} și creează kitul de fan.`}
+                    style={styles.clipActionInRow}
+                    color="lime"
+                    filled
+                    disabled={isCorrecting || pendingCorrection !== null}
+                    onPress={() => void approve()}
+                  />
+                </View>
+              ) : (
+                <View style={styles.bottomBarActions}>
+                  <Text style={[styles.bottomState, errorState && styles.errorText]}>{renderStatusLabel(selectedVersion)}</Text>
+                  <ClipAction
+                    label={pendingCorrection ? (isCorrecting ? "Citesc cererea…" : "Corectură în curs") : "Corectează"}
+                    accessibilityLabel={pendingCorrection
+                      ? "Corectura este încă în curs."
+                      : `Cere o corectură pentru versiunea ${selectedVersion.number}.`}
+                    color="violet"
+                    disabled={isCorrecting || pendingCorrection !== null}
+                    onPress={() => { setCorrectionOpen(true); setActionError(null); }}
+                  />
+                </View>
+              )}
+              {!isApproved && selectedVersion.checks?.passed === 13 && selectedVersion.checks.total === 13 ? <ExportBadge /> : null}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      <Modal
+        animationType="slide"
+        onRequestClose={closeCorrection}
+        presentationStyle="pageSheet"
+        visible={correctionOpen}
+      >
+        <Screen contentStyle={styles.sheetScreen} edges={["top", "bottom"]}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+            <View style={styles.sheetLayout}>
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>Corectură</Text>
+                <Pressable
+                  accessibilityLabel="Renunță la corectură și revino la clip."
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !canCloseCorrection }}
+                  disabled={!canCloseCorrection}
+                  onPress={closeCorrection}
+                  style={({ pressed }) => [styles.dismissButton, pressed && styles.pressed, !canCloseCorrection && styles.disabled]}
+                >
+                  <Text style={styles.dismissText}>Renunță</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.sheetQuestion}>Ce vrei să schimbi la v{selectedVersion?.number}?</Text>
+              <ScrollView
+                contentContainerStyle={styles.sheetScrollContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                <TextInput
+                  accessibilityLabel={`Scrie ce vrei să schimbi la versiunea ${selectedVersion?.number}.`}
+                  autoCapitalize="sentences"
+                  autoCorrect={false}
+                  editable={canEditCorrection}
+                  multiline
+                  onChangeText={(value) => { setInstruction(value); setRejection(null); setActionError(null); }}
+                  placeholder={CORRECTION_PLACEHOLDER}
+                  placeholderTextColor={theme.colors.muted}
+                  ref={correctionInputRef}
+                  returnKeyType="default"
+                  spellCheck={false}
+                  textAlignVertical="top"
+                  value={instruction}
+                  style={[styles.textInput, !canEditCorrection && styles.disabledField]}
+                />
+                {selectedVersion && selectedVersion.suggestions.length > 0 ? (
+                  <View style={styles.suggestionBlock}>
+                    <Text style={styles.tableSubheading}>Poți încerca</Text>
+                    <View style={styles.suggestionChips}>
+                      {selectedVersion.suggestions.map((suggestion, index) => (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Completează cererea cu „${suggestion}”.`}
+                          accessibilityState={{ disabled: !canEditCorrection }}
+                          disabled={!canEditCorrection}
+                          key={`${suggestion}-${index}`}
+                          onPress={() => { setInstruction(suggestion); setRejection(null); setActionError(null); }}
+                          style={({ pressed }) => [styles.suggestionChip, pressed && styles.pressed, !canEditCorrection && styles.disabled]}
+                        >
+                          <Text style={styles.suggestionText}>{suggestion}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+                <Text style={styles.interpretedNote}>
+                  {selectedVersion ? `Corectura se salvează într-o versiune nouă. Păstrezi și v${selectedVersion.number}.` : "Corectura se salvează într-o versiune nouă."}
+                </Text>
+
+                {rejection ? (
+                  <View style={styles.rejectionBox}>
+                    <Text style={styles.rejectionTitle}>Clipul a rămas la fel</Text>
+                    <Text style={styles.bodyText}>{rejection.summary}</Text>
+                    {rejection.reasons.map((reason, index) => <Text key={`reason-${index}`} style={styles.bodyText}>· {reason}</Text>)}
+                    <Text style={styles.bodyText}>Încearcă o altă corectură.</Text>
+                    <Text style={styles.interpretedNote}>Cerere interpretată de {rejection.mode === "simulat" ? "AI simulat" : "Claude"}.</Text>
+                    {rejection.mode === "simulat" ? <Text style={styles.interpretedNote}>AI simulat folosește reguli simple pentru corecturi.</Text> : null}
+                  </View>
+                ) : null}
+                {actionError ? (
+                  <View style={styles.actionErrorBox}>
+                    <Text accessibilityRole="alert" style={styles.errorText}>{actionError}</Text>
+                    {pendingCorrection ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Trimite din nou aceeași corectură."
+                        accessibilityState={{ disabled: isCorrecting }}
+                        disabled={isCorrecting}
+                        onPress={retryCorrection}
+                        style={({ pressed }) => [styles.retryCorrectionButton, pressed && styles.pressed, isCorrecting && styles.disabled]}
+                      >
+                        <Text style={styles.retryCorrectionText}>Încearcă din nou</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
+              </ScrollView>
+              <View style={styles.sheetAction}>
+                <ClipAction
+                  accessibilityLabel={selectedVersion
+                    ? `Aplică această corectură versiunii ${selectedVersion.number}.`
+                    : "Aplică această corectură."}
+                  label={isCorrecting ? "Citesc cererea…" : "Aplică corectura"}
+                  color="violet"
+                  disabled={isCorrecting || pendingCorrection !== null || !instruction.trim() || !selectedVersion}
+                  onPress={() => void applyCorrection()}
+                />
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        </Screen>
+      </Modal>
     </Screen>
   );
 }
@@ -585,10 +799,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    gap: theme.spacing.md,
+    gap: theme.spacing.lg,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.lg,
+    paddingBottom: theme.spacing.xl,
   },
   header: {
     gap: theme.spacing.sm,
@@ -596,22 +810,22 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: 28,
+    fontSize: 26,
     lineHeight: 34,
   },
   formatBadge: {
-    minHeight: 38,
+    minHeight: 40,
     alignSelf: "flex-start",
     justifyContent: "center",
-    borderRadius: theme.radii.pill,
     paddingHorizontal: theme.spacing.md,
-    backgroundColor: "#B39DFF24",
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
     borderWidth: 1,
-    borderColor: "#B39DFF70",
+    borderColor: theme.colors.violet,
   },
   formatLabel: {
     color: theme.colors.violet,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
   },
   versionSection: {
@@ -622,18 +836,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   versionPills: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: theme.spacing.sm,
+    paddingRight: theme.spacing.md,
   },
   versionPill: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.surface,
@@ -642,29 +854,43 @@ const styles = StyleSheet.create({
   },
   versionPillSelected: {
     borderColor: theme.colors.violet,
-    backgroundColor: "#B39DFF20",
+    backgroundColor: theme.colors.raised,
   },
   authorDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
+    width: 10,
+    height: 10,
+    borderRadius: theme.radii.pill,
   },
   versionPillText: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   renderStatus: {
     color: theme.colors.muted,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
   },
-  infoCard: {
-    gap: theme.spacing.sm,
-    padding: theme.spacing.md,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+  aiLabel: {
+    alignSelf: "flex-start",
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
     borderWidth: 1,
+    borderColor: theme.colors.violet,
+  },
+  aiLabelText: {
+    color: theme.colors.violet,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  infoBlock: {
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.md,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: theme.colors.border,
   },
   cardHeadingRow: {
@@ -674,7 +900,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: theme.spacing.sm,
   },
-  sectionCard: {
+  sectionBlock: {
     gap: theme.spacing.md,
     padding: theme.spacing.md,
     borderRadius: theme.radii.md,
@@ -684,27 +910,26 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     color: theme.colors.text,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "800",
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 20,
+    lineHeight: 26,
   },
   authorTag: {
-    minHeight: 30,
+    minHeight: 32,
     justifyContent: "center",
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.pill,
-    backgroundColor: "#B39DFF1A",
+    backgroundColor: theme.colors.raised,
   },
   authorTagText: {
-    color: theme.colors.violet,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   artistTag: {
-    backgroundColor: "#C8F73A1A",
+    backgroundColor: theme.colors.raised,
   },
   aiTag: {
-    backgroundColor: "#B39DFF1A",
+    backgroundColor: theme.colors.raised,
   },
   bodyText: {
     color: theme.colors.muted,
@@ -742,15 +967,15 @@ const styles = StyleSheet.create({
   },
   rejectedChanges: {
     gap: theme.spacing.xs,
-    padding: theme.spacing.sm,
+    padding: theme.spacing.md,
     borderRadius: theme.radii.sm,
-    backgroundColor: "#FF6B6B14",
+    backgroundColor: theme.colors.raised,
     borderLeftWidth: 3,
     borderLeftColor: theme.colors.danger,
   },
   rejectedTitle: {
     color: theme.colors.danger,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   rejectedText: {
@@ -760,8 +985,8 @@ const styles = StyleSheet.create({
   },
   interpretedNote: {
     color: theme.colors.muted,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 19,
   },
   tableSubheading: {
     color: theme.colors.muted,
@@ -771,7 +996,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   compositionRow: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -785,17 +1010,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 14,
     lineHeight: 20,
-  },
-  textInput: {
-    minHeight: 126,
-    color: theme.colors.text,
-    fontSize: 16,
-    lineHeight: 23,
-    padding: theme.spacing.md,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
   },
   suggestionBlock: {
     gap: theme.spacing.sm,
@@ -813,39 +1027,52 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.pill,
     borderWidth: 1,
-    borderColor: "#B39DFF70",
-    backgroundColor: "#B39DFF1A",
+    borderColor: theme.colors.violet,
+    backgroundColor: theme.colors.raised,
   },
   suggestionText: {
     color: theme.colors.violet,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "700",
+  },
+  textInput: {
+    minHeight: 126,
+    color: theme.colors.text,
+    fontSize: 16,
+    lineHeight: 23,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+  },
+  disabledField: {
+    opacity: 0.65,
   },
   rejectionBox: {
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderRadius: theme.radii.md,
     borderWidth: 1,
-    borderColor: "#B39DFF70",
-    backgroundColor: "#B39DFF12",
+    borderColor: theme.colors.violet,
+    backgroundColor: theme.colors.raised,
   },
   rejectionTitle: {
     color: theme.colors.violet,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "800",
   },
   actionErrorBox: {
     gap: theme.spacing.sm,
-    padding: theme.spacing.sm,
+    padding: theme.spacing.md,
     borderRadius: theme.radii.sm,
-    backgroundColor: "#FF6B6B14",
+    backgroundColor: theme.colors.raised,
   },
   errorText: {
     color: theme.colors.danger,
     fontSize: 14,
     lineHeight: 20,
-    textAlign: "center",
   },
   connectionNote: {
     color: theme.colors.muted,
@@ -853,56 +1080,205 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   stateBlock: {
-    minHeight: 260,
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
     gap: theme.spacing.md,
     padding: theme.spacing.md,
   },
-  bottomBar: {
-    alignItems: "stretch",
-    gap: theme.spacing.xs,
+  initialError: {
+    flex: 1,
+  },
+  retryStateButton: {
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    marginHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
     paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  retryStateText: {
+    color: theme.colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  bottomBar: {
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.sm,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.raised,
   },
   approvalErrorText: {
     color: theme.colors.danger,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
   bottomBarActions: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.sm,
+  },
+  approvedActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: theme.spacing.sm,
   },
   approvedStatus: {
     flex: 1,
     color: theme.colors.lime,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "800",
   },
+  bottomState: {
+    flex: 1,
+    color: theme.colors.muted,
+    fontSize: 14,
+  },
   exportChip: {
-    minHeight: 40,
+    minHeight: 36,
+    alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.pill,
-    backgroundColor: "#C8F73A1A",
+    backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: "#C8F73A70",
+    borderColor: theme.colors.lime,
   },
   exportChipText: {
     color: theme.colors.lime,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
+  clipAction: {
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderWidth: 1,
+    borderRadius: theme.radii.pill,
+  },
+  clipActionInRow: {
+    flex: 1,
+  },
+  clipActionText: {
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  loadingLayout: {
+    flex: 1,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+  },
+  loadingHeader: {
+    gap: theme.spacing.md,
+  },
+  skeletonLineLarge: {
+    width: "75%",
+    height: 34,
+    borderRadius: theme.radii.sm,
+    backgroundColor: theme.colors.surface,
+  },
+  skeletonLine: {
+    width: "42%",
+    height: 16,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.surface,
+  },
+  skeletonPlayer: {
+    alignSelf: "center",
+    width: "72%",
+    aspectRatio: 9 / 16,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+  },
+  loadingLabel: {
+    alignSelf: "center",
+    color: theme.colors.muted,
+    fontSize: 14,
+  },
+  sheetScreen: {
+    flex: 1,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    backgroundColor: theme.colors.background,
+  },
+  sheetLayout: {
+    flex: 1,
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+  },
+  sheetHeader: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sheetTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 22,
+  },
+  dismissButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.sm,
+  },
+  dismissText: {
+    color: theme.colors.violet,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  sheetQuestion: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 19,
+    lineHeight: 26,
+  },
+  sheetScrollContent: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.md,
+  },
+  sheetAction: {
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.colors.border,
+  },
+  retryCorrectionButton: {
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  retryCorrectionText: {
+    color: theme.colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.76,
+  },
+  disabled: {
+    opacity: 0.5,
   },
 });

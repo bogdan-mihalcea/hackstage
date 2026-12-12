@@ -7,31 +7,41 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import * as Crypto from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError, mediaHeaders } from "@/api/http";
 import type { Variant, Version } from "@/api/types";
 import { Button } from "@/components/Button";
-import { Screen } from "@/components/Screen";
 import { Icon, type IconName } from "@/components/Icon";
+import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
-import { formatInterval, formatLabel, formatSeconds, kindLabel } from "@/lib/format";
+import {
+  formatApprovalCount,
+  formatClipCount,
+  formatCorrectionCount,
+  formatInterval,
+  formatIntervalForVoice,
+  formatLabel,
+  formatSeconds,
+  formatTimeForVoice,
+  kindLabel,
+} from "@/lib/format";
 import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 const FORMAT_ORDER = ["pov", "mesaj", "tranzitie"] as const;
+const CARD_GAP = theme.spacing.sm;
 
 function displayError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  return error instanceof Error ? error.message : "Serverul a răspuns cu o eroare.";
 }
 
 function currentVersion(variant: Variant): Version | null {
@@ -84,9 +94,26 @@ function correctionSummary(variants: Variant[]): string | null {
     (variant) => variant.status === "aprobat" && variant.correction_seconds !== null,
   );
   if (!corrected || corrected.correction_seconds === null) return null;
-  const corrections =
-    corrected.corrections_count === 1 ? "o corectură" : `${corrected.corrections_count} corecturi`;
-  return `Corectat și aprobat în ${formatSeconds(corrected.correction_seconds)}, după ${corrections}`;
+  return `Corectat și aprobat în ${formatSeconds(corrected.correction_seconds)} · ${formatCorrectionCount(corrected.corrections_count)}`;
+}
+
+function lotDurationForVoice(startedAt: string, readyAt: string): string | null {
+  const start = Date.parse(startedAt);
+  const end = Date.parse(readyAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  return formatTimeForVoice(Math.round((end - start) / 1_000));
+}
+
+function correctionSummaryForVoice(variants: Variant[]): string | null {
+  const corrected = variants.find(
+    (variant) => variant.status === "aprobat" && variant.correction_seconds !== null,
+  );
+  if (!corrected || corrected.correction_seconds === null) return null;
+  return `Ai aprobat clipul după ${formatCorrectionCount(corrected.corrections_count)}, în ${formatTimeForVoice(corrected.correction_seconds)}.`;
+}
+
+function countersForVoice(rendered: number, total: number, approved: number): string {
+  return `${rendered} din ${formatClipCount(total)} ${rendered === 1 ? "este gata" : "sunt gata"}. ${formatApprovalCount(approved)}.`;
 }
 
 function isAccessError(error: unknown): boolean {
@@ -95,130 +122,191 @@ function isAccessError(error: unknown): boolean {
 
 function Poster({ url, reduceMotion }: { url: string | null; reduceMotion: boolean | null }) {
   const [source, setSource] = useState<{ uri: string; headers: Record<string, string> } | null>(null);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
     setSource(null);
-    setFailed(false);
     if (!url) return () => { active = false; };
 
     void mediaHeaders(url)
       .then((headers) => {
         if (active) setSource({ uri: url, headers });
       })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
+      .catch(() => undefined);
+    return () => { active = false; };
   }, [url]);
 
-  if (source && !failed) {
-    return (
-      <Image
-        accessibilityIgnoresInvertColors
-        contentFit="cover"
-        onError={() => setFailed(true)}
-        source={source}
-        style={styles.posterImage}
-        transition={reduceMotion ? 0 : 120}
-      />
-    );
-  }
-
-  return (
-    <View style={styles.posterPlaceholder}>
-      <Icon name="play.fill" size={22} color={theme.colors.violet} />
-      <Text style={styles.posterPlaceholderText}>Previzualizare clip</Text>
-    </View>
+  return source ? (
+    <Image
+      accessibilityIgnoresInvertColors
+      contentFit="cover"
+      onError={() => setSource(null)}
+      source={source}
+      style={styles.posterImage}
+      transition={reduceMotion ? 0 : 120}
+    />
+  ) : (
+    <View style={styles.posterPlaceholder} />
   );
 }
 
-function Skeleton({ status, reduceMotion }: { status: "in_coada" | "randare"; reduceMotion: boolean | null }) {
-  const opacity = useRef(new Animated.Value(0.5)).current;
+function RenderSkeleton({ status, reduceMotion, width }: {
+  status: "in_coada" | "randare";
+  reduceMotion: boolean | null;
+  width: number;
+}) {
+  const shimmer = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (reduceMotion !== false) {
-      opacity.setValue(0.55);
-      return;
-    }
+    shimmer.stopAnimation();
+    shimmer.setValue(0);
+    if (status !== "randare" || reduceMotion !== false) return;
     const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.9, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
-      ]),
+      Animated.timing(shimmer, { toValue: 1, duration: 1_200, useNativeDriver: true }),
     );
     animation.start();
     return () => animation.stop();
-  }, [opacity, reduceMotion]);
+  }, [reduceMotion, shimmer, status]);
+
+  const translateX = shimmer.interpolate({ inputRange: [0, 1], outputRange: [-width, width] });
 
   return (
     <View style={styles.skeletonArea}>
-      <Animated.View style={[styles.skeletonPoster, { opacity }]} />
-      <Text style={styles.skeletonLabel}>{status === "in_coada" ? "În coadă" : "Se randează"}</Text>
+      <View style={styles.skeletonBlock} />
+      <View style={styles.skeletonLine} />
+      {status === "randare" && reduceMotion === false ? (
+        <Animated.View style={[styles.shimmerBand, { transform: [{ translateX }] }]} />
+      ) : null}
+      <Text style={styles.stateText}>{status === "in_coada" ? "În așteptare" : "Se montează"}</Text>
     </View>
   );
 }
 
-function ActionButton({
-  label,
-  accessibilityLabel,
-  onPress,
-  disabled = false,
-  accent = theme.colors.lime,
-}: {
-  label: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-  disabled?: boolean;
-  accent?: string;
-}) {
+function SkeletonLayout({ cardWidth }: { cardWidth: number }) {
   return (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.cardAction,
-        { backgroundColor: `${accent}1A`, borderColor: accent },
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      <Text style={[styles.cardActionText, { color: accent }]}>{label}</Text>
-    </Pressable>
+    <View style={styles.loadingLayout} accessibilityLabel="Încarc lotul…" accessibilityRole="progressbar">
+      <View style={styles.skeletonHeader}>
+        <View style={[styles.skeletonLine, styles.titleLine]} />
+        <View style={[styles.skeletonLine, styles.artistLine]} />
+        <View style={[styles.skeletonLine, styles.statusLine]} />
+      </View>
+      <View style={styles.skeletonSection}>
+        <View style={[styles.skeletonLine, styles.sectionLine]} />
+        <View style={[styles.skeletonLine, styles.reasonLine]} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalRow}>
+          <View style={styles.cardRow}>
+            {[0, 1, 2].map((item) => (
+              <View key={item} style={[styles.card, styles.loadingCard, { width: cardWidth }]}>
+                <View style={styles.loadingPoster} />
+                <View style={styles.loadingCardLabel} />
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
-function PrimaryAction({
-  label,
-  onPress,
-  busy,
-  disabled = false,
+function ExportBadge() {
+  return (
+    <View accessibilityLabel="Clipul a trecut toate cele 13 verificări tehnice ale Seed." style={styles.exportBadge}>
+      <Icon name="checkmark" size={14} color={theme.colors.lime} />
+      <Text style={styles.exportText}>Export 13/13</Text>
+    </View>
+  );
+}
+
+function VariantCard({
+  variant,
+  position,
+  start,
+  end,
+  width,
+  reduceMotion,
+  onOpen,
 }: {
-  label: string;
-  onPress: () => void;
-  busy: boolean;
-  disabled?: boolean;
+  variant: Variant;
+  position: number;
+  start: number;
+  end: number;
+  width: number;
+  reduceMotion: boolean | null;
+  onOpen: () => void;
 }) {
+  const version = currentVersion(variant);
+  const status = version?.render_status;
+  const approved = variant.status === "aprobat";
+  const statusText = approved
+    ? "aprobat"
+    : status === "in_coada"
+      ? "în așteptare"
+      : status === "randare"
+        ? "se montează"
+        : status === "gata"
+          ? "gata"
+        : status === "eroare"
+          ? version?.message ?? "Montajul a eșuat."
+          : "încă se pregătește";
+  const formatName = formatLabel(variant.format);
+  const voiceLabel = approved
+    ? `Vezi versiunile și kitul pentru „${formatName}”, fragmentul ${position}.`
+    : status === "eroare"
+      ? `Deschide clipul „${formatName}” ca să ceri o corectură. ${statusText}`
+      : `Deschide clipul „${formatName}”, fragmentul ${position}, versiunea ${version?.number ?? 1}, ${formatIntervalForVoice(start, end)}. ${statusText}.`;
+
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityHint="Deschide playerul, versiunea și corectura clipului."
+      accessibilityLabel={voiceLabel}
       accessibilityRole="button"
-      accessibilityState={{ busy, disabled: busy || disabled }}
-      disabled={busy || disabled}
-      onPress={onPress}
+      accessibilityState={{ selected: approved }}
+      key={variant.id}
+      onPressIn={() => haptics.selection()}
+      onPress={onOpen}
       style={({ pressed }) => [
-        styles.primaryAction,
-        pressed && !busy && !disabled && styles.pressed,
-        (busy || disabled) && styles.disabled,
+        styles.card,
+        { width },
+        approved && styles.approvedCard,
+        pressed && (reduceMotion === false ? styles.cardPressed : styles.cardPressedReduced),
       ]}
     >
-      <Text style={styles.primaryActionText}>{label}</Text>
+      <View style={styles.posterFrame}>
+        {status === "in_coada" || status === "randare" ? (
+          <RenderSkeleton reduceMotion={reduceMotion} status={status} width={width} />
+        ) : status === "eroare" && version ? (
+          <View style={styles.errorPoster}>
+            <Icon name="exclamationmark.triangle" size={24} color={theme.colors.danger} />
+            <Text style={styles.cardError} numberOfLines={5}>{version.message}</Text>
+          </View>
+        ) : (
+          <>
+            <Poster reduceMotion={reduceMotion} url={version?.poster_url ?? null} />
+            {version?.render_status === "gata" ? (
+              <View style={styles.playButton}><Icon name="play.fill" size={19} color={theme.colors.text} /></View>
+            ) : null}
+          </>
+        )}
+
+        <View style={styles.versionBadge}>
+          <Text style={styles.versionText}>v{version?.number ?? 1}</Text>
+        </View>
+        {approved ? (
+          <View style={styles.approvedBadge}>
+            <Icon name="checkmark" size={14} color={theme.colors.onLime} />
+            <Text style={styles.approvedText}>Aprobat</Text>
+          </View>
+        ) : null}
+        <View style={styles.cardCaption}>
+          <Text numberOfLines={2} style={styles.cardFormat}>{formatName}</Text>
+          <Text style={[styles.cardState, status === "eroare" && styles.cardStateError]}>
+            {approved ? "Vezi versiunile" : status === "in_coada" ? "În așteptare" : status === "randare" ? "Se montează" : status === "gata" ? "Gata" : "Eroare"}
+          </Text>
+        </View>
+        {version?.checks?.passed === 13 && version.checks.total === 13 ? (
+          <View style={styles.exportOverlay}><ExportBadge /></View>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -227,11 +315,11 @@ export default function ArtistSongLotScreen() {
   const { songId: songIdParam } = useLocalSearchParams<{ songId: string }>();
   const songId = Number(songIdParam);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const cardWidth = Math.round(windowWidth * 0.62);
   const hasAccess = useRequireAccess();
   const { lot, error, isLoading, refetch } = useLot(songId);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [busyVariantId, setBusyVariantId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
   const accessRedirected = useRef(false);
@@ -246,7 +334,7 @@ export default function ArtistSongLotScreen() {
   }, [router]);
 
   useEffect(() => {
-    if (isAccessError(error)) redirectForAccess();
+    if (error && isAccessError(error)) redirectForAccess();
   }, [error, redirectForAccess]);
 
   useEffect(() => {
@@ -255,11 +343,13 @@ export default function ArtistSongLotScreen() {
     return () => subscription.remove();
   }, []);
 
-  const renderedCount = lot?.variants.filter((variant) => currentVersion(variant)?.render_status === "gata").length ?? 0;
-  const approvedCount = lot?.variants.filter((variant) => variant.status === "aprobat").length ?? 0;
-  const approvedWord = approvedCount === 1 ? "aprobat" : "aprobate";
-  const counters = lot ? `${renderedCount}/${lot.variants.length} randate · ${approvedCount} ${approvedWord}` : null;
+  const variants = lot?.variants ?? [];
+  const renderedCount = variants.filter((variant) => currentVersion(variant)?.render_status === "gata").length;
+  const approvedCount = variants.filter((variant) => variant.status === "aprobat").length;
+  const counters = lot ? `${renderedCount}/${variants.length} gata · ${formatApprovalCount(approvedCount)}` : null;
   const duration = lot?.batch.ready_at ? lotDuration(lot.batch.started_at, lot.batch.ready_at) : null;
+  const durationVoice = lot?.batch.ready_at ? lotDurationForVoice(lot.batch.started_at, lot.batch.ready_at) : null;
+  const hasRenderErrors = variants.some((variant) => currentVersion(variant)?.render_status === "eroare");
 
   useEffect(() => {
     if (counters === null) return;
@@ -291,21 +381,6 @@ export default function ArtistSongLotScreen() {
     }
   };
 
-  const approve = async (variant: Variant, version: Version) => {
-    if (busyVariantId !== null) return;
-    setActionError(null);
-    setBusyVariantId(variant.id);
-    try {
-      await api.approve(variant.id, version.id);
-      haptics.success();
-      await refetch();
-    } catch (approveError: unknown) {
-      handleActionError(approveError);
-    } finally {
-      setBusyVariantId(null);
-    }
-  };
-
   const openClip = (variant: Variant, position: number, start: number, end: number) => {
     router.push({
       pathname: "/artist/[songId]/clip/[variantId]",
@@ -320,192 +395,162 @@ export default function ArtistSongLotScreen() {
     });
   };
 
+  const headlineStatus = lot?.batch.ready_at === null
+    ? "Se montează clipurile…"
+    : lot
+      ? hasRenderErrors
+        ? `Lot de ${formatClipCount(variants.length)}${duration ? ` · ${duration}` : ""}`
+        : duration
+          ? `${formatClipCount(variants.length)} în ${duration}`
+          : `Lot de ${formatClipCount(variants.length)}`
+      : "";
+  const correctedSummary = lot ? correctionSummary(variants) : null;
+  const correctedSummaryVoice = lot ? correctionSummaryForVoice(variants) : null;
+  const headlineVoice = lot?.batch.ready_at === null
+    ? "Se montează clipurile…"
+    : lot && !hasRenderErrors && durationVoice
+      ? `Am montat ${formatClipCount(variants.length)} în ${durationVoice}.`
+      : headlineStatus;
+
   return (
     <Screen contentStyle={styles.screen}>
-      <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(theme.spacing.xl, insets.bottom + theme.spacing.md) }]}
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        style={styles.scrollView}
-      >
-        {isLoading && !lot ? (
-          <StateView kind="loading" label="Se încarcă lotul…" />
-        ) : error && !lot ? (
-          <StateView kind="error" message={displayError(error)} onRetry={() => void refetch()} />
-        ) : lot ? (
-          <>
-            <View style={styles.header}>
-              <Text style={styles.songTitle}>{lot.song.title}</Text>
-              <Text style={styles.artist}>{lot.song.artist}</Text>
-              {lot.batch.ready_at === null ? (
-                <Text style={styles.lotDuration}>
-                  Lot: se randează · {renderedCount}/{lot.variants.length} randate
-                </Text>
-              ) : (
-                <Text style={styles.lotDuration}>
-                  Lot: {lot.variants.length} clipuri{duration ? ` în ${duration}` : ""}
-                </Text>
-              )}
-              {correctionSummary(lot.variants) ? (
-                <Text style={styles.correctionSummary}>{correctionSummary(lot.variants)}</Text>
-              ) : null}
-            </View>
+      {!hasAccess ? (
+        <StateView kind="loading" label="Verific codul de acces…" />
+      ) : isLoading && !lot ? (
+        <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
+          <SkeletonLayout cardWidth={cardWidth} />
+        </ScrollView>
+      ) : error && !lot ? (
+        <View style={styles.initialError}>
+          <StateView kind="error" message={displayError(error)} />
+          <Pressable
+            accessibilityLabel="Încearcă din nou încărcarea clipurilor."
+            accessibilityRole="button"
+            onPress={() => void refetch()}
+            style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.retryText}>Încearcă din nou</Text>
+          </Pressable>
+        </View>
+      ) : lot ? (
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.header}>
+            <Text style={styles.songTitle}>{lot.song.title}</Text>
+            <Text style={styles.artist}>{lot.song.artist}</Text>
+            <Text accessibilityLabel={headlineVoice} style={styles.lotStatus}>{headlineStatus}</Text>
+            {correctedSummary ? <Text accessibilityLabel={correctedSummaryVoice ?? correctedSummary} style={styles.correctionSummary}>{correctedSummary}</Text> : null}
+          </View>
 
-            {lot.fragments.length === 0 || lot.variants.length === 0 ? (
-              <StateView kind="empty" message="Versurile așteaptă verificarea în studioul web." />
-            ) : (
-              <>
-                <View style={styles.suggestionsBlock}>
-                  <Text style={styles.sectionEyebrow}>Sugestii AI</Text>
-                  <View style={styles.suggestionChips}>
-                    {[...lot.fragments].sort((a, b) => a.position - b.position).map((fragment) => (
-                      <View
-                        accessible
-                        accessibilityLabel={`Fragmentul ${fragment.position}, ${kindLabel(fragment.kind)} ${formatInterval(fragment.start, fragment.end)}`}
-                        accessibilityRole="text"
-                        key={fragment.id}
-                        style={styles.suggestionChip}
-                      >
-                        {fragmentNumberSymbol(fragment.position) ? (
-                          <Icon name={fragmentNumberSymbol(fragment.position)!} size={16} color={theme.colors.violet} />
-                        ) : (
-                          <Text style={styles.suggestionText}>{fragment.position}.</Text>
-                        )}
-                        <Text style={styles.suggestionText}>{kindLabel(fragment.kind)} {formatInterval(fragment.start, fragment.end)}</Text>
-                      </View>
-                    ))}
+          {lot.fragments.length === 0 || variants.length === 0 ? (
+            <StateView
+              kind="empty"
+              message={lot.song.status === "versuri"
+                ? "Verifică versurile în studioul web ca să poți vedea clipurile aici."
+                : "Clipurile nu sunt încă disponibile. Revino la piesă mai târziu."}
+            />
+          ) : (
+            <>
+              <View style={styles.batchBlock}>
+                <View style={styles.batchTopRow}>
+                  <Text style={styles.sectionTitle}>Fragmente alese</Text>
+                  <View accessibilityLabel={lot.batch.ai_mode === "simulat"
+                    ? "Fragmente alese după reguli, cu AI simulat."
+                    : "Fragmente alese de Claude."} style={styles.aiBadge}>
+                    <Text style={styles.aiBadgeText}>{lot.batch.ai_mode === "simulat" ? "AI simulat" : "Claude"}</Text>
                   </View>
                 </View>
-
-                <View style={styles.batchTools}>
-                  <View style={styles.batchMeta}>
-                    <View style={styles.aiBadge}>
-                      <Text style={styles.aiBadgeText}>{lot.batch.ai_mode === "simulat" ? "Ales de AI simulat" : "Ales de AI"}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionChips}>
+                  {[...lot.fragments].sort((a, b) => a.position - b.position).map((fragment) => (
+                    <View
+                      accessible
+                      accessibilityLabel={`Fragmentul ${fragment.position}, ${kindLabel(fragment.kind)}, ${formatIntervalForVoice(fragment.start, fragment.end)}.`}
+                      accessibilityRole="text"
+                      key={fragment.id}
+                      style={styles.suggestionChip}
+                    >
+                      {fragmentNumberSymbol(fragment.position) ? (
+                        <Icon name={fragmentNumberSymbol(fragment.position)!} size={19} color={theme.colors.violet} />
+                      ) : <Text style={styles.suggestionNumber}>{fragment.position}</Text>}
+                      <Text style={styles.suggestionText}>{kindLabel(fragment.kind)} {formatInterval(fragment.start, fragment.end)}</Text>
                     </View>
-                    <Text accessibilityLiveRegion="polite" style={styles.counter}>{counters}</Text>
-                  </View>
-                  <PrimaryAction
-                    busy={isGenerating}
-                    disabled={busyVariantId !== null}
-                    label={isGenerating ? "Se generează lotul…" : "Generează alt lot"}
+                  ))}
+                </ScrollView>
+                <View style={styles.batchActions}>
+                  <Text
+                    accessibilityLabel={countersForVoice(renderedCount, variants.length, approvedCount)}
+                    accessibilityLiveRegion="polite"
+                    style={styles.counter}
+                  >{counters}</Text>
+                  <Pressable
+                    accessibilityLabel="Generează un alt lot de clipuri pentru această piesă."
+                    accessibilityRole="button"
+                    accessibilityState={{ busy: isGenerating, disabled: isGenerating }}
+                    disabled={isGenerating}
                     onPress={() => void generateAgain()}
-                  />
-                  {actionError ? <Text accessibilityRole="alert" style={styles.errorText}>{actionError}</Text> : null}
-                  {error && lot ? <Text style={styles.connectionNote}>Nu ajung la server</Text> : null}
+                    style={({ pressed }) => [styles.regenerateButton, pressed && styles.pressed, isGenerating && styles.disabled]}
+                  >
+                    <Icon name="arrow.clockwise" size={17} color={theme.colors.muted} />
+                    <Text style={styles.regenerateText}>{isGenerating ? "Pregătesc alt lot…" : "Generează alt lot"}</Text>
+                  </Pressable>
                 </View>
+                {actionError ? <Text accessibilityRole="alert" style={styles.errorText}>{actionError}</Text> : null}
+                {error && lot ? <Text style={styles.connectionNote}>Nu pot actualiza lotul. Verifică internetul.</Text> : null}
+              </View>
 
-                {[...lot.fragments].sort((a, b) => a.position - b.position).map((fragment) => {
-                  const variants = lot.variants
-                    .filter((variant) => variant.fragment_id === fragment.id)
-                    .sort((a, b) => FORMAT_ORDER.indexOf(a.format) - FORMAT_ORDER.indexOf(b.format));
+              {[...lot.fragments].sort((a, b) => a.position - b.position).map((fragment) => {
+                const fragmentVariants = variants
+                  .filter((variant) => variant.fragment_id === fragment.id)
+                  .sort((a, b) => FORMAT_ORDER.indexOf(a.format) - FORMAT_ORDER.indexOf(b.format));
 
-                  return (
-                    <View key={fragment.id} style={styles.fragmentSection}>
-                      <View style={styles.fragmentHeading}>
-                        <View style={styles.fragmentNumber}>
-                          <Text style={styles.fragmentNumberText}>{fragment.position}</Text>
-                        </View>
-                        <View style={styles.fragmentCopy}>
-                          <Text style={styles.fragmentTitle}>Fragmentul {fragment.position}</Text>
-                          <Text style={styles.fragmentMeta}>
-                            {fragment.kind.toUpperCase()} · {formatInterval(fragment.start, fragment.end)}
-                          </Text>
-                        </View>
+                return (
+                  <View key={fragment.id} style={styles.fragmentSection}>
+                    <View style={styles.fragmentHeading}>
+                      <View style={styles.fragmentNumber}>
+                        <Text style={styles.fragmentNumberText}>{fragment.position}</Text>
                       </View>
-                      <Text style={styles.reason}>De ce: {fragment.reason}</Text>
-
-                      <View style={styles.cardRow}>
-                        {variants.map((variant) => {
-                          const version = currentVersion(variant);
-                          const isApproved = variant.status === "aprobat";
-                          const status = version?.render_status;
-                          const rendered = status === "gata";
-                          const errorVersion = status === "eroare" ? version : null;
-                          const actionLabel = `${formatLabel(variant.format)}, fragmentul ${fragment.position}, v${version?.number ?? 1}`;
-
-                          return (
-                            <View
-                              accessibilityLabel={`${actionLabel}, ${rendered ? "randat" : status === "eroare" ? "eroare" : "se randează"}`}
-                              accessibilityRole="summary"
-                              key={variant.id}
-                              style={[styles.variantCard, isApproved && styles.approvedCard]}
-                            >
-                              <View style={styles.cardTitleRow}>
-                                <View style={styles.versionPill}><Text style={styles.versionText}>v{version?.number ?? 1}</Text></View>
-                                {isApproved ? <Text style={styles.approvedLabel}>Aprobat</Text> : null}
-                              </View>
-                              <Text numberOfLines={3} style={styles.formatTitle}>{formatLabel(variant.format)}</Text>
-
-                              {status === "in_coada" || status === "randare" ? (
-                                <Skeleton reduceMotion={reduceMotion} status={status} />
-                              ) : rendered && version ? (
-                                <Pressable
-                                  accessibilityLabel={`${formatLabel(variant.format)}, fragmentul ${fragment.position}, v${version.number}, randat`}
-                                  accessibilityRole="button"
-                                  onPress={() => openClip(variant, fragment.position, fragment.start, fragment.end)}
-                                  style={({ pressed }) => [styles.posterFrame, pressed && styles.pressed]}
-                                >
-                                  <Poster reduceMotion={reduceMotion} url={version.poster_url} />
-                                  <Text style={styles.posterOpenLabel}>Deschide clipul</Text>
-                                </Pressable>
-                              ) : errorVersion ? (
-                                <View style={styles.versionErrorBox}>
-                                  <Text style={styles.versionErrorText}>{errorVersion.message}</Text>
-                                </View>
-                              ) : (
-                                <View style={styles.posterFrame}><Poster reduceMotion={reduceMotion} url={version?.poster_url ?? null} /></View>
-                              )}
-
-                              {version?.checks?.passed === 13 && version.checks.total === 13 ? (
-                                <View accessibilityLabel="13 din 13 verificări tehnice trecute" style={styles.exportChip}>
-                                  <Icon name="checkmark" size={12} color={theme.colors.lime} />
-                                  <Text style={styles.exportChipText}>Export 13/13</Text>
-                                </View>
-                              ) : null}
-
-                              <View style={styles.cardActions}>
-                                {isApproved ? (
-                                  <ActionButton
-                                    accessibilityLabel={`Kit de fan și versiuni, ${formatLabel(variant.format)}, fragmentul ${fragment.position}`}
-                                    label="Kit de fan și versiuni"
-                                    onPress={() => openClip(variant, fragment.position, fragment.start, fragment.end)}
-                                  />
-                                ) : rendered && version ? (
-                                  <>
-                                    <ActionButton
-                                      accessibilityLabel={`Aprobă ${formatLabel(variant.format)}, fragmentul ${fragment.position}, v${version.number}`}
-                                      disabled={busyVariantId !== null}
-                                      label={busyVariantId === variant.id ? "Se aprobă…" : "Aprobă"}
-                                      onPress={() => void approve(variant, version)}
-                                    />
-                                    <ActionButton
-                                      accessibilityLabel={`Corectează ${formatLabel(variant.format)}, fragmentul ${fragment.position}`}
-                                      label="Corectează"
-                                      onPress={() => openClip(variant, fragment.position, fragment.start, fragment.end)}
-                                      accent={theme.colors.violet}
-                                    />
-                                  </>
-                                ) : errorVersion ? (
-                                  <ActionButton
-                                    accessibilityLabel={`Deschide corectura pentru ${formatLabel(variant.format)}, fragmentul ${fragment.position}`}
-                                    label="Corectează"
-                                    onPress={() => openClip(variant, fragment.position, fragment.start, fragment.end)}
-                                    accent={theme.colors.violet}
-                                  />
-                                ) : null}
-                              </View>
-                            </View>
-                          );
-                        })}
+                      <View style={styles.fragmentCopy}>
+                        <Text style={styles.fragmentTitle}>Fragmentul {fragment.position}</Text>
+                        <Text accessibilityLabel={`Fragmentul ${fragment.position}, ${kindLabel(fragment.kind)}, ${formatIntervalForVoice(fragment.start, fragment.end)}.`} style={styles.fragmentMeta}>
+                          {kindLabel(fragment.kind)} · {formatInterval(fragment.start, fragment.end)}
+                        </Text>
                       </View>
                     </View>
-                  );
-                })}
-              </>
-            )}
-          </>
-        ) : null}
-      </ScrollView>
+                    <Text style={styles.reason}>{fragment.reason}</Text>
+
+                    <ScrollView
+                      decelerationRate="fast"
+                      horizontal
+                      snapToAlignment="start"
+                      snapToInterval={cardWidth + CARD_GAP}
+                      showsHorizontalScrollIndicator={false}
+                      style={styles.horizontalRow}
+                    >
+                      <View style={styles.cardRow}>
+                        {fragmentVariants.map((variant) => (
+                          <VariantCard
+                            end={fragment.end}
+                            key={variant.id}
+                            onOpen={() => openClip(variant, fragment.position, fragment.start, fragment.end)}
+                            position={fragment.position}
+                            reduceMotion={reduceMotion}
+                            start={fragment.start}
+                            variant={variant}
+                            width={cardWidth}
+                          />
+                        ))}
+                      </View>
+                    </ScrollView>
+                  </View>
+                );
+              })}
+            </>
+          )}
+        </ScrollView>
+      ) : null}
     </Screen>
   );
 }
@@ -513,144 +558,140 @@ export default function ArtistSongLotScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 8,
-    paddingBottom: 0,
-  },
-  scrollView: {
-    flex: 1,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
   },
   scrollContent: {
-    flexGrow: 1,
-    gap: theme.spacing.md,
+    gap: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   header: {
-    gap: 3,
-    paddingHorizontal: 4,
+    gap: theme.spacing.xs,
   },
   songTitle: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
-    flexShrink: 1,
+    fontSize: 30,
+    lineHeight: 36,
   },
   artist: {
     color: theme.colors.muted,
-    fontSize: 15,
+    fontSize: 16,
   },
-  lotDuration: {
+  lotStatus: {
     color: theme.colors.lime,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
-    marginTop: 6,
+    marginTop: theme.spacing.xs,
   },
   correctionSummary: {
     color: theme.colors.text,
     fontSize: 13,
     lineHeight: 19,
   },
-  suggestionsBlock: {
-    gap: theme.spacing.sm,
+  batchBlock: {
+    gap: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
-  sectionEyebrow: {
-    color: theme.colors.muted,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
-  },
-  suggestionChips: {
+  batchTopRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 7,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.sm,
+  },
+  sectionTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 19,
+  },
+  aiBadge: {
+    minHeight: 32,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
+    borderWidth: 1,
+    borderColor: theme.colors.violet,
+  },
+  aiBadgeText: {
+    color: theme.colors.violet,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  suggestionChips: {
+    gap: theme.spacing.sm,
   },
   suggestionChip: {
-    minHeight: 34,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.pill,
-    paddingHorizontal: 10,
-    backgroundColor: "#B39DFF1A",
-    borderWidth: 1,
-    borderColor: "#B39DFF66",
-  },
-  suggestionText: {
-    color: theme.colors.violet,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  batchTools: {
-    gap: 9,
-    padding: 12,
-    borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
-  batchMeta: {
-    gap: 6,
-  },
-  aiBadge: {
-    alignSelf: "flex-start",
-    minHeight: 28,
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    borderRadius: theme.radii.pill,
-    backgroundColor: "#B39DFF24",
-    borderWidth: 1,
-    borderColor: "#B39DFF70",
-  },
-  aiBadgeText: {
+  suggestionNumber: {
     color: theme.colors.violet,
-    fontSize: 12,
+    fontSize: 16,
     fontWeight: "700",
+  },
+  suggestionText: {
+    color: theme.colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  batchActions: {
+    minHeight: 44,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.sm,
   },
   counter: {
     color: theme.colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  regenerateButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  regenerateText: {
+    color: theme.colors.muted,
     fontSize: 14,
     fontWeight: "600",
   },
-  primaryAction: {
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.lime,
-    backgroundColor: "#C8F73A1A",
-  },
-  primaryActionText: {
-    color: theme.colors.lime,
-    fontSize: 15,
-    fontWeight: "800",
-    textAlign: "center",
-  },
   fragmentSection: {
-    gap: 10,
-    paddingTop: 8,
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
   },
   fragmentHeading: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: theme.spacing.sm,
   },
   fragmentNumber: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: theme.radii.md,
     backgroundColor: theme.colors.violetSolid,
   },
   fragmentNumberText: {
-    color: "#FFFFFF",
-    fontSize: 18,
+    color: theme.colors.text,
+    fontSize: 19,
     fontWeight: "800",
   },
   fragmentCopy: {
@@ -659,32 +700,34 @@ const styles = StyleSheet.create({
   },
   fragmentTitle: {
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 19,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 20,
   },
   fragmentMeta: {
     color: theme.colors.violet,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   reason: {
     color: theme.colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
-    paddingLeft: 2,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  horizontalRow: {
+    marginHorizontal: -theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
   },
   cardRow: {
     flexDirection: "row",
-    alignItems: "stretch",
-    gap: 6,
+    gap: CARD_GAP,
+    paddingVertical: theme.spacing.xs,
+    paddingRight: theme.spacing.md,
   },
-  variantCard: {
-    flex: 1,
-    minWidth: 0,
-    gap: 7,
-    padding: 7,
-    borderRadius: 13,
-    backgroundColor: theme.colors.surface,
+  card: {
+    aspectRatio: 9 / 16,
+    overflow: "hidden",
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.raised,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
@@ -692,46 +735,15 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.lime,
     borderWidth: 2,
   },
-  cardTitleRow: {
-    minHeight: 25,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 2,
+  cardPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
   },
-  versionPill: {
-    minHeight: 24,
-    minWidth: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.pill,
-    paddingHorizontal: 6,
-    backgroundColor: theme.colors.raised,
-  },
-  versionText: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  approvedLabel: {
-    flexShrink: 1,
-    color: theme.colors.lime,
-    fontSize: 11,
-    fontWeight: "800",
-    textAlign: "right",
-  },
-  formatTitle: {
-    minHeight: 31,
-    color: theme.colors.text,
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
+  cardPressedReduced: {
+    opacity: 0.82,
   },
   posterFrame: {
-    width: "100%",
-    aspectRatio: 9 / 16,
-    overflow: "hidden",
-    borderRadius: 8,
+    flex: 1,
     backgroundColor: theme.colors.raised,
   },
   posterImage: {
@@ -742,106 +754,226 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 7,
-    padding: 4,
-    backgroundColor: theme.colors.raised,
+    backgroundColor: theme.colors.surface,
   },
-  posterPlaceholderText: {
-    color: theme.colors.muted,
-    fontSize: 11,
-    textAlign: "center",
-  },
-  posterOpenLabel: {
+  playButton: {
     position: "absolute",
-    right: 3,
-    bottom: 3,
-    left: 3,
-    overflow: "hidden",
-    color: theme.colors.text,
-    backgroundColor: "#130B26CC",
-    fontSize: 11,
-    fontWeight: "700",
-    textAlign: "center",
-    paddingVertical: 3,
-    borderRadius: 5,
-  },
-  skeletonArea: {
-    gap: 7,
-  },
-  skeletonPoster: {
-    width: "100%",
-    aspectRatio: 9 / 16,
-    borderRadius: 8,
-    backgroundColor: theme.colors.raised,
-  },
-  skeletonLabel: {
-    minHeight: 19,
-    color: theme.colors.muted,
-    fontSize: 11,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  versionErrorBox: {
-    minHeight: 120,
+    top: "45%",
+    left: "42%",
+    width: 48,
+    height: 48,
+    alignItems: "center",
     justifyContent: "center",
-    padding: 7,
-    borderRadius: 8,
-    backgroundColor: "#FF6B6B14",
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.background,
+    opacity: 0.9,
   },
-  versionErrorText: {
-    color: theme.colors.danger,
-    fontSize: 11,
-    lineHeight: 15,
-    textAlign: "center",
+  versionBadge: {
+    position: "absolute",
+    top: theme.spacing.sm,
+    left: theme.spacing.sm,
+    minWidth: 40,
+    minHeight: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.background,
   },
-  exportChip: {
-    minHeight: 24,
+  versionText: {
+    color: theme.colors.text,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  approvedBadge: {
+    position: "absolute",
+    top: theme.spacing.sm,
+    right: theme.spacing.sm,
+    minHeight: 32,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.pill,
-    paddingHorizontal: 4,
-    backgroundColor: "#C8F73A1A",
+    backgroundColor: theme.colors.lime,
   },
-  exportChipText: {
-    color: theme.colors.lime,
-    fontSize: 11,
+  approvedText: {
+    color: theme.colors.onLime,
+    fontSize: 12,
     fontWeight: "800",
-    textAlign: "center",
   },
-  cardActions: {
-    gap: 6,
+  cardCaption: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.md,
+    backgroundColor: theme.colors.background,
+    opacity: 0.94,
   },
-  cardAction: {
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 3,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderRadius: 9,
+  cardFormat: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 18,
+    lineHeight: 22,
   },
-  cardActionText: {
-    fontSize: 11,
-    lineHeight: 14,
+  cardState: {
+    color: theme.colors.muted,
+    fontSize: 13,
     fontWeight: "700",
-    textAlign: "center",
   },
-  errorText: {
+  cardStateError: {
+    color: theme.colors.danger,
+  },
+  errorPoster: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
+  },
+  cardError: {
     color: theme.colors.danger,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
   },
+  skeletonArea: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md,
+    overflow: "hidden",
+    backgroundColor: theme.colors.surface,
+  },
+  skeletonBlock: {
+    width: "62%",
+    height: "42%",
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.raised,
+  },
+  skeletonLine: {
+    height: 12,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
+  },
+  stateText: {
+    color: theme.colors.muted,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  shimmerBand: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: "70%",
+    backgroundColor: theme.colors.violet,
+    opacity: 0.12,
+  },
+  exportOverlay: {
+    position: "absolute",
+    top: 52,
+    left: theme.spacing.sm,
+  },
+  exportBadge: {
+    minHeight: 30,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.lime,
+  },
+  exportText: {
+    color: theme.colors.lime,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  loadingLayout: {
+    gap: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.xl,
+  },
+  skeletonHeader: {
+    gap: theme.spacing.sm,
+  },
+  titleLine: {
+    width: "74%",
+    height: 34,
+  },
+  artistLine: {
+    width: "42%",
+  },
+  statusLine: {
+    width: "58%",
+    height: 16,
+  },
+  skeletonSection: {
+    gap: theme.spacing.md,
+  },
+  sectionLine: {
+    width: "44%",
+    height: 22,
+  },
+  reasonLine: {
+    width: "81%",
+  },
+  loadingCard: {
+    borderColor: theme.colors.border,
+  },
+  loadingPoster: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+  },
+  loadingCardLabel: {
+    position: "absolute",
+    right: theme.spacing.md,
+    bottom: theme.spacing.md,
+    left: theme.spacing.md,
+    height: 36,
+    borderRadius: theme.radii.sm,
+    backgroundColor: theme.colors.surface,
+  },
+  errorText: {
+    color: theme.colors.danger,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  initialError: {
+    flex: 1,
+  },
+  retryButton: {
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    marginHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.raised,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  retryText: {
+    color: theme.colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
   connectionNote: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: 13,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.76,
   },
   disabled: {
-    opacity: 0.55,
+    opacity: 0.5,
   },
 });

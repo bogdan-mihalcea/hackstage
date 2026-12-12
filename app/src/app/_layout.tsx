@@ -57,7 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="acces" options={{ title: "Acces" }} />
         <Stack.Screen name="artist/index" options={{ title: "Piesele tale", headerLargeTitle: true }} />
-        <Stack.Screen name="artist/[songId]/index" options={{ title: "Lot" }} />
+        <Stack.Screen name="artist/[songId]/index" options={{ title: "Clipuri" }} />
         <Stack.Screen name="artist/[songId]/clip/[variantId]" options={{ title: "Clip" }} />
         <Stack.Screen name="artist/[songId]/kit/[variantId]" options={{ title: "Kit de fan" }} />
         <Stack.Screen name="fan/index" options={{ title: "Scanează un kit" }} />
