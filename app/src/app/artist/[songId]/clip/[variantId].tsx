@@ -23,6 +23,7 @@ import type { CorrectRequest, PlanText, Variant, Version } from "@/api/types";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Icon } from "@/components/Icon";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
@@ -254,6 +255,7 @@ export default function ArtistClipScreen() {
   const activeRequestId = useRef<string | null>(null);
   const approveInFlight = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const insets = useSafeAreaInsets();
   const correctionInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const redirectForAccess = useCallback(() => {
@@ -434,7 +436,7 @@ export default function ArtistClipScreen() {
   }, [correctionOpen, isCorrecting, pendingCorrection]);
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
       {!hasAccess ? (
         <StateView kind="loading" label="Verific accesul…" />
       ) : showLoading ? (
@@ -511,34 +513,7 @@ export default function ArtistClipScreen() {
 
             {selectedVersion ? (
               <>
-                <ClipPlayer
-                  accessibilityLabel={`Clipul ${formatLabel(variant.format)}, versiunea ${selectedVersion.number}.`}
-                  loadingLabel={selectedVersion.render_status === "in_coada"
-                    ? "În așteptare"
-                    : selectedVersion.render_status === "randare"
-                      ? "Se montează clipul…"
-                      : undefined}
-                  posterUrl={selectedVersion.poster_url}
-                  videoUrl={selectedVersion.video_url}
-                />
-                <Text
-                  accessibilityLabel={`Versiunea ${selectedVersion.number}. ${renderStatusForVoice(selectedVersion)}.`}
-                  accessibilityLiveRegion="polite"
-                  style={[styles.renderStatus, errorState && styles.errorText]}
-                >{`v${selectedVersion.number} · ${renderStatusLabel(selectedVersion)}`}</Text>
-                <View style={styles.aiLabel}>
-                  <Text style={styles.aiLabelText}>{selectedVersion.plan.ai_label}</Text>
-                </View>
-                <View style={styles.infoBlock}>
-                  <View style={styles.cardHeadingRow}>
-                    <Text style={styles.cardTitle}>De ce tocmai aici?</Text>
-                    <View style={styles.authorTag}>
-                      <Text style={styles.authorTagText}>{lot.batch.ai_mode === "simulat" ? "AI simulat" : "Claude"}</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.bodyText}>{fragment.reason}</Text>
-                </View>
-
+                {/* The correction result is the moment the artist looks for: it sits above the player. */}
                 {changes ? (
                   <View style={styles.sectionBlock}>
                     <Text style={styles.cardTitle}>Ce am înțeles</Text>
@@ -582,6 +557,33 @@ export default function ArtistClipScreen() {
                     {changes.mode === "simulat" ? <Text style={styles.interpretedNote}>AI simulat folosește reguli simple pentru corecturi.</Text> : null}
                   </View>
                 ) : null}
+                <ClipPlayer
+                  accessibilityLabel={`Clipul ${formatLabel(variant.format)}, versiunea ${selectedVersion.number}.`}
+                  loadingLabel={selectedVersion.render_status === "in_coada"
+                    ? "În așteptare"
+                    : selectedVersion.render_status === "randare"
+                      ? "Se montează clipul…"
+                      : undefined}
+                  posterUrl={selectedVersion.poster_url}
+                  videoUrl={selectedVersion.video_url}
+                />
+                <Text
+                  accessibilityLabel={`Versiunea ${selectedVersion.number}. ${renderStatusForVoice(selectedVersion)}.`}
+                  accessibilityLiveRegion="polite"
+                  style={[styles.renderStatus, errorState && styles.errorText]}
+                >{`v${selectedVersion.number} · ${renderStatusLabel(selectedVersion)}`}</Text>
+                <View style={styles.aiLabel}>
+                  <Text style={styles.aiLabelText}>{selectedVersion.plan.ai_label}</Text>
+                </View>
+                <View style={styles.infoBlock}>
+                  <View style={styles.cardHeadingRow}>
+                    <Text style={styles.cardTitle}>De ce tocmai aici?</Text>
+                    <View style={styles.authorTag}>
+                      <Text style={styles.authorTagText}>{lot.batch.ai_mode === "simulat" ? "AI simulat" : "Claude"}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.bodyText}>{fragment.reason}</Text>
+                </View>
 
                 <View style={styles.sectionBlock}>
                   <Text style={styles.cardTitle}>Montajul</Text>
@@ -613,7 +615,7 @@ export default function ArtistClipScreen() {
           </ScrollView>
 
           {selectedVersion ? (
-            <View style={styles.bottomBar}>
+            <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.sm }]}>
               {approvalError ? <Text accessibilityRole="alert" style={styles.approvalErrorText}>{approvalError}</Text> : null}
               {isApproved ? (
                 <View style={styles.approvedActions}>
@@ -922,6 +924,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.raised,
   },
   authorTagText: {
+    color: theme.colors.violet,
     fontSize: 12,
     fontWeight: "800",
   },
