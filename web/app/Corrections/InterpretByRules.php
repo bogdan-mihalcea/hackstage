@@ -120,7 +120,7 @@ class InterpretByRules
         }
 
         $quotedText = $this->quotedText($clause);
-        if ($quotedText !== null && preg_match('/\b(text|scrie|schimba|rescrie)\b/u', $normalized)) {
+        if ($quotedText !== null && preg_match('/\b(text(?:ul)?|scrie|schimba|rescrie)\b/u', $normalized)) {
             $text = $this->targetEditableText($plan['texts'] ?? [], $normalized);
             if (! $text) {
                 return null;
