@@ -62,7 +62,7 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## În lucru
 
-- Nimic delegat acum.
+- **Cadre luate automat din videoclipul de pe YouTube când importul din link vine fără imagini** (cererea lui W, 17:57), delegat la 17:57, `taskId` `node:delegated-task:command%3Amcp%3A5a9e00f7-5c3c-4028-90fb-605f003fc1ed%3Adelegate-task%3Af3bfcbb4-28e4-4fc7-980a-365e0546004c`. 8 clipuri de ~5 s tăiate la schimbările de cadru, `origin = 'videoclip'`, etichetă „Videoclip m:ss”. După el: orchestratorul reimportă „Jackpot” fără imagini și se uită la clipuri.
 - **Cerere nouă a lui W (17:44): date despre fiecare clip de fan pe un sunet.** E pe partea lui M: `fan_clips` are deja sursa, durata, starea, timpul de randare, salvările și acordul de afișare, iar `campaign_entries` are linkul postării, autorul și vizualizări / aprecieri / comentarii / distribuiri citite de la TikTok. De transmis lui M; orchestratorul lui W nu atinge fișierele acelea.
 - **Piesa de scenă e încărcată (17:05): piesa 3, „Jackpot” / The Motans, `is_stage`.** Sunet luat de pe YouTube la cererea lui W, încărcat prin formularul din studio fără LRC, transcris cu Whisper (63 de rânduri, ~25 s), lot cu AI (`codex`) gata în 31 s: fragmentele `vers` 102,76–111,14 și `refren` 119,5–132,5. Contul `demo` primește 404. **Versurile transcrise au greșeli**: W le corectează în „Verifică versurile” (`/songs/3`, prin tunel, cu contul echipei) sau dă versurile scrise; apoi lotul se regenerează. Imaginile sunt tot cele generate cu AI.
 
@@ -74,6 +74,8 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 4. `exclude` / `restore`; hostingul stabil (AI-ul și Whisper merg doar pe acest laptop).
 
 ## Bug-uri cunoscute
+
+- **Eticheta AI a pieselor 3 și 5 e greșită (17:57):** imaginile lor sunt cele generate cu AI ale primei pagini, încărcate prin formular, deci au `origin = 'upload'` și clipurile poartă „Montaj asistat de AI” în loc de „Conține imagini generate cu AI”. Se rezolvă când piesa de scenă primește cadre din videoclip sau imagini autorizate; până atunci clipurile acelea nu se arată.
 
 - **De spus lui M, critic (consult, 17:26):** pagina `/campaigns` (`web/app/Campaigns/CampaignWebController.php:34`) arată oricărui cont titlul, artistul și tokenul kiturilor fără campanie, iar `web/app/Kits/KitController.php:109` servește fragmentul audio, MP4-ul și posterul doar pe baza tokenului. Când W aprobă un clip al piesei de scenă, evaluatorii îi pot vedea și asculta kitul. Acum nu există niciun kit de scenă (cele două kituri sunt ale piesei de probă). Fișierele sunt ale lui M.
 
