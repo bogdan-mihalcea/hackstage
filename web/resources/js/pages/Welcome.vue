@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ClosingBand from '@/components/ClosingBand.vue';
 import EnergyBars from '@/components/EnergyBars.vue';
 import FestivalSection from '@/components/FestivalSection.vue';
@@ -14,6 +16,206 @@ const subtitle =
     'Seed găsește cele mai bune 7–15 secunde din piesă și montează clipuri verticale, iar fanii își fac propria versiune dintr-un cod QR. Tu doar aprobi.';
 
 const hero = ref<HTMLElement | null>(null);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(hero.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const root = hero.value;
+        if (!root) return;
+
+        const background = root.querySelector('.hero-bg');
+        const lines = root.querySelectorAll('.hero-line');
+        const highlights = root.querySelectorAll('.hl-bg');
+        const phoneWrappers = ['left', 'right', 'center']
+            .map((position) =>
+                root.querySelector<HTMLElement>(`[data-phone="${position}"]`),
+            )
+            .filter((element): element is HTMLElement => element !== null);
+        const phones = phoneWrappers
+            .map((wrapper) => wrapper.querySelector<HTMLElement>('.hero-phone'))
+            .filter((phone): phone is HTMLElement => phone !== null);
+        const stickers = root.querySelectorAll('.hero-sticker');
+        const burst = root.querySelector<HTMLElement>('.burst');
+        const burstShape = root.querySelector<HTMLElement>('.burst-shape');
+        const bars = root.querySelectorAll('.energy-bar');
+        const progressBars = root.querySelectorAll('.progress');
+
+        const load = gsap.timeline();
+        load.from(background, {
+            scale: 1.12,
+            duration: 1.6,
+            ease: 'power2.out',
+        });
+        load.from(
+            root.querySelector('.hero-eyebrow'),
+            { y: 12, autoAlpha: 0, duration: 0.4, ease: 'power3.out' },
+            '-=1.1',
+        );
+        load.from(lines, {
+            yPercent: 105,
+            duration: 0.7,
+            stagger: 0.1,
+            ease: 'power3.out',
+        });
+        gsap.set(highlights, { transformOrigin: 'left center' });
+        load.from(highlights, {
+            scaleX: 0,
+            duration: 0.45,
+            stagger: 0.12,
+            ease: 'power3.out',
+        });
+        load.from(
+            root.querySelectorAll('.hero-subtitle, .hero-actions, .hero-note'),
+            {
+                y: 16,
+                autoAlpha: 0,
+                duration: 0.45,
+                stagger: 0.06,
+                ease: 'power3.out',
+            },
+            '-=0.15',
+        );
+        load.fromTo(
+            phones,
+            { y: 120, rotation: (index) => [-18, 18, 0][index], autoAlpha: 0 },
+            {
+                y: 0,
+                rotation: 0,
+                autoAlpha: 1,
+                duration: 0.85,
+                stagger: 0.12,
+                ease: 'back.out(1.4)',
+            },
+            '-=0.05',
+        );
+        load.from(stickers, {
+            scale: 0,
+            rotation: -25,
+            autoAlpha: 0,
+            duration: 0.55,
+            stagger: 0.1,
+            ease: 'back.out(2)',
+        });
+        load.from(burst, {
+            scale: 0.5,
+            autoAlpha: 0,
+            duration: 0.45,
+            ease: 'back.out(2)',
+        });
+        load.fromTo(
+            burstShape,
+            { scale: 0, rotation: -180 },
+            { scale: 1, rotation: 0, duration: 0.8, ease: 'back.out(1.7)' },
+            '<',
+        );
+        load.from(
+            bars,
+            {
+                scaleY: 0,
+                duration: 0.65,
+                stagger: { each: 0.008, from: 'center' },
+                ease: 'power2.out',
+            },
+            '-=0.35',
+        );
+
+        const loops = gsap.timeline({ paused: true });
+        loops.to(burstShape, {
+            rotation: 360,
+            duration: 24,
+            repeat: -1,
+            ease: 'none',
+        });
+        phones.forEach((phone, index) => {
+            if (!phone) return;
+            loops.to(
+                phone,
+                {
+                    y: index === 1 ? -8 : 8,
+                    duration: 3.2 + index * 0.35,
+                    repeat: -1,
+                    yoyo: true,
+                    ease: 'sine.inOut',
+                },
+                index * 0.3,
+            );
+        });
+        loops.to(
+            stickers,
+            {
+                rotation: 2,
+                duration: 1.8,
+                repeat: -1,
+                yoyo: true,
+                stagger: { each: 0.18, from: 'start' },
+                ease: 'sine.inOut',
+            },
+            0,
+        );
+        gsap.set(progressBars, { width: '0%' });
+        loops.to(
+            progressBars,
+            {
+                width: '100%',
+                duration: 2.4,
+                repeat: -1,
+                ease: 'none',
+                stagger: { each: 0.45, from: 'start' },
+            },
+            0,
+        );
+        bars.forEach((bar, index) => {
+            loops.to(
+                bar,
+                {
+                    scaleY: 0.55,
+                    duration: 1.3 + (index % 13) * 0.08,
+                    repeat: -1,
+                    yoyo: true,
+                    ease: 'sine.inOut',
+                },
+                (index % 17) * 0.035,
+            );
+        });
+
+        gsap.to(background, {
+            yPercent: 9,
+            ease: 'none',
+            scrollTrigger: {
+                trigger: root,
+                start: 'top top',
+                end: 'bottom top',
+                scrub: true,
+            },
+        });
+        gsap.to(phoneWrappers, {
+            y: (index) => [-18, -28, -42][index],
+            ease: 'none',
+            scrollTrigger: {
+                trigger: root,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+            },
+        });
+        ScrollTrigger.create({
+            trigger: root,
+            start: 'top bottom',
+            end: 'bottom top',
+            onToggle: (self) => {
+                if (self.isActive) loops.play();
+                else loops.pause();
+            },
+        });
+        load.eventCallback('onComplete', () => {
+            if (ScrollTrigger.isInViewport(root, 0)) loops.play();
+        });
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
@@ -21,8 +223,8 @@ const hero = ref<HTMLElement | null>(null);
         <meta name="description" :content="subtitle" />
     </Head>
 
-    <div ref="hero">
-        <section class="relative isolate overflow-hidden">
+    <div>
+        <section ref="hero" class="relative isolate overflow-hidden">
             <img
                 src="/images/landing/festival-crowd.webp"
                 alt=""
@@ -104,7 +306,7 @@ const hero = ref<HTMLElement | null>(null);
                 </header>
 
                 <main
-                    class="grid items-center gap-12 pt-9 pb-16 lg:min-h-[46rem] lg:grid-cols-[1.03fr_0.97fr] lg:gap-8 lg:pt-4 lg:pb-12"
+                    class="grid items-center gap-12 pt-9 pb-16 lg:min-h-[42rem] lg:grid-cols-[1.03fr_0.97fr] lg:gap-8 lg:pt-4 lg:pb-12"
                 >
                     <div class="hero-copy relative z-10">
                         <p
@@ -188,6 +390,7 @@ const hero = ref<HTMLElement | null>(null);
                             class="relative mx-auto flex h-[min(100vw,29rem)] max-h-[28rem] items-center justify-center"
                         >
                             <div
+                                data-phone="left"
                                 class="hero-phone-wrap absolute top-[20%] left-[3%] z-0 w-[clamp(5.5rem,16vw,14rem)] -rotate-9"
                             >
                                 <PhoneMock
@@ -197,6 +400,7 @@ const hero = ref<HTMLElement | null>(null);
                                 />
                             </div>
                             <div
+                                data-phone="center"
                                 class="hero-phone-wrap absolute top-[5%] left-1/2 z-20 w-[clamp(6.5rem,18vw,15rem)] -translate-x-1/2"
                             >
                                 <PhoneMock
@@ -206,6 +410,7 @@ const hero = ref<HTMLElement | null>(null);
                                 />
                             </div>
                             <div
+                                data-phone="right"
                                 class="hero-phone-wrap absolute top-[20%] right-[3%] z-10 w-[clamp(5.5rem,16vw,14rem)] rotate-9"
                             >
                                 <PhoneMock
@@ -236,15 +441,18 @@ const hero = ref<HTMLElement | null>(null);
                                 >♥ filmarea fanului</Sticker
                             >
                             <div
-                                class="burst absolute top-[3%] right-[1%] z-30 grid aspect-square w-[5.5rem] rotate-6 place-content-center bg-artist text-center text-on-artist sm:w-28"
+                                class="burst absolute top-[3%] right-[1%] z-30 grid aspect-square w-[5.5rem] place-content-center text-center text-on-artist sm:w-28"
                                 aria-hidden="true"
                             >
                                 <span
-                                    class="block font-display text-3xl leading-none font-extrabold"
+                                    class="burst-shape absolute inset-0"
+                                ></span>
+                                <span
+                                    class="relative z-10 block font-display text-3xl leading-none font-extrabold"
                                     >6</span
                                 >
                                 <span
-                                    class="block text-[0.58rem] leading-tight font-bold"
+                                    class="relative z-10 block text-[0.58rem] leading-tight font-bold"
                                     >clipuri<br />dintr‑o piesă</span
                                 >
                             </div>
@@ -280,6 +488,10 @@ const hero = ref<HTMLElement | null>(null);
 
 <style scoped>
 .burst {
+    isolation: isolate;
+}
+
+.burst-shape {
     clip-path: polygon(
         50% 0%,
         57% 13%,
@@ -310,5 +522,6 @@ const hero = ref<HTMLElement | null>(null);
         30% 4%,
         43% 13%
     );
+    background: var(--color-artist);
 }
 </style>

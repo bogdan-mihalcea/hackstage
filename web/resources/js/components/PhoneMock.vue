@@ -199,7 +199,7 @@ onBeforeUnmount(() => mm?.revert());
                 Montaj asistat de AI
             </div>
             <div class="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/25">
-                <div class="progress h-full w-0 bg-white"></div>
+                <div class="progress h-full w-full bg-white"></div>
             </div>
         </div>
     </div>
