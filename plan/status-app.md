@@ -85,7 +85,13 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 
 - 23:09 · Build-ul Release de pe „Bogdan's iPhone” refăcut la `62677f2` (A16, A17, A18 peste A15) și reinstalat; pachetul JS e construit la 23:08. Pornirea automată a eșuat pentru că telefonul era blocat. Neverificat: ecranul telefonului.
 
+- 23:14 · Clipul se oprește când ecranul lui pierde focusul (`d2ec305`, pe `main`, reparația mea), cerut de M: dacă clipul artistului rula pe invitație, sunetul continua sub ecranul de filmare. Verificat pe simulator: clipul pornit pe „Clipul tău e gata”, intrare în „Concurs”, întoarcere după ~8 s → playerul e pe pauză la 0:01 din 0:04. Neverificat: pe invitație cu un clip real al artistului (pe datele de probă nu se încarcă), telefonul.
+
 ## În lucru
+- 23:20 · M a aprobat toate cele șapte idei (23:16). Două sarcini în paralel acum, două după:
+  - **A19** (Sol; `taskId` …2ac94c2d): clipul pornește singur când e gata, așteptarea arată filmarea fanului cu versul, pastila cu timpul rămas pe invitație.
+  - **A20** (Sol `xhigh`; `taskId` …ed987c71): datele de probă pornite de mână și în build-ul Release (cu „Date de probă” vizibil), plus „Resetează demo-ul” (șterge starea locală a fanului, păstrează accesul).
+  - În coadă: **A21** banner de concurs pe Home-ul festivalului; **A22** „Clipurile mele” (listă ținută pe telefon).
 - 21:25 · Trecere pe simulator, pe date de probă, prin tot drumul fanului (serverul „Rezervă” nu răspundea): merge cap-coadă. Găsit: concursul e sub marginea ecranului pe „Clipul tău e gata”; codul de concurs ajunge jos după înscriere; banda barei de navigare nu ține toată lățimea (se vede pe clip și pe concurs); `splash-icon.png` are fundal alb opac (pătrat alb la pornire; cere build nativ); pe clipul fanului, apăsarea lungă oferă ridicarea subiectului din iOS. Simulatorul „iPhone 18 Pro” a rămas pe „Date de probă”.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
