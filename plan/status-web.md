@@ -52,9 +52,11 @@ Actualizat: sâmbătă, 12 dec, 17:00.
   - „Dovada” și finalul cu rândurile de clipuri, sloganul și subsolul.
   Verificat de orchestrator: înălțimile secțiunilor la 1920×1080, 1440×900, 1366×768, 1280×720, 390×844, 360×640, 320×640; capturi la 1440×900, 1280×720 și 390×844; fără erori în consolă, fără derulare pe orizontală. La 360×640 și 320×640 deschiderea și „Dovada” sunt mai înalte decât ecranul (nu încape conținutul).
 
+- **Importul piesei din link, pe `main` (17:20).** `POST /songs/import` (404 dacă `SEED_LINK_IMPORT` e oprit sau cererea nu e a echipei), bifă de drepturi obligatorie, comutator „Fișier audio” / „Link” în studio. YouTube și YouTube Music: se păstrează doar id-ul videoclipului. Spotify și Apple Music: titlul și artistul se iau de pe paginile lor publice, apoi primul rezultat din căutarea pe YouTube; pagina piesei arată videoclipul ales și „găsit prin căutare”. Limite: 10 minute, 60 MB. Piesa importată e `is_stage` (doar echipa). Coloană nouă `songs.import_source`. Verificat de orchestrator cu un link Apple Music real, prin formular: descărcare ~12 s, transcriere ~20 s, `versuri` în 32 s, 62 de rânduri; piesa de probă a fost ștearsă. Formularul în modul „Link” n-a fost apăsat într-un browser de orchestrator (ruta a primit cererea prin curl). Pornit doar în `.env`-ul local.
+
 ## În lucru
 
-- **Importul piesei din link** (YouTube, YouTube Music, Spotify, Apple Music; aprobat de W la 17:10), delegat la 17:20, `taskId` `node:delegated-task:command%3Amcp%3A5a9e00f7-5c3c-4028-90fb-605f003fc1ed%3Adelegate-task%3A2e92d186-67fc-44f1-95c1-8185cb6e83b2`. Oprit implicit (`SEED_LINK_IMPORT`), doar pentru contul echipei, cu bifă de drepturi; ruta `POST /songs/import`, coloana `songs.import_source`. După el: verificare făcută de orchestrator și consult pe acces (import + regula „local = echipă”).
+- Consult pe acces (regula „local = echipă” și importul din link), cerut la 17:20; rezultatul trezește firul.
 - **Piesa de scenă e încărcată (17:05): piesa 3, „Jackpot” / The Motans, `is_stage`.** Sunet luat de pe YouTube la cererea lui W, încărcat prin formularul din studio fără LRC, transcris cu Whisper (63 de rânduri, ~25 s), lot cu AI (`codex`) gata în 31 s: fragmentele `vers` 102,76–111,14 și `refren` 119,5–132,5. Contul `demo` primește 404. **Versurile transcrise au greșeli**: W le corectează în „Verifică versurile” (`/songs/3`, prin tunel, cu contul echipei) sau dă versurile scrise; apoi lotul se regenerează. Imaginile sunt tot cele generate cu AI.
 
 ## Urmează
