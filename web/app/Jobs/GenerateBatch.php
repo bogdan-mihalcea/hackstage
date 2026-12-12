@@ -61,7 +61,7 @@ class GenerateBatch implements ShouldQueue
                 $batch = Batch::query()->create([
                     'song_id' => $song->id,
                     'number' => ((int) $song->batches()->max('number')) + 1,
-                    'ai_mode' => $aiFragments === null ? 'simulat' : 'claude',
+                    'ai_mode' => $aiFragments === null ? 'simulat' : config('seed.ai.mode'),
                     'started_at' => now(),
                 ]);
 

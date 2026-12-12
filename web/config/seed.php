@@ -1,9 +1,21 @@
 <?php
 
+$aiDriver = env('SEED_AI_DRIVER');
+
 return [
     'ffmpeg' => env('SEED_FFMPEG', 'ffmpeg'),
     'ffprobe' => env('SEED_FFPROBE', 'ffprobe'),
 
     // Folders added to PATH so FFmpeg is found from web requests too.
     'extra_path' => env('SEED_EXTRA_PATH', '/opt/homebrew/bin:/usr/local/bin'),
+
+    'ai' => [
+        'driver' => $aiDriver,
+        'mode' => env('SEED_AI_MODE', $aiDriver === 'codex' ? 'codex' : 'claude'),
+        'codex_binary' => env('SEED_CODEX_BINARY', 'codex'),
+        'codex_home' => env('SEED_CODEX_HOME'),
+        'codex_model' => env('SEED_CODEX_MODEL', 'gpt-6.2-sol'),
+        'codex_reasoning_effort' => env('SEED_CODEX_REASONING_EFFORT', 'low'),
+        'codex_service_tier' => env('SEED_CODEX_SERVICE_TIER', 'priority'),
+    ],
 ];

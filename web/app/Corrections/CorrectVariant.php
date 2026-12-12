@@ -109,7 +109,7 @@ class CorrectVariant
             try {
                 $interpretation = app(InterpretsCorrection::class)->interpret($plan, $footages, $instruction);
                 if ($this->validInterpretation($interpretation)) {
-                    return [$interpretation, 'claude'];
+                    return [$interpretation, config('seed.ai.mode')];
                 }
             } catch (Throwable $exception) {
                 report($exception);
