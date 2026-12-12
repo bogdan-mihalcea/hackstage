@@ -14,10 +14,11 @@ Actualizat: sâm. 12 dec., 15:40
 
 ## În lucru
 - MW5b · „Conectează TikTok” întâi, apoi alegerea postării din lista contului (cu sugestie automată), verificarea că postarea e a contului, citirea vizualizărilor, `campaigns:refresh-metrics` — Luna, checkout-ul comun — `taskId`: `node:delegated-task:command%3Amcp%3A0f5dbc53-f283-4f4f-828a-a028d907f61e%3Adelegate-task%3A9da9e54f-75fb-48ba-8911-5b47cb6dbe0d`. (MW5 a fost anulat după câteva minute, când M a schimbat ordinea; fișierele lui necomise au rămas în checkout și sunt preluate.)
+- MW6 · invitația din browser `/k/{token}` (prototipul de predare, fără APK; ascultă, filmează sau alege, trimite, așteaptă, salvează) — Sol ultrafast, worktree, pornit 15:50 — `taskId`: `node:delegated-task:command%3Amcp%3A2a490086-6994-4844-ba29-c14ca2e6ff4a%3Adelegate-task%3A592d4a28-42ff-434c-a3f1-93c843dd87ca`.
 
 ## Urmează (în ordine)
-1. MW6 · invitația din browser `/k/{token}` (prototipul de predare, fără APK).
-2. Legătura cu W: `IssueKit` chemat la aprobare; demo-ul cap-coadă pe serverul lui W.
+1. Proba reală de login TikTok (după MW5b), cu un cont de test al lui M.
+2. Legătura cu W: `IssueKit` e chemat la aprobare (W, `6487e9e`); demo-ul cap-coadă pe serverul lui W.
 
 ## Ce aștept de la oameni
 - De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~15:37.)
@@ -30,6 +31,7 @@ Actualizat: sâm. 12 dec., 15:40
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
+- 15:50 · **Implementatorii trec pe Sol ultrafast (M),** efort `high`; `xhigh` doar la accesul la clipuri private, login și coadă. MW5b rămâne pe Luna până termină, ca să nu-i pierdem munca.
 - 15:38 · **Ordinea pentru fan (M):** întâi contul TikTok conectat (o dată pe telefon), apoi postarea. Fanul nu lipește linkul: își alege postarea din lista contului, cu cea potrivită sugerată automat (postată după clip, durată apropiată, hashtag); linkul rămâne rezervă. Postarea trebuie să fie a contului conectat. Contractul e în `plan/03`.
 - Deciziile de direcție de până la 15:15 sunt în `plan/status-app.md` (poziționarea, împărțirea serverului, campaniile măsurate prin TikTok).
 - 15:30 · Fișier de stare separat pentru partea de server a lui M, fiindcă două orchestratoare scriau în `plan/status-app.md` și apăreau conflicte.
