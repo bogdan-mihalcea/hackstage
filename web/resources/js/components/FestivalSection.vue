@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import Sticker from '@/components/Sticker.vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const images = [
     { src: 'fan-1.webp', position: 'center' },
@@ -36,11 +39,215 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
     distance: 46 + (index % 5) * 13,
     color: ['bg-fan', 'bg-fan', 'bg-ai', 'bg-fan', 'bg-artist'][index % 5],
 }));
+
+const root = ref<HTMLElement | null>(null);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(root.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const section = root.value;
+        if (!section) return;
+        section.classList.add('is-stage');
+
+        const backdrop = section.querySelector('.festival-backdrop');
+        const backdropScrim = section.querySelector('.festival-backdrop-scrim');
+        const headings = section.querySelectorAll(
+            '.festival-heading .festival-line',
+        );
+        const headlineShape = section.querySelector(
+            '.festival-heading .pink-shape',
+        );
+        const closing = section.querySelector('.festival-closing');
+        const closingLines = section.querySelectorAll(
+            '.festival-closing .festival-line',
+        );
+        const closingShapes = section.querySelectorAll(
+            '.festival-closing .pink-shape',
+        );
+        const hero = section.querySelector<HTMLElement>(
+            '.wall-phone[data-hero="true"]',
+        );
+        const phones = gsap.utils.toArray<HTMLElement>('.wall-phone', section);
+        const columns = gsap.utils.toArray<HTMLElement>(
+            '.wall-column',
+            section,
+        );
+        const others = phones.filter((phone) => phone !== hero);
+        const centerScrim = section.querySelector('.festival-scrim');
+        const pieces = section.querySelectorAll('.festival-confetti');
+        if (!hero || !closing || !centerScrim) return;
+
+        const rings = [
+            ...new Set(others.map((phone) => Number(phone.dataset.distance))),
+        ].sort((a, b) => a - b);
+        const phoneScale = () =>
+            Number(
+                (
+                    (window.innerHeight * 0.62) /
+                    hero.getBoundingClientRect().height
+                ).toFixed(2),
+            );
+        const timeline = gsap.timeline({
+            scrollTrigger: {
+                trigger: section,
+                start: 'top top',
+                end: '+=3000',
+                pin: true,
+                scrub: 0.6,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+            },
+        });
+        timeline.fromTo(
+            others,
+            {
+                scale: 0,
+                autoAlpha: 0,
+                rotate: (index) => (index % 2 ? 12 : -12),
+            },
+            {
+                scale: 0,
+                autoAlpha: 0,
+                rotate: (index) => (index % 2 ? 12 : -12),
+                duration: 0.01,
+            },
+        );
+        timeline.fromTo(
+            hero,
+            { scale: phoneScale, rotate: 0 },
+            { scale: phoneScale, rotate: 0, duration: 0.01 },
+            '<',
+        );
+        timeline.fromTo(
+            headings,
+            { yPercent: 110 },
+            { yPercent: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' },
+            '<',
+        );
+        if (headlineShape)
+            timeline.fromTo(
+                headlineShape,
+                { scaleX: 0 },
+                { scaleX: 1, transformOrigin: 'left center', duration: 0.35 },
+                '<+=0.18',
+            );
+        timeline.fromTo(
+            closing,
+            { y: 30, autoAlpha: 0 },
+            { y: 30, autoAlpha: 0, duration: 0.01 },
+            '<',
+        );
+        timeline.fromTo(
+            centerScrim,
+            { autoAlpha: 0 },
+            { autoAlpha: 0, duration: 0.01 },
+            '<',
+        );
+        timeline.to({}, { duration: 0.3 });
+        timeline.to(hero, { scale: 1, duration: 0.8, ease: 'power2.inOut' });
+
+        for (const distance of rings) {
+            const ring = others.filter(
+                (phone) => Number(phone.dataset.distance) === distance,
+            );
+            timeline.fromTo(
+                ring,
+                {
+                    scale: 0,
+                    autoAlpha: 0,
+                    rotate: (index) => (index % 2 ? 12 : -12),
+                },
+                {
+                    scale: 1,
+                    autoAlpha: 1,
+                    rotate: 0,
+                    duration: 0.35,
+                    stagger: 0.035,
+                    ease: 'back.out(1.5)',
+                },
+                distance === 1 ? '<' : '+=0.08',
+            );
+            if (distance === 1)
+                timeline.to(
+                    headings,
+                    { y: -40, autoAlpha: 0, duration: 0.35 },
+                    '<',
+                );
+        }
+        if (backdrop)
+            timeline.to(backdrop, { autoAlpha: 0, duration: 0.2 }, '>-0.1');
+        if (backdropScrim)
+            timeline.to(backdropScrim, { autoAlpha: 0, duration: 0.2 }, '<');
+        timeline.to(columns, {
+            yPercent: (index) => (index % 2 ? -4 : 4),
+            duration: 0.75,
+            ease: 'none',
+        });
+        timeline.to(centerScrim, { autoAlpha: 1, duration: 0.5 }, '<');
+        timeline.fromTo(
+            closingLines,
+            { yPercent: 110 },
+            { yPercent: 0, duration: 0.45, stagger: 0.1, ease: 'power3.out' },
+            '<+=0.12',
+        );
+        if (closingShapes.length)
+            timeline.fromTo(
+                closingShapes,
+                { scaleX: 0 },
+                {
+                    scaleX: 1,
+                    transformOrigin: 'left center',
+                    duration: 0.35,
+                    stagger: 0.1,
+                },
+                '<',
+            );
+        timeline.to(closing, { y: 0, autoAlpha: 1, duration: 0.3 }, '<');
+        timeline.fromTo(
+            pieces,
+            { scale: 0, autoAlpha: 0, rotate: 0 },
+            {
+                scale: 1,
+                autoAlpha: 1,
+                rotate: (index) => Number(confetti[index]?.angle ?? 0),
+                duration: 0.2,
+                stagger: 0.008,
+                ease: 'back.out(2)',
+            },
+            '<+=0.12',
+        );
+        timeline.to(
+            pieces,
+            {
+                x: (index) =>
+                    Math.cos(
+                        (Number(confetti[index]?.angle ?? 0) * Math.PI) / 180,
+                    ) * Number(confetti[index]?.distance ?? 0),
+                y: (index) =>
+                    Math.sin(
+                        (Number(confetti[index]?.angle ?? 0) * Math.PI) / 180,
+                    ) * Number(confetti[index]?.distance ?? 0),
+                autoAlpha: 0,
+                duration: 0.5,
+                stagger: 0.008,
+                ease: 'power2.out',
+            },
+            '<+=0.18',
+        );
+
+        return () => section.classList.remove('is-stage');
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
     <section
         id="la-festival"
+        ref="root"
         class="festival-section relative isolate min-h-svh overflow-hidden bg-night"
     >
         <img
@@ -293,6 +500,70 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
 .festival-confetti {
     visibility: hidden;
 }
+.is-stage.festival-section {
+    height: 100svh;
+    min-height: 100svh;
+}
+.is-stage .phone-wall {
+    z-index: 2;
+}
+.is-stage .wall-column {
+    will-change: transform;
+}
+.is-stage .wall-phone[data-hero='true'] {
+    position: absolute;
+    z-index: 5;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    transform-origin: center;
+}
+.is-stage .festival-scrim {
+    z-index: 3;
+    background: radial-gradient(
+        ellipse at center,
+        rgb(19 11 38 / 97%) 0%,
+        rgb(19 11 38 / 91%) 38%,
+        rgb(19 11 38 / 35%) 100%
+    );
+}
+.is-stage .festival-content {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+}
+.is-stage .festival-heading {
+    position: absolute;
+    top: 50%;
+    left: 6vw;
+    width: min(38vw, 32rem);
+    transform: translateY(-50%);
+}
+.is-stage .festival-heading h2 {
+    font-size: clamp(2.5rem, 5.5vw, 5rem);
+}
+.is-stage .festival-closing {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(76vw, 64rem);
+    max-width: none;
+    margin: 0;
+    translate: -50% -50%;
+    text-align: center;
+}
+.is-stage .festival-longline {
+    max-width: 62rem;
+    margin-inline: auto;
+    font-size: clamp(0.95rem, 1.4vw, 1.2rem);
+}
+.is-stage .festival-confetti {
+    visibility: visible;
+}
 @media (max-width: 1023px) {
     .phone-wall {
         gap: 1.2vw;
@@ -316,6 +587,29 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
     }
     .festival-closing {
         justify-self: end;
+    }
+    .is-stage .festival-heading {
+        top: 4svh;
+        left: 50%;
+        width: calc(100% - 2rem);
+        transform: translateX(-50%);
+        text-align: center;
+    }
+    .is-stage .festival-heading h2 {
+        font-size: clamp(2.2rem, 7vw, 3.6rem);
+    }
+    .is-stage .wall-phone[data-hero='true'] {
+        top: 58svh;
+    }
+    .is-stage .festival-closing {
+        top: 56%;
+        width: calc(100% - 2rem);
+    }
+    .is-stage .festival-closing h3 {
+        font-size: clamp(1.9rem, 6vw, 3rem);
+    }
+    .is-stage .festival-longline {
+        font-size: clamp(0.85rem, 2.3vw, 1rem);
     }
 }
 @media (max-width: 767px) {
