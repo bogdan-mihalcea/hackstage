@@ -27,6 +27,11 @@ return [
         'home' => env('SEED_WHISPER_HOME'),
     ],
 
+    'lyrics_lookup' => [
+        'enabled' => env('SEED_LYRICS_LOOKUP', false),
+        'timeout' => 8,
+    ],
+
     'link_import' => [
         'enabled' => env('SEED_LINK_IMPORT', false),
         'uvx' => env('SEED_UVX_BINARY', 'uvx'),
