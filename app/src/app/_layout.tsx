@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Stack } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
 import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque/600SemiBold";
 import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
@@ -15,6 +16,14 @@ import { CampaignProvider } from "@/host/use-campaigns";
 import { theme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
+// Without these, the light default shows as a white flash between screens and tabs.
+void SystemUI.setBackgroundColorAsync(hostColors.background).catch(() => undefined);
+
+const navigationTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: theme.colors.background, card: theme.colors.background },
+};
+
 
 const hostPageOptions = {
   headerShown: false,
@@ -61,6 +70,7 @@ export default function RootLayout() {
   if (!accessRead || (!fontsLoaded && !fontError)) return null;
 
   return (
+    <ThemeProvider value={navigationTheme}>
     <CampaignProvider>
       <StatusBar style="light" />
       <Stack
@@ -122,5 +132,6 @@ export default function RootLayout() {
         <Stack.Screen name="tiktok-conectat" options={{ headerShown: false }} />
       </Stack>
     </CampaignProvider>
+    </ThemeProvider>
   );
 }

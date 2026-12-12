@@ -17,7 +17,7 @@ export default function HostLayout() {
   return (
     <Tabs
       backBehavior="initialRoute"
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
       tabBar={(props) => <FestivalTabBar {...props} />}
     >
       <Tabs.Screen name="index" options={{ title: "Home" }} />
