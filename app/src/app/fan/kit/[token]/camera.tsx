@@ -22,6 +22,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiRequestError } from "@/api/http";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { LyricWords } from "@/components/LyricWords";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { currentLyricLine } from "@/fan/lyrics";
 import { recallKit } from "@/fan/kit-session";
@@ -588,14 +589,14 @@ export default function FanKitCameraScreen() {
                       },
                     ]}
                   >
-                    <Text
+                    <LyricWords
+                      line={lyric}
+                      positionSeconds={lyricPosition}
                       adjustsFontSizeToFit
                       minimumFontScale={0.3}
                       numberOfLines={3}
                       style={[styles.lyricText, { fontSize: lyricFontSize, width: lyricWidth }]}
-                    >
-                      {lyric.text}
-                    </Text>
+                    />
                   </View>
                 ) : null}
                 <View style={styles.recordingControls}>

@@ -7,6 +7,7 @@ import { VideoView, useVideoPlayer } from "expo-video";
 
 import type { KitOpenResponse } from "@/api/types";
 import { Icon } from "@/components/Icon";
+import { LyricWords } from "@/components/LyricWords";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { currentLyricLine } from "@/fan/lyrics";
 import { theme } from "@/theme";
@@ -128,7 +129,8 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
     };
   }, [audio, audioDuration, isFocused, isSelecting, loopCount, pause, ready, silent, video, wantsPlayback]);
 
-  const lyric = !silent && audioReady ? currentLyricLine(kit.lyrics, audioStatus.currentTime) : null;
+  const lyricPosition = audioStatus.currentTime;
+  const lyric = !silent && audioReady ? currentLyricLine(kit.lyrics, lyricPosition) : null;
   return (
     <>
       <View style={[styles.frame, { height: frameHeight, width: Math.round(frameHeight * 9 / 16) }]}>
@@ -155,7 +157,9 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
           </Pressable>
         )}
       </View>
-      {!silent && kit.lyrics.length > 0 && <Text style={styles.lyric}>{lyric?.text}</Text>}
+      {!silent && kit.lyrics.length > 0 && (
+        <LyricWords line={lyric} positionSeconds={lyricPosition} style={styles.lyric} />
+      )}
       <Text style={styles.hint}>
         {silent
           ? "Nu pot reda fragmentul acum. Poți trimite filmarea."

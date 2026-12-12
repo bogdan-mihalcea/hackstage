@@ -6,3 +6,7 @@ export function currentLyricLine(
 ): LyricLine | null {
   return lyrics.find((line) => line.start <= positionSeconds && positionSeconds < line.end) ?? null;
 }
+
+export function currentLyricWordIndex(line: LyricLine, positionSeconds: number): number {
+  return line.words?.findLastIndex(([, start]) => start <= positionSeconds) ?? -1;
+}
