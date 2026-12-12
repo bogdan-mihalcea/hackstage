@@ -4,6 +4,29 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const tickerCopies = Array.from({ length: 8 }, (_, index) => index);
+const clipRows = [
+    [
+        'clip-festival.webp',
+        'fan-2.webp',
+        'clip-pov.webp',
+        'fan-4.webp',
+        'clip-tranzitie.webp',
+        'fan-1.webp',
+    ],
+    [
+        'fan-3.webp',
+        'clip-mesaj.webp',
+        'clip-tranzitie.webp',
+        'fan-4.webp',
+        'clip-festival.webp',
+        'fan-2.webp',
+    ],
+];
+const confetti = Array.from({ length: 24 }, (_, index) => ({
+    angle: index * 15,
+    distance: 36 + (index % 4) * 12,
+    color: ['bg-artist', 'bg-ai', 'bg-fan'][index % 3],
+}));
 const root = ref<HTMLElement | null>(null);
 let mm: gsap.MatchMedia | undefined;
 
@@ -13,12 +36,19 @@ onMounted(() => {
     mm.add('(prefers-reduced-motion: no-preference)', () => {
         const container = root.value;
         const ticker = container?.querySelector<HTMLElement>('.ticker-track');
-        const hero = container?.querySelector<HTMLElement>('.closing-hero');
-        const image = container?.querySelector<HTMLElement>('.crowd-image');
+        const band = container?.querySelector<HTMLElement>('.closing-band');
         const lines = Array.from(
             container?.querySelectorAll<HTMLElement>('.slogan-line') ?? [],
         );
-        if (!container || !ticker || !hero || !image || lines.length !== 2)
+        const highlight =
+            container?.querySelector<HTMLElement>('.feed-highlight-bg');
+        const tracks = Array.from(
+            container?.querySelectorAll<HTMLElement>('.clip-row-track') ?? [],
+        );
+        const pieces = Array.from(
+            container?.querySelectorAll<HTMLElement>('.closing-confetti') ?? [],
+        );
+        if (!container || !ticker || !band || lines.length !== 2 || !highlight)
             return;
 
         const loop = gsap.to(ticker, {
@@ -55,7 +85,61 @@ onMounted(() => {
                 );
             },
         });
-        gsap.fromTo(
+        const rowLoops = tracks.map((track, index) =>
+            gsap.fromTo(
+                track,
+                { xPercent: index === 0 ? 0 : -50 },
+                {
+                    xPercent: index === 0 ? -50 : 0,
+                    duration: index === 0 ? 42 : 36,
+                    ease: 'none',
+                    repeat: -1,
+                    paused: true,
+                },
+            ),
+        );
+        ScrollTrigger.create({
+            trigger: band,
+            start: 'top bottom',
+            end: 'bottom top',
+            onToggle: (trigger) =>
+                rowLoops.forEach((row) =>
+                    trigger.isActive ? row.play() : row.pause(),
+                ),
+        });
+        const burst = () => {
+            const heading = band.querySelector<HTMLElement>('.closing-title');
+            if (!heading) return;
+            const bounds = band.getBoundingClientRect();
+            const target = heading.getBoundingClientRect();
+            pieces.forEach((piece, index) => {
+                piece.style.left = `${target.left + target.width / 2 - bounds.left}px`;
+                piece.style.top = `${target.top + target.height / 2 - bounds.top}px`;
+                const angle = (Number(piece.dataset.angle) * Math.PI) / 180;
+                const distance = Number(piece.dataset.distance);
+                gsap.fromTo(
+                    piece,
+                    { x: 0, y: 0, rotation: 0, autoAlpha: 1 },
+                    {
+                        x: Math.cos(angle) * distance,
+                        y: Math.sin(angle) * distance,
+                        rotation: index % 2 ? 120 : -120,
+                        autoAlpha: 0,
+                        duration: 0.7,
+                        ease: 'power2.out',
+                        delay: index * 0.012,
+                    },
+                );
+            });
+        };
+        const entrance = gsap.timeline({
+            scrollTrigger: {
+                trigger: band,
+                start: 'top 75%',
+                toggleActions: 'play none none reverse',
+            },
+        });
+        entrance.fromTo(
             lines,
             { yPercent: 105 },
             {
@@ -63,28 +147,19 @@ onMounted(() => {
                 duration: 0.8,
                 stagger: 0.12,
                 ease: 'power3.out',
-                scrollTrigger: {
-                    trigger: hero,
-                    start: 'top 75%',
-                    toggleActions: 'play none none reverse',
-                },
             },
         );
-        gsap.fromTo(
-            image,
-            { yPercent: -6, scale: 1.15 },
+        entrance.fromTo(
+            highlight,
+            { scaleX: 0 },
             {
-                yPercent: 6,
-                scale: 1.15,
-                ease: 'none',
-                scrollTrigger: {
-                    trigger: hero,
-                    start: 'top bottom',
-                    end: 'bottom top',
-                    scrub: true,
-                },
+                scaleX: 1,
+                duration: 0.45,
+                ease: 'power2.out',
             },
+            '-=0.1',
         );
+        entrance.call(burst);
     });
 });
 
@@ -111,37 +186,88 @@ onBeforeUnmount(() => mm?.revert());
         </div>
 
         <section
-            class="closing-hero relative flex min-h-[85svh] overflow-hidden"
+            class="closing-band relative min-h-[90svh] overflow-hidden bg-night"
         >
-            <img
-                class="crowd-image absolute inset-0 h-full w-full object-cover"
-                src="/images/landing/festival-crowd.webp"
-                alt=""
-                loading="lazy"
-                decoding="async"
-            />
             <div
-                class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-night via-transparent to-night/90"
+                class="absolute inset-0 z-0 overflow-hidden"
+                aria-hidden="true"
+            >
+                <div
+                    v-for="(row, rowIndex) in clipRows"
+                    :key="rowIndex"
+                    class="clip-row absolute"
+                    :class="
+                        rowIndex === 0
+                            ? 'top-[12%] left-0'
+                            : 'top-[42%] -left-16'
+                    "
+                >
+                    <div
+                        class="clip-row-track flex w-max will-change-transform"
+                    >
+                        <div
+                            v-for="copy in 2"
+                            :key="copy"
+                            class="clip-set flex shrink-0 gap-3 px-1 sm:gap-4"
+                        >
+                            <img
+                                v-for="(clip, index) in row"
+                                :key="`${copy}-${clip}-${index}`"
+                                class="aspect-[9/16] w-[110px] rounded-xl border border-white/15 object-cover sm:w-[140px] lg:w-[180px]"
+                                :class="
+                                    index % 2 === 0 ? '-rotate-3' : 'rotate-2'
+                                "
+                                :src="`/images/landing/${clip}`"
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div
+                class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-night via-night/85 to-transparent"
             ></div>
             <div
-                class="relative z-20 mx-auto flex w-full max-w-6xl items-end justify-between gap-6 px-5 pt-24 pb-10 sm:pb-16"
+                class="relative z-30 mx-auto flex min-h-[90svh] max-w-6xl items-end px-5 pb-16 sm:pb-20"
             >
                 <h2
-                    class="font-display text-[clamp(2.75rem,9vw,7rem)] leading-[0.95] font-extrabold tracking-[-0.06em] max-[375px]:text-[2.5rem]"
+                    class="closing-title font-display text-[clamp(2.75rem,9vw,7rem)] leading-[0.95] font-extrabold tracking-[-0.06em] max-[375px]:text-[2.35rem]"
                 >
                     <span class="block overflow-hidden py-1">
                         <span class="slogan-line block">Seed‑ul nostru,</span>
                     </span>
                     <span class="block overflow-hidden py-1">
-                        <span class="slogan-line block">feed‑ul vostru.</span>
+                        <span class="slogan-line block">
+                            <span
+                                class="feed-highlight relative inline-block -rotate-2 px-1.5 py-0.5"
+                            >
+                                <span
+                                    class="feed-highlight-bg absolute inset-0 z-0 origin-left bg-fan"
+                                ></span>
+                                <span class="relative z-10 text-on-artist"
+                                    >feed‑ul</span
+                                >
+                            </span>
+                            vostru.
+                        </span>
                     </span>
                 </h2>
-                <p
-                    class="absolute right-5 bottom-5 text-xs font-medium text-white sm:right-8 sm:bottom-7"
-                >
-                    Imagine generată cu AI
-                </p>
             </div>
+            <span
+                v-for="piece in confetti"
+                :key="piece.angle"
+                class="closing-confetti pointer-events-none absolute top-1/2 left-1/2 z-20 h-2 w-3 rounded-sm opacity-0"
+                :class="piece.color"
+                :data-angle="piece.angle"
+                :data-distance="piece.distance"
+            ></span>
+            <p
+                class="absolute right-5 bottom-4 z-30 text-xs font-medium text-white sm:right-8 sm:bottom-6"
+            >
+                Imagini generate cu AI
+            </p>
         </section>
     </div>
 </template>
