@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 10:50
+Actualizat: sâm. 12 dec., 10:55
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -8,10 +8,10 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## Făcut
 - `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript. `node_modules` instalat, `package-lock.json` în Git (10:45).
+- T2 · `app/src/api/types.ts` + 15 fixture-uri JSON în `app/src/fixtures/` (cele 5 scenarii din `plan/10`), pe `main` (61c646b). Verificat: JSON valid, `tsc` trece. Numele nefixate de `plan/03` sunt în `app/src/fixtures/README.md`, de confirmat cu W.
 
 ## În lucru
-- T1 · module native + configurare permisiuni + build-urile locale (iOS, Android) — Luna, checkout comun, pornit 10:48, comite local pe `main` fără push — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3Ab094dbd8-5653-4718-823f-e83015891b7f`
-- T2 · tipurile TypeScript + cele 5 fixture-uri din `plan/03` — Luna, worktree, pornit 10:41 — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3A8d446edc-d930-45b0-ba84-af3d78222697`
+- T1 · module native + configurare permisiuni + build-ul local de iOS (Android scos la 10:52) — Luna, checkout comun, pornit 10:48, comite local pe `main` fără push — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3Ab094dbd8-5653-4718-823f-e83015891b7f`
 
 ## Urmează (în ordine)
 1. T3 · Accesul la demo (HTTP Basic în secure store), clientul API cu comutatorul „date de probă / server”, ecranul cu `/api/ping` (controlul 12:00).
@@ -21,7 +21,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## Ce aștept de la oameni
 - Linkul HTTPS stabil al serverului (de la W) și utilizatorul + parola de hosting (se tastează pe telefon, nu intră în repo).
-- Ambele telefoane legate prin cablu: iPhone (deblocat, „de încredere”, Developer Mode) și Android (depanare USB).
+- iPhone-ul legat prin cablu, deblocat, „de încredere”, cu Developer Mode. Există un al doilea iPhone pentru rolul fanului?
+- W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 - Forma rutei de probă de la W (calea și câmpurile), pentru T4.
 
 ## Buguri și riscuri cunoscute
@@ -29,6 +30,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - La 10:45: iPhone-ul e văzut („available (paired)”), Android-ul nu (`adb devices` gol). `security find-identity -p codesigning` arată 0 identități de semnare: de verificat Apple ID-ul în Xcode.
 
 ## Decizii (câte un rând)
+- 10:50 · **Doar iOS** (decizia lui M). Nu construim și nu testăm Android. Urmări de hotărât de oameni: (1) fără APK, prototipul de predare e invitația din browser a lui W, care după `plan/07` devine obligatorie și prima în tura de noapte; (2) pentru demo-ul pe două telefoane trebuie un al doilea iPhone, altfel un singur telefon cu ambele roluri („Deschide kitul pe acest telefon”).
 - 10:25 · Șablonul `default` al `create-expo-app`, cu `src/app` (Expo Router). De ce: e șablonul public cerut de Art. 5.2 și are deja Router + TypeScript.
 - 10:25 · Dosarele native `ios/` și `android/` rămân generate (`expo prebuild`), în afara Git. De ce: așa vine șablonul; configurarea stă în `app.json`.
 - 10:40 · T1 lucrează în checkout-ul comun, T2 într-un worktree. De ce: build-urile native și `node_modules` trebuie să rămână în checkout-ul din care rulăm Metro.
