@@ -1,3 +1,4 @@
+import * as Device from "expo-device";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -131,22 +132,10 @@ export default function FanKitCameraScreen() {
   }, [hasAccess, kit, router, token]);
 
   useEffect(() => {
-    let active = true;
-    void CameraView.isAvailableAsync()
-      .then((available) => {
-        if (!active) return;
-        setCameraUnavailable(!available);
-        setCameraAvailableChecked(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        setCameraUnavailable(true);
-        setCameraAvailableChecked(true);
-      });
-
-    return () => {
-      active = false;
-    };
+    // CameraView.isAvailableAsync exists only on web and throws on iOS.
+    // The simulator is the device without a camera; a real failure arrives through onMountError.
+    setCameraUnavailable(!Device.isDevice);
+    setCameraAvailableChecked(true);
   }, []);
 
   const prepareAudio = useCallback(async () => {
