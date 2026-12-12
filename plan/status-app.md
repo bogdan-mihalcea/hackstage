@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 16:38
+Actualizat: sâm. 12 dec., 16:42
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -42,6 +42,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - 16:35 · Eticheta de sub clipul fanului e mereu „Montaj asistat de AI” (db92874, pe `main`); înainte prelua eticheta kitului.
 
 ## În lucru
+- A3 · comutator de server în ecranul de acces („Principal” = tunelul lui W, „Rezervă” = tunelul lui M), cu accesul păstrat separat pe fiecare server; Sol, `xhigh` (zonă de acces), pornit 16:42. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3A6ac35737-fb52-4bd8-a0ea-bc92e3e34283`. De ce: telefonul și build-ul Release pot trece de pe un server pe altul fără editări de cod, iar serverul de demo nu e încă hotărât.
+- 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real (invitație cu campanie → „Intră în concurs” → „Conectează TikTok” → lista → înscriere): așteaptă de la orchestratorul de server un kit cu campanie și materiale reale; cerut la 16:36 în thread-ul „Produsul real și pitch-ul demo”.
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
