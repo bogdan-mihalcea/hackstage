@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 13:10
+Actualizat: sâm. 12 dec., 13:20
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -24,11 +24,11 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T12 · camera din aplicație, `/fan/kit/[token]/camera` (7ce09b9, 8c29058): pregătirea piesei în cache, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere. Proba de captură pe „Bogdan's iPhone” (iPhone 15 Pro Max), pe date de probă, ~13:10 (spus de M): numărătoarea merge, **nu apare cererea de microfon**, tonul de probă se aude în timpul filmării, **și pe silențios**. Încă neconfirmat pe telefon: rândul de versuri, predarea către trimitere, „Clipul tău e gata”, galeria, lipsa pistei de sunet din fișier. Telefoanele reale merg la cameră, simulatorul la selector (`CAPTURE_MODE` din `app/src/fan/kit-session.ts`).
 
 ## În lucru
-- Nimic delegat acum.
+- T14 · cinci reparații de design din revizuirea cu skillul `apple-design`: text de minimum 11 pt pe cardurile lotului (erau 9–10 pt), „Generează alt lot” ca buton secundar, titluri de ecran la aceeași mărime (28 pt), ecranul de filmare aliniat sus, ținte de atingere de 44 pt — Luna, worktree, pornit 13:20 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A46d0604d-3e95-4064-ac5b-748a6515b718`
 
 ## Urmează (în ordine)
 1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
-2. Trecerea de design cu skillul `apple-design`, cu indicii din web.
+2. Proba cu text mărit (Dynamic Type) și VoiceOver pe ecranele demo-ului.
 3. Build-ul Release pentru demo, pe ambele iPhone-uri.
 
 ## Ce aștept de la oameni
@@ -49,6 +49,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 13:20 · Revizuirea de design (skillul `apple-design`, pe capturi și pe valorile din cod): contrastul e bun peste tot (cel mai slab text: 5,6:1 pe fundalurile noastre, pragul e 4,5:1); singura abatere de accesibilitate e textul sub 11 pt de pe cardurile lotului. Neverificat: textul mărit din setările iOS (Dynamic Type) și VoiceOver.
 - 13:10 · „Bogdan's iPhone” păstrează camera din aplicație: proba de captură a trecut (fără microfon, piesa se aude pe silențios). Al doilea iPhone e netestat.
 - 13:05 · Pe iPhone, `CameraView.isAvailableAsync` nu există (e doar pentru web) și arunca eroare; „fără cameră” înseamnă acum doar simulatorul (4796673).
 - 12:28 · Pe datele de probă, „clipul randat” al fanului e un fișier de test din `app/assets/fixtures/` (4 s, făcut cu ffmpeg), ca salvarea în galerie și distribuirea să se poată verifica înainte ca serverul să randeze. Pe server, clipul se descarcă o dată în cache și se redă local.
