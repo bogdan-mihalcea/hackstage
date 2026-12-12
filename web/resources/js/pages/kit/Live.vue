@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
                 </h2>
                 <ul
                     v-if="tiles.length"
-                    class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-[repeat(6,minmax(0,max(5.5rem,14vh)))]"
+                    class="wall-grid mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
                 >
                     <li
                         v-for="clip in tiles"
@@ -363,3 +363,16 @@ onBeforeUnmount(() => {
         </div>
     </main>
 </template>
+
+<style scoped>
+@media (min-width: 64rem) {
+    .wall-grid {
+        /* Reserve space for the heading, counts and consent note on the projector. */
+        --tile-height: clamp(8rem, calc((100vh - 29rem) / 2), 16.25rem);
+        grid-template-columns: repeat(
+            6,
+            minmax(0, calc(var(--tile-height) * 9 / 16))
+        );
+    }
+}
+</style>
