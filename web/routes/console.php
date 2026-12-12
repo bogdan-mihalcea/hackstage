@@ -1,5 +1,6 @@
 <?php
 
+use App\Campaigns\SeedDemoCampaign;
 use App\Kits\SeedDemoKit;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -15,3 +16,11 @@ Artisan::command('seed:demo-kit', function () {
         error: fn (string $message) => $this->error($message),
     );
 })->purpose('Create the synthetic demo kit used by the mobile app');
+
+Artisan::command('seed:demo-campaign', function () {
+    return app(SeedDemoCampaign::class)->handle(
+        info: fn (string $message) => $this->info($message),
+        line: fn (string $message) => $this->line($message),
+        error: fn (string $message) => $this->error($message),
+    );
+})->purpose('Create the prize campaign used by the organizer demo page');

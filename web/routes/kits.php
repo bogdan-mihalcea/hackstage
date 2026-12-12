@@ -1,5 +1,6 @@
 <?php
 
+use App\Campaigns\CampaignEntryController;
 use App\Kits\FanClipController;
 use App\Kits\KitController;
 use Illuminate\Support\Facades\Route;
@@ -19,3 +20,4 @@ Route::post('/fan-clips/{fanClip}/saved', [FanClipController::class, 'saved'])->
 Route::get('/k/{token}/audio', [KitController::class, 'audio'])->name('kits.audio');
 Route::get('/k/{token}/clip', [KitController::class, 'clip'])->name('kits.clip');
 Route::get('/k/{token}/poster', [KitController::class, 'poster'])->name('kits.poster');
+Route::post('/fan-clips/{id}/entry', [CampaignEntryController::class, 'store'])->name('campaign-entries.store');

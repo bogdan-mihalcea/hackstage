@@ -2,6 +2,7 @@
 
 namespace App\Kits;
 
+use App\Campaigns\CampaignEntry;
 use App\Kits\Render\FanClipRenderException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -264,6 +265,7 @@ class FanClipController
             'poster_url' => $posterUrl,
             'render_ms' => $clip->render_ms,
             'display_consent' => $clip->display_consent_at !== null,
+            'entry' => CampaignEntry::query()->where('fan_clip_id', $clip->id)->first()?->forApi(),
         ];
     }
 

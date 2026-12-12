@@ -2,6 +2,7 @@
 
 namespace App\Kits;
 
+use App\Campaigns\Campaign;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -30,6 +31,11 @@ class KitController
             ['version_id' => $kit->version_id, 'source' => 'aplicatie', 'entry' => $entry],
         );
 
+        $campaign = Campaign::query()
+            ->where('kit_id', $kit->id)
+            ->latest('id')
+            ->first();
+
         return response()->json([
             'version_id' => $kit->version_id === null ? null : (int) $kit->version_id,
             'title' => $kit->title,
@@ -52,7 +58,17 @@ class KitController
                 'font_size' => 0.052,
             ],
             'ai_label' => $kit->ai_label,
-            'campaign' => null,
+            'campaign' => $campaign === null ? null : [
+                'id' => (int) $campaign->id,
+                'partner_name' => $campaign->partner_name,
+                'title' => $campaign->title,
+                'reward' => $campaign->reward,
+                'rules' => $campaign->rules,
+                'hashtag' => $campaign->hashtag,
+                'ends_at' => $campaign->ends_at?->toIso8601String(),
+                'entry_open' => $campaign->status === 'activa'
+                    && ($campaign->ends_at === null || $campaign->ends_at->greaterThanOrEqualTo(now())),
+            ],
         ]);
     }
 
