@@ -33,5 +33,9 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="SEED_AI_DRIVER" value=""/>
+        <env name="SEED_TEAM_USERS" value=""/>
+        <env name="SEED_WHISPER" value="false"/>
+        <env name="SEED_LOCAL_IS_TEAM" value="false"/>
+        <env name="SEED_LINK_IMPORT" value="false"/>
     </php>
 </phpunit>

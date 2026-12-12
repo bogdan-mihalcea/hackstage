@@ -6,6 +6,10 @@ return [
     'ffmpeg' => env('SEED_FFMPEG', 'ffmpeg'),
     'ffprobe' => env('SEED_FFPROBE', 'ffprobe'),
     'team_users' => env('SEED_TEAM_USERS', ''),
+
+    // On the laptop that runs the server: a request without an account that
+    // did not come through the tunnel or a proxy counts as the team.
+    'local_is_team' => env('SEED_LOCAL_IS_TEAM', false),
     'stale_minutes' => 10,
 
     // Folders added to PATH so FFmpeg is found from web requests too.
