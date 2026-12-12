@@ -45,7 +45,12 @@ class HandleInertiaRequests extends Middleware
             ],
         ];
 
+        if ($request->routeIs('studio', 'songs.show')) {
+            $props['can_delete_songs'] = app(Viewer::class)->isTeam();
+        }
+
         if ($request->routeIs('studio')) {
+            $props['song_deleted'] = fn () => $request->session()->get('song_deleted');
             $props['transcription_available'] = (bool) config('seed.whisper.enabled');
             $props['link_import'] = config('seed.link_import.enabled') && app(Viewer::class)->isTeam();
             $props['songs'] = fn () => Song::visibleTo(app(Viewer::class))

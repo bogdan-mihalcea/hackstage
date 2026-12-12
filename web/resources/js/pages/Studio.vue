@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
+import DeleteSong from '@/components/studio/DeleteSong.vue';
 
 type SongStatus =
     | 'nou'
@@ -12,6 +13,8 @@ type SongStatus =
     | 'eroare';
 
 const props = defineProps<{
+    can_delete_songs: boolean;
+    song_deleted: string | null;
     link_import: boolean;
     transcription_available: boolean;
     songs: {
@@ -148,6 +151,13 @@ onBeforeUnmount(() => {
                     >
                         Piesele tale
                     </h2>
+                    <p
+                        v-if="song_deleted"
+                        class="mt-2 text-sm text-artist"
+                        role="status"
+                    >
+                        {{ song_deleted }}
+                    </p>
                     <ul v-if="songs.length" class="mt-4 grid gap-3">
                         <li
                             v-for="song in songs"
@@ -193,6 +203,11 @@ onBeforeUnmount(() => {
                                     Piesă demo
                                 </p>
                             </Link>
+                            <DeleteSong
+                                v-if="can_delete_songs"
+                                :song-id="song.id"
+                                :title="song.title"
+                            />
                         </li>
                     </ul>
                     <p

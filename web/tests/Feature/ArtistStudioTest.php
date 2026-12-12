@@ -3,6 +3,7 @@
 use App\Jobs\GenerateBatch;
 use App\Jobs\PrepareSong;
 use App\Lyrics\WhisperTranscriber;
+use App\Models\ApiRequest;
 use App\Models\Song;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Process;
@@ -47,6 +48,136 @@ function studioLyricInput(Song $song): array
 {
     return array_map(fn (array $row) => array_intersect_key($row, array_flip(['id', 'start', 'end', 'text', 'section'])), $song->lyrics);
 }
+
+function studioDeleteFixture(string $status = 'gata', array $versionAttributes = []): array
+{
+    $song = studioReviewSong(['status' => $status]);
+    $song->update(['audio_path' => "songs/{$song->id}/audio.mp3"]);
+    $footage = $song->footages()->create([
+        'label' => 'Apus',
+        'path' => "songs/{$song->id}/footage.png",
+        'origin' => 'upload',
+    ]);
+    $batch = $song->batches()->create(['number' => 1, 'ai_mode' => 'simulat']);
+    $song->update(['batch_id' => $batch->id]);
+    $fragment = $song->fragments()->create([
+        'batch_id' => $batch->id,
+        'position' => 1,
+        'author' => 'simulat',
+        'kind' => 'vers',
+        'start' => 2,
+        'end' => 9,
+        'line_ids' => ['L1', 'L2'],
+        'reason' => 'Fragment de test.',
+        'fan_prompt' => 'Filmează cerul.',
+    ]);
+    $variant = $song->variants()->create(['fragment_id' => $fragment->id, 'format' => 'pov']);
+    $version = $variant->versions()->create(array_replace([
+        'number' => 1,
+        'author' => 'simulat',
+        'plan' => [],
+        'render_status' => 'gata',
+    ], $versionAttributes));
+    $version->update([
+        'output_path' => "media/versions/{$version->id}.mp4",
+        'poster_path' => "media/versions/{$version->id}.jpg",
+    ]);
+    $rows = [$song, $footage, $batch, $fragment, $variant, $version];
+    foreach (["POST /api/songs/{$song->id}/generate", "POST /api/variants/{$variant->id}/correct"] as $route) {
+        $rows[] = ApiRequest::query()->create([
+            'key' => $route,
+            'route' => $route,
+            'body_hash' => hash('sha256', ''),
+        ]);
+    }
+
+    $paths = [$song->audio_path, $footage->path, $version->output_path, $version->poster_path];
+    foreach ($paths as $path) {
+        Storage::disk('local')->put($path, 'media');
+    }
+
+    return [$song, $rows, $paths];
+}
+
+it('lets the team delete a song and its media without touching another song', function () {
+    config(['seed.team_users' => 'echipa', 'seed.local_is_team' => false]);
+    $this->withServerVariables(['PHP_AUTH_USER' => 'echipa']);
+    $disk = Storage::fake('local');
+    [$song, $rows, $paths] = studioDeleteFixture();
+    [, $otherRows, $otherPaths] = studioDeleteFixture();
+    $disk->delete($paths[3]);
+
+    $this->from(route('studio'))->delete(route('songs.destroy', $song))
+        ->assertRedirect(route('studio'))
+        ->assertSessionHas('song_deleted', 'Piesa a fost ștearsă.');
+
+    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
+        ->where('can_delete_songs', true)
+        ->where('song_deleted', 'Piesa a fost ștearsă.')
+        ->has('songs', 1));
+    foreach ($rows as $row) {
+        $this->assertModelMissing($row);
+    }
+    foreach ($otherRows as $row) {
+        $this->assertModelExists($row);
+    }
+    $disk->assertMissing([...$paths, "songs/{$song->id}"]);
+    $disk->assertExists($otherPaths);
+});
+
+it('hides song deletion from evaluators and leaves the song intact', function () {
+    config(['seed.team_users' => 'echipa', 'seed.local_is_team' => false]);
+    $this->withServerVariables(['PHP_AUTH_USER' => 'evaluator']);
+    $disk = Storage::fake('local');
+    [$song, $rows, $paths] = studioDeleteFixture();
+
+    foreach ([route('studio'), route('songs.show', $song)] as $url) {
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('can_delete_songs', false));
+    }
+    $this->delete(route('songs.destroy', $song))->assertNotFound();
+
+    foreach ($rows as $row) {
+        $this->assertModelExists($row);
+    }
+    $disk->assertExists($paths);
+});
+
+it('refuses to delete a song with work in progress or an issued kit', function (string $status, array $versionAttributes, string $message) {
+    config(['seed.team_users' => 'echipa', 'seed.local_is_team' => false]);
+    $this->withServerVariables(['PHP_AUTH_USER' => 'echipa']);
+    $disk = Storage::fake('local');
+    [$song, $rows, $paths] = studioDeleteFixture($status, $versionAttributes);
+    $songUrl = route('songs.show', $song);
+
+    $this->from($songUrl)->delete(route('songs.destroy', $song))
+        ->assertRedirect($songUrl)
+        ->assertSessionHasErrorsIn('deleteSong', ['delete' => $message]);
+
+    foreach ($rows as $row) {
+        $this->assertModelExists($row);
+    }
+    $disk->assertExists($paths);
+})->with(function () {
+    $busy = 'Piesa este în lucru. Așteaptă să se termine, apoi șterge-o.';
+
+    return [
+        'new' => ['nou', [], $busy],
+        'preparing' => ['pregatire', [], $busy],
+        'generating' => ['analiza', [], $busy],
+        'queued render' => ['gata', ['render_status' => 'in_coada'], $busy],
+        'active render' => ['gata', ['render_status' => 'randare'], $busy],
+        'issued kit' => ['gata', ['kit_token' => 'TESTKIT123'], 'Piesa are un kit emis pentru fani și nu poate fi ștearsă.'],
+    ];
+});
+
+it('deletes a review or failed song even if its files are missing', function (string $status) {
+    Storage::fake('local');
+    $song = studioReviewSong(['status' => $status]);
+
+    $this->delete(route('songs.destroy', $song))->assertRedirect(route('studio'));
+
+    $this->assertModelMissing($song);
+})->with(['versuri', 'eroare']);
 
 it('stores a multipart song upload and prepares the lyrics and footage on the default queue', function () {
     Storage::fake('local');

@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePoll } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
+import DeleteSong from '@/components/studio/DeleteSong.vue';
 import LotBoard from '@/components/studio/LotBoard.vue';
 
 type Section = 'refren' | 'strofa';
@@ -19,6 +20,7 @@ type EditableLyric = Omit<Lyric, 'start' | 'end' | 'section'> & {
 };
 
 const props = defineProps<{
+    can_delete_songs: boolean;
     song: {
         id: number;
         title: string;
@@ -322,6 +324,11 @@ const tonedButton =
                         · găsit prin căutare — verifică dacă e versiunea corectă
                     </template>
                 </p>
+                <DeleteSong
+                    v-if="can_delete_songs"
+                    :song-id="song.id"
+                    :title="song.title"
+                />
             </div>
 
             <section

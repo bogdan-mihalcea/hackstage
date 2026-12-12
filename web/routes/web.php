@@ -4,6 +4,7 @@ use App\Http\Controllers\Media\StudioSongMediaController;
 use App\Http\Controllers\Media\VersionMediaController;
 use App\Http\Controllers\SongDemoController;
 use App\Http\Controllers\StudioSongController;
+use App\Http\Controllers\StudioSongDeleteController;
 use App\Http\Controllers\StudioSongImportController;
 use App\Http\Controllers\VariantApprovalController;
 use App\Http\Controllers\VariantCorrectionController;
@@ -15,6 +16,7 @@ Route::post('/songs', [StudioSongController::class, 'store'])->name('songs.store
 Route::post('/songs/import', [StudioSongImportController::class, 'store'])->name('songs.import');
 Route::post('/songs/demo', [SongDemoController::class, 'store'])->name('songs.demo');
 Route::get('/songs/{song}', [StudioSongController::class, 'show'])->whereNumber('song')->name('songs.show');
+Route::delete('/songs/{song}', StudioSongDeleteController::class)->whereNumber('song')->name('songs.destroy');
 Route::post('/songs/{song}/lyrics', [StudioSongController::class, 'lyrics'])->whereNumber('song')->name('songs.lyrics');
 Route::post('/songs/{id}/generate', [SongDemoController::class, 'generate'])->whereNumber('id')->name('songs.generate');
 Route::post('/variants/{id}/approve', [VariantApprovalController::class, 'store'])->whereNumber('id')->name('variants.approve');
