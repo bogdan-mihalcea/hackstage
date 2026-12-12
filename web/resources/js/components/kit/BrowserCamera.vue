@@ -117,6 +117,20 @@ onMounted(async () => {
         video.muted = true;
         video.srcObject = camera;
         await video.play();
+        // iOS Safari reads the size against the sensor's landscape frame, so a
+        // phone held upright gets a wide picture: ask again the other way round.
+        if (
+            video.videoWidth > video.videoHeight &&
+            window.innerHeight > window.innerWidth
+        ) {
+            await camera
+                .getVideoTracks()[0]
+                ?.applyConstraints({
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 },
+                })
+                .catch(() => undefined);
+        }
         if (!disposed) phase.value = 'ready';
     } catch {
         if (!disposed) close(cameraUnavailable);
