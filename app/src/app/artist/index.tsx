@@ -5,8 +5,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { api } from "@/api";
 import { ApiRequestError } from "@/api/http";
 import type { SongSummary } from "@/api/types";
-import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { StateView } from "@/components/StateView";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
@@ -65,21 +65,19 @@ export default function ArtistSongsScreen() {
   const firstReadySongIndex = songs?.findIndex((song) => song.status === "gata") ?? -1;
 
   return (
-    <Screen contentStyle={styles.screen}>
-      <Text style={styles.title}>Piesele tale</Text>
-
-      {isLoading ? (
-        <Text style={styles.stateText}>Se încarcă piesele…</Text>
-      ) : error ? (
-        <View style={styles.state}>
-          <Text accessibilityRole="alert" style={styles.errorText}>
-            {error}
-          </Text>
-          <Button label="Reîncearcă" color="neutral" onPress={() => void loadSongs()} />
-        </View>
-      ) : songs?.length ? (
-        <ScrollView contentContainerStyle={styles.songList}>
-          {songs.map((song, index) => {
+    <Screen>
+      <ScrollView
+        contentContainerStyle={styles.songList}
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        style={styles.scrollView}
+      >
+        {isLoading ? (
+          <StateView kind="loading" label="Se încarcă piesele…" />
+        ) : error ? (
+          <StateView kind="error" message={error} onRetry={() => void loadSongs()} />
+        ) : songs?.length ? (
+          songs.map((song, index) => {
             const isReady = song.status === "gata";
             const isPrimary = isReady && index === firstReadySongIndex;
 
@@ -123,44 +121,21 @@ export default function ArtistSongsScreen() {
                 {isReady ? <Text style={styles.chevron}>›</Text> : null}
               </Pressable>
             );
-          })}
-        </ScrollView>
-      ) : (
-        <Text style={styles.stateText}>Nicio piesă încă.</Text>
-      )}
+          })
+        ) : (
+          <StateView kind="empty" message="Nicio piesă încă." />
+        )}
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    gap: theme.spacing.lg,
-  },
-  title: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
-  },
-  state: {
+  scrollView: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: theme.spacing.md,
-  },
-  stateText: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 16,
-    paddingVertical: theme.spacing.md,
-  },
-  errorText: {
-    color: theme.colors.danger,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    textAlign: "center",
   },
   songList: {
+    flexGrow: 1,
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.lg,
   },

@@ -4,7 +4,7 @@ import * as Crypto from "expo-crypto";
 import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { CameraType, launchCameraAsync, launchImageLibraryAsync } from "expo-image-picker";
 import { useKeepAwake } from "expo-keep-awake";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
 import { api } from "@/api";
 import { API_ORIGIN } from "@/config";
@@ -64,6 +64,16 @@ function hasConfiguredOrigin(url: string): boolean {
 function BusyKeepAwake() {
   useKeepAwake("fan-clip-upload-wait");
   return null;
+}
+
+function CancelToolbar({ onCancel }: { onCancel: () => void }) {
+  return (
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Button accessibilityLabel="Renunță și revino la invitație" onPress={onCancel}>
+        Renunță
+      </Stack.Toolbar.Button>
+    </Stack.Toolbar>
+  );
 }
 
 export default function FanFilmingScreen() {
@@ -432,19 +442,22 @@ export default function FanFilmingScreen() {
   };
 
   if (!hasAccess || !kit) {
-    return <Screen><View style={styles.center}><ActivityIndicator color={theme.colors.pink} /></View></Screen>;
+    return (
+      <Screen headerInset>
+        <CancelToolbar onCancel={() => void cancel()} />
+        <View style={styles.center}><ActivityIndicator color={theme.colors.pink} /></View>
+      </Screen>
+    );
   }
 
   return (
     <Screen contentStyle={styles.screen}>
       {(screenState === "trimit" || screenState === "montez") && <BusyKeepAwake />}
-      <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Renunță și revino la invitație" onPress={() => void cancel()} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
-          <Text style={styles.cancelText}>✕ Renunță</Text>
-        </Pressable>
-      </View>
 
-      <ScrollView contentContainerStyle={[styles.content, screenState === "alege" && styles.contentTopAligned]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, screenState === "alege" && styles.contentTopAligned]}
+        contentInsetAdjustmentBehavior="automatic"
+      >
         {screenState === "alege" && (
           <>
             <Text style={styles.eyebrow}>KITUL FANULUI</Text>
@@ -513,15 +526,13 @@ export default function FanFilmingScreen() {
           </View>
         )}
       </ScrollView>
+      <CancelToolbar onCancel={() => void cancel()} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { paddingBottom: theme.spacing.sm },
-  topBar: { minHeight: 48, justifyContent: "center", alignItems: "flex-start" },
-  cancel: { minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.sm, marginLeft: -theme.spacing.sm },
-  cancelText: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
   content: { flexGrow: 1, justifyContent: "center", paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
   contentTopAligned: { justifyContent: "flex-start", paddingTop: theme.spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },

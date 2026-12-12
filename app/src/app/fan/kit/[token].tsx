@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { api } from "@/api";
@@ -10,6 +10,7 @@ import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Screen } from "@/components/Screen";
+import { StateView } from "@/components/StateView";
 import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
@@ -40,20 +41,6 @@ function isAccessError(error: unknown): boolean {
 
 function formatSeconds(value: number): string {
   return Number.isInteger(value) ? String(value) : String(value).replace(".", ",");
-}
-
-function BackControl({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityLabel="Înapoi"
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
-    >
-      <Text style={styles.backArrow}>‹</Text>
-      <Text style={styles.backLabel}>Înapoi</Text>
-    </Pressable>
-  );
 }
 
 export default function FanKitInvitationScreen() {
@@ -121,8 +108,8 @@ export default function FanKitInvitationScreen() {
 
   if (!hasAccess) {
     return (
-      <Screen contentStyle={styles.screen}>
-        <Text style={styles.stateText}>Verific codul de acces…</Text>
+      <Screen contentStyle={styles.screen} headerInset>
+        <StateView kind="loading" label="Verific codul de acces…" />
       </Screen>
     );
   }
@@ -131,23 +118,14 @@ export default function FanKitInvitationScreen() {
     <Screen contentStyle={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         style={styles.scrollView}
       >
-        <BackControl onPress={() => router.back()} />
         {kitState.kind === "loading" ? (
-          <View style={styles.stateBlock}>
-            <Text accessibilityRole="progressbar" style={styles.stateText}>
-              Deschid kitul…
-            </Text>
-          </View>
+          <StateView kind="loading" label="Deschid kitul…" />
         ) : kitState.kind === "error" ? (
-          <View style={styles.stateBlock}>
-            <Text accessibilityRole="alert" style={styles.errorText}>
-              {kitState.message}
-            </Text>
-            <Button label="Reîncearcă" color="neutral" onPress={retry} />
-          </View>
+          <StateView kind="error" message={kitState.message} onRetry={retry} />
         ) : (
           <InvitationContent kit={kitState.kit} />
         )}
@@ -216,7 +194,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
 
 const styles = StyleSheet.create({
   screen: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
   scrollView: {
@@ -226,24 +204,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
-  },
-  backControl: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    minWidth: 84,
-    paddingHorizontal: 8,
-  },
-  backArrow: {
-    color: theme.colors.text,
-    fontSize: 30,
-  },
-  backLabel: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
   },
   invitationContent: {
     gap: theme.spacing.md,
@@ -329,26 +289,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.background,
-  },
-  stateBlock: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-  },
-  stateText: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 16,
-    textAlign: "center",
-  },
-  errorText: {
-    color: theme.colors.danger,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: "center",
   },
   pressed: {
     opacity: 0.75,

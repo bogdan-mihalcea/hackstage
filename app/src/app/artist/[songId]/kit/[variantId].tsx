@@ -20,6 +20,7 @@ import type { Variant } from "@/api/types";
 import { Button } from "@/components/Button";
 import { KitQr } from "@/components/KitQr";
 import { Screen } from "@/components/Screen";
+import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
@@ -44,20 +45,6 @@ function copyableKitUrl(kitUrl: string): string {
   const parsedUrl = new URL(kitUrl);
   parsedUrl.searchParams.delete("e");
   return parsedUrl.toString();
-}
-
-function BackControl({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityLabel="Înapoi"
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
-    >
-      <Text style={styles.backArrow}>‹</Text>
-      <Text style={styles.backLabel}>Înapoi</Text>
-    </Pressable>
-  );
 }
 
 export default function ArtistFanKitScreen() {
@@ -137,27 +124,16 @@ export default function ArtistFanKitScreen() {
     <Screen contentStyle={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
       >
-        <BackControl onPress={() => router.back()} />
-        <Text style={styles.title}>Kitul de fan</Text>
-
         {isLoading && !lot ? (
-          <View style={styles.stateBlock}>
-            <Text accessibilityRole="progressbar" style={styles.stateText}>
-              Se încarcă lotul…
-            </Text>
-          </View>
+          <StateView kind="loading" label="Se încarcă lotul…" />
         ) : error && !lot ? (
-          <View style={styles.stateBlock}>
-            <Text accessibilityRole="alert" style={styles.errorText}>
-              {displayError(error)}
-            </Text>
-            <Button label="Reîncearcă" color="neutral" onPress={() => void refetch()} />
-          </View>
+          <StateView kind="error" message={displayError(error)} onRetry={() => void refetch()} />
         ) : !hasAccess ? null : !kitDetails ? (
           <View style={styles.stateBlock}>
-            <Text style={styles.stateText}>Aprobă o versiune ca să apară kitul de fan.</Text>
+            <StateView kind="empty" message="Aprobă o versiune ca să apară kitul de fan." />
             <Button label="Înapoi" color="neutral" onPress={() => router.back()} />
           </View>
         ) : (
@@ -211,38 +187,13 @@ export default function ArtistFanKitScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
   scrollContent: {
     flexGrow: 1,
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.lg,
-  },
-  backControl: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    minWidth: 84,
-    paddingHorizontal: 8,
-  },
-  backArrow: {
-    color: theme.colors.text,
-    fontSize: 30,
-  },
-  backLabel: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  title: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
-    textAlign: "center",
   },
   kitContent: {
     alignItems: "stretch",
@@ -294,11 +245,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.md,
-  },
-  stateText: {
-    color: theme.colors.muted,
-    fontSize: 16,
-    textAlign: "center",
   },
   errorText: {
     color: theme.colors.danger,

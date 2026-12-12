@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
@@ -14,6 +14,7 @@ import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Screen } from "@/components/Screen";
+import { StateView } from "@/components/StateView";
 import { fetchFanClipFile } from "@/fan/clip-file";
 import { FILMING_PATH, recallKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
@@ -54,17 +55,11 @@ function isReady(response: FanClipResponse): response is ReadyClip {
   return response.status === "gata";
 }
 
-function BackControl({ onPress }: { onPress: () => void }) {
+function DoneToolbar({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityLabel="Gata"
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
-    >
-      <Text style={styles.backArrow}>‹</Text>
-      <Text style={styles.backLabel}>Gata</Text>
-    </Pressable>
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Button onPress={onPress}>Gata</Stack.Toolbar.Button>
+    </Stack.Toolbar>
   );
 }
 
@@ -269,8 +264,9 @@ export default function FanClipResultScreen() {
 
   if (!hasAccess) {
     return (
-      <Screen contentStyle={styles.screen}>
-        <Text style={styles.stateText}>Verific codul de acces…</Text>
+      <Screen contentStyle={styles.screen} headerInset>
+        <DoneToolbar onPress={() => router.replace("/")} />
+        <StateView kind="loading" label="Verific codul de acces…" />
       </Screen>
     );
   }
@@ -281,28 +277,26 @@ export default function FanClipResultScreen() {
     <Screen contentStyle={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         style={styles.scrollView}
       >
-        <BackControl onPress={() => router.replace("/")} />
         {clipState.kind === "loading" ? (
-          <StateBlock label="Se încarcă clipul…" />
+          <StateView kind="loading" label="Se încarcă clipul…" />
         ) : clipState.kind === "pending" ? (
-          <StateBlock label="Montez clipul…" />
+          <StateView kind="loading" label="Montez clipul…" />
         ) : clipState.kind === "downloading" ? (
           <View style={styles.content}>
             <Heading />
             <ClipPlayer videoUrl={null} posterUrl={null} loadingLabel="Se încarcă clipul…" />
           </View>
         ) : clipState.kind === "error" ? (
-          <View style={styles.content}>
-            <Text accessibilityRole="alert" style={styles.errorText}>{clipState.message}</Text>
-            <Button
-              color="neutral"
-              label={clipState.action === "refilm" ? "Refilmează" : "Reîncearcă"}
-              onPress={clipState.action === "refilm" ? refilm : retry}
-            />
-          </View>
+          <StateView
+            kind="error"
+            message={clipState.message}
+            onRetry={clipState.action === "refilm" ? refilm : retry}
+            retryLabel={clipState.action === "refilm" ? "Refilmează" : "Reîncearcă"}
+          />
         ) : (
           <View style={styles.content}>
             <Heading />
@@ -353,6 +347,7 @@ export default function FanClipResultScreen() {
           </View>
         )}
       </ScrollView>
+      <DoneToolbar onPress={() => router.replace("/")} />
     </Screen>
   );
 }
@@ -366,18 +361,9 @@ function Heading() {
   );
 }
 
-function StateBlock({ label }: { label: string }) {
-  return (
-    <View style={styles.stateBlock}>
-      <ActivityIndicator color={theme.colors.pink} />
-      <Text accessibilityRole="progressbar" style={styles.stateText}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
   scrollView: {
@@ -390,24 +376,6 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: theme.spacing.md,
-  },
-  backControl: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    minWidth: 84,
-    paddingHorizontal: 8,
-  },
-  backArrow: {
-    color: theme.colors.text,
-    fontSize: 30,
-  },
-  backLabel: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
   },
   headingBlock: {
     gap: theme.spacing.xs,
@@ -446,24 +414,6 @@ const styles = StyleSheet.create({
     color: theme.colors.muted,
     fontSize: 13,
     lineHeight: 19,
-  },
-  stateBlock: {
-    flex: 1,
-    minHeight: 180,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.spacing.md,
-  },
-  stateText: {
-    color: theme.colors.text,
-    fontSize: 16,
-    textAlign: "center",
-  },
-  errorText: {
-    color: theme.colors.danger,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: "center",
   },
   quietError: {
     color: theme.colors.danger,

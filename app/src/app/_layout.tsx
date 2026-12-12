@@ -44,10 +44,34 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerShown: false,
+          headerShown: true,
+          headerTransparent: true,
+          headerShadowVisible: false,
+          headerTintColor: theme.colors.text,
+          headerTitleStyle: { fontFamily: theme.fonts.titleSemi },
+          headerLargeTitleStyle: { fontFamily: theme.fonts.title },
+          headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: theme.colors.background },
         }}
-      />
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="acces" options={{ title: "Acces" }} />
+        <Stack.Screen name="artist/index" options={{ title: "Piesele tale", headerLargeTitle: true }} />
+        <Stack.Screen name="artist/[songId]/index" options={{ title: "Lot" }} />
+        <Stack.Screen name="artist/[songId]/clip/[variantId]" options={{ title: "Clip" }} />
+        <Stack.Screen name="artist/[songId]/kit/[variantId]" options={{ title: "Kit de fan" }} />
+        <Stack.Screen name="fan/index" options={{ title: "Scanează un kit" }} />
+        <Stack.Screen name="fan/kit/[token]" options={{ title: "Invitație" }} />
+        <Stack.Screen
+          name="fan/kit/[token]/filmare"
+          options={{ title: "Filmare", headerBackVisible: false, gestureEnabled: false }}
+        />
+        <Stack.Screen name="fan/kit/[token]/camera" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="fan/clip/[id]"
+          options={{ title: "Clipul tău", headerBackVisible: false, gestureEnabled: false }}
+        />
+      </Stack>
     </>
   );
 }

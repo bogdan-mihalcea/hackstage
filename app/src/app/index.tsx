@@ -102,7 +102,7 @@ export default function RoleScreen() {
 
   if (!hasAccess) {
     return (
-      <Screen contentStyle={styles.screen}>
+      <Screen contentStyle={styles.screen} edges={["top", "right", "bottom", "left"]}>
         <Text style={styles.status}>Verific codul de acces…</Text>
       </Screen>
     );

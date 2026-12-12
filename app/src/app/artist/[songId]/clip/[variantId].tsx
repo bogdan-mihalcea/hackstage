@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -23,6 +22,7 @@ import type { CorrectRequest, PlanText, Variant, Version } from "@/api/types";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Screen } from "@/components/Screen";
+import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatInterval, formatLabel } from "@/lib/format";
@@ -93,20 +93,6 @@ function aiLabel(mode: "claude" | "simulat"): string {
 function durationLabel(seconds: number): string {
   const formatted = Number.isInteger(seconds) ? String(seconds) : String(seconds).replace(".", ",");
   return `${formatted} s`;
-}
-
-function BackControl({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Înapoi la lot"
-      onPress={onPress}
-      style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
-    >
-      <Text style={styles.backArrow}>‹</Text>
-      <Text style={styles.backLabel}>Înapoi la lot</Text>
-    </Pressable>
-  );
 }
 
 function VersionPill({
@@ -361,23 +347,19 @@ export default function ArtistClipScreen() {
               ref={scrollRef}
               automaticallyAdjustKeyboardInsets
               contentContainerStyle={styles.scrollContent}
+              contentInsetAdjustmentBehavior="automatic"
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <BackControl onPress={() => router.back()} />
-
               {!hasAccess ? (
-                <View style={styles.stateBlock}><Text style={styles.bodyText}>Verific codul de acces…</Text></View>
+                <StateView kind="loading" label="Verific codul de acces…" />
               ) : showLoading ? (
-                <View style={styles.stateBlock}><ActivityIndicator color={theme.colors.violet} /><Text style={styles.bodyText}>Se încarcă lotul…</Text></View>
+                <StateView kind="loading" label="Se încarcă lotul…" />
               ) : error && !lot ? (
-                <View style={styles.stateBlock}>
-                  <Text accessibilityRole="alert" style={styles.errorText}>{displayError(error)}</Text>
-                  <Button label="Reîncearcă" color="neutral" onPress={() => void refetch()} />
-                </View>
+                <StateView kind="error" message={displayError(error)} onRetry={() => void refetch()} />
               ) : notFound ? (
                 <View style={styles.stateBlock}>
-                  <Text style={styles.bodyText}>Clipul nu mai există în acest lot.</Text>
+                  <StateView kind="empty" message="Clipul nu mai există în acest lot." />
                   <Button label="Înapoi la lot" color="neutral" onPress={() => router.back()} />
                 </View>
               ) : variant && fragment && lot ? (
@@ -598,24 +580,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,
-  },
-  backControl: {
-    minHeight: 44,
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 8,
-  },
-  backArrow: {
-    color: theme.colors.text,
-    fontSize: 30,
-    lineHeight: 34,
-  },
-  backLabel: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
   },
   header: {
     gap: theme.spacing.sm,

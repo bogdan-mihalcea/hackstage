@@ -19,6 +19,7 @@ import { ApiRequestError, mediaHeaders } from "@/api/http";
 import type { Variant, Version } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatInterval, formatLabel, formatSeconds, kindLabel } from "@/lib/format";
@@ -65,20 +66,6 @@ function correctionSummary(variants: Variant[]): string | null {
 
 function isAccessError(error: unknown): boolean {
   return error instanceof ApiRequestError && error.kind === "access";
-}
-
-function BackControl({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Înapoi la piese"
-      onPress={onPress}
-      style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
-    >
-      <Text style={styles.backArrow}>‹</Text>
-      <Text style={styles.backLabel}>Înapoi</Text>
-    </Pressable>
-  );
 }
 
 function Poster({ url, reduceMotion }: { url: string | null; reduceMotion: boolean | null }) {
@@ -311,20 +298,14 @@ export default function ArtistSongLotScreen() {
     <Screen contentStyle={styles.screen}>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(theme.spacing.xl, insets.bottom + theme.spacing.md) }]}
+        contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         style={styles.scrollView}
       >
-        <BackControl onPress={() => router.back()} />
-
         {isLoading && !lot ? (
-          <View style={styles.stateBlock}>
-            <Text style={styles.stateText}>Se încarcă lotul…</Text>
-          </View>
+          <StateView kind="loading" label="Se încarcă lotul…" />
         ) : error && !lot ? (
-          <View style={styles.stateBlock}>
-            <Text accessibilityRole="alert" style={styles.errorText}>{displayError(error)}</Text>
-            <Button label="Reîncearcă" color="neutral" onPress={() => void refetch()} />
-          </View>
+          <StateView kind="error" message={displayError(error)} onRetry={() => void refetch()} />
         ) : lot ? (
           <>
             <View style={styles.header}>
@@ -345,9 +326,7 @@ export default function ArtistSongLotScreen() {
             </View>
 
             {lot.fragments.length === 0 || lot.variants.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.stateText}>Versurile așteaptă verificarea în studioul web.</Text>
-              </View>
+              <StateView kind="empty" message="Versurile așteaptă verificarea în studioul web." />
             ) : (
               <>
                 <View style={styles.suggestionsBlock}>
@@ -498,7 +477,7 @@ export default function ArtistSongLotScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingHorizontal: 12,
+    paddingHorizontal: theme.spacing.md,
     paddingVertical: 8,
     paddingBottom: 0,
   },
@@ -509,25 +488,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.xl,
-  },
-  backControl: {
-    minHeight: 44,
-    minWidth: 84,
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 8,
-  },
-  backArrow: {
-    color: theme.colors.text,
-    fontSize: 30,
-    lineHeight: 34,
-  },
-  backLabel: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
   },
   header: {
     gap: 3,
@@ -830,27 +790,6 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     fontWeight: "700",
     textAlign: "center",
-  },
-  stateBlock: {
-    flex: 1,
-    minHeight: 240,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-  },
-  stateText: {
-    color: theme.colors.muted,
-    fontSize: 16,
-    lineHeight: 23,
-    textAlign: "center",
-  },
-  emptyState: {
-    minHeight: 140,
-    justifyContent: "center",
-    padding: theme.spacing.md,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
   },
   errorText: {
     color: theme.colors.danger,

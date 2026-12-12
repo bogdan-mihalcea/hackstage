@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 
 import { getSource, type DataSource } from "@/api/source";
 import { Button } from "@/components/Button";
@@ -20,20 +20,6 @@ import { theme } from "@/theme";
 
 const INVALID_MESSAGE = "Codul acesta nu e un kit Seed.";
 const INVALID_MESSAGE_MS = 3_000;
-
-function BackControl({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityLabel="Înapoi la roluri"
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
-    >
-      <Text style={styles.backArrow}>‹</Text>
-      <Text style={styles.backLabel}>Înapoi</Text>
-    </Pressable>
-  );
-}
 
 export default function FanScannerScreen() {
   const router = useRouter();
@@ -196,9 +182,11 @@ export default function FanScannerScreen() {
   );
 
   return (
-    <Screen contentStyle={styles.screen}>
-      <BackControl onPress={() => router.replace("/")} />
-      <Text style={styles.title}>Scanează un kit</Text>
+    <Screen contentStyle={styles.screen} headerInset>
+      <Stack.Screen options={{ headerBackVisible: false }} />
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button onPress={() => router.replace("/")}>Înapoi</Stack.Toolbar.Button>
+      </Stack.Toolbar>
       <View style={styles.cameraStage}>
         {permissionContent}
       </View>
@@ -237,33 +225,9 @@ export default function FanScannerScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     gap: theme.spacing.sm,
-  },
-  backControl: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    minWidth: 84,
-    paddingHorizontal: 8,
-  },
-  backArrow: {
-    color: theme.colors.text,
-    fontSize: 30,
-  },
-  backLabel: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  title: {
-    color: theme.colors.pink,
-    fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
   },
   cameraStage: {
     flex: 1,
