@@ -122,6 +122,7 @@ class SongController extends Controller
             $response = $apiRequest->response ?? [
                 'status' => 'in_lucru',
                 'request_id' => $requestId,
+                'batch_id' => null,
             ];
 
             return response()->json($response, isset($response['message']) ? 500 : 200);
@@ -131,6 +132,7 @@ class SongController extends Controller
             'response' => [
                 'status' => 'in_lucru',
                 'request_id' => $requestId,
+                'batch_id' => null,
             ],
         ])->save();
 
@@ -139,6 +141,7 @@ class SongController extends Controller
         $response = $apiRequest->fresh()->response ?? [
             'status' => 'in_lucru',
             'request_id' => $requestId,
+            'batch_id' => null,
         ];
 
         return response()->json($response, isset($response['message']) ? 500 : 200);
