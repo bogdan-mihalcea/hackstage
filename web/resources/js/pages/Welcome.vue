@@ -4,7 +4,10 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ClosingBand from '@/components/ClosingBand.vue';
+import FestivalSection from '@/components/FestivalSection.vue';
+import FormatsSection from '@/components/FormatsSection.vue';
 import PhoneMock from '@/components/PhoneMock.vue';
+import ProofSection from '@/components/ProofSection.vue';
 import StoryScene from '@/components/StoryScene.vue';
 
 const subtitle =
@@ -167,7 +170,7 @@ onBeforeUnmount(() => mm?.revert());
                             Încearcă piesa demo
                         </Link>
                         <a
-                            href="#ce-iese"
+                            href="#formate"
                             class="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-night/60 px-7 text-lg font-semibold text-ink"
                         >
                             Vezi ce iese
@@ -223,7 +226,10 @@ onBeforeUnmount(() => mm?.revert());
             </figure>
         </section>
 
+        <FormatsSection />
         <StoryScene />
+        <FestivalSection />
+        <ProofSection />
         <ClosingBand />
 
         <footer

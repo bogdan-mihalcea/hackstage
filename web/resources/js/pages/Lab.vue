@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import ClosingBand from '@/components/ClosingBand.vue';
+import FestivalSection from '@/components/FestivalSection.vue';
+import ProofSection from '@/components/ProofSection.vue';
 import StoryScene from '@/components/StoryScene.vue';
 </script>
 
@@ -12,6 +14,8 @@ import StoryScene from '@/components/StoryScene.vue';
             Derulează în jos.
         </div>
         <StoryScene />
+        <FestivalSection />
+        <ProofSection />
         <ClosingBand />
         <footer class="px-5 py-10 text-sm text-muted">Sfârșit.</footer>
     </main>
