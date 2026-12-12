@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Image, type ImageSource } from "expo-image";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 
@@ -10,7 +10,11 @@ import { HostButton, hostText } from "@/host/ui";
 import { useCampaigns } from "@/host/use-campaigns";
 import { formatCampaignEndDate } from "@/lib/format";
 
-export function CampaignPoster({ url, style }: { url: string | null; style: ViewStyle }) {
+export function CampaignPoster({ url, style, placeholder }: {
+  url: string | null;
+  style: ViewStyle;
+  placeholder?: ReactNode;
+}) {
   const [source, setSource] = useState<ImageSource | null>(null);
 
   useEffect(() => {
@@ -28,8 +32,12 @@ export function CampaignPoster({ url, style }: { url: string | null; style: View
 
   return (
     <View style={[styles.poster, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={styles.posterRing} />
-      <Icon name="play.rectangle.fill" color={colors.green} size={28} />
+      {placeholder ?? (
+        <>
+          <View style={styles.posterRing} />
+          <Icon name="play.rectangle.fill" color={colors.green} size={28} />
+        </>
+      )}
       {source && (
         <Image
           accessible={false}

@@ -35,3 +35,62 @@ export const stands = [
   { name: "Gogoși de plajă", shape: "rings" },
   { name: "Limonadă rece", shape: "bars" },
 ] as const;
+
+export type FestivalAnnouncement = {
+  id: string;
+  date: string;
+  emoji: string;
+  headline: string;
+  summary: string;
+  art?: { kind: "artist"; initials: string } | { kind: "bus" };
+};
+
+export const festivalAnnouncements: readonly FestivalAnnouncement[] = [
+  {
+    id: "artist",
+    date: "11 dec. 2026",
+    emoji: "🎤",
+    headline: "Căpitan Neon închide Scena Mare",
+    summary: "Seara se încheie pe Scena Mare cu ritmuri de club și refrene de cântat împreună.",
+    art: { kind: "artist", initials: "CN" },
+  },
+  {
+    id: "bus",
+    date: "10 dec. 2026",
+    emoji: "🚌",
+    headline: "Autobuze spre festival",
+    summary: "Pregătim o hartă cu punctele de plecare și traseele spre intrarea în festival.",
+    art: { kind: "bus" },
+  },
+  {
+    id: "refund",
+    date: "8 dec. 2026",
+    emoji: "💸",
+    headline: "Politica de retur",
+    summary: "Aici vor apărea informațiile despre retur și pașii pentru a trimite o cerere.",
+  },
+];
+
+export const extraFestivalAnnouncement: FestivalAnnouncement = {
+  id: "access",
+  date: "5 dec. 2026",
+  emoji: "📍",
+  headline: "Ghid pentru prima vizită",
+  summary: "Pregătim un ghid cu reperele de la intrare și locurile unde poți cere ajutor.",
+};
+
+export const festivalAnnouncementNote = "Anunțul nu face parte din demo.";
+
+const detailsPending = "Detaliile apar aici înainte de festival.";
+
+export const festivalFaq = [
+  {
+    question: "Cum intru în concurs?",
+    answer: "Deschide o campanie din Anunțuri sau din Descoperă, filmează un obiect care îți amintește de piesă și postează clipul pe TikTok cu hashtagul campaniei. Apoi înscrie postarea din ecranul Concurs.",
+  },
+  { question: "Unde găsesc programul scenelor?", answer: detailsPending },
+  { question: "Cum ajung la intrarea în festival?", answer: detailsPending },
+  { question: "Ce pot aduce cu mine?", answer: detailsPending },
+  { question: "Unde pot cere ajutor la festival?", answer: detailsPending },
+  { question: "Cum trimit o cerere de retur?", answer: detailsPending },
+] as const;

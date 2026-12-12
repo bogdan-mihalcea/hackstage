@@ -7,11 +7,12 @@ import { Icon, type IconName } from "@/components/Icon";
 import { hostColors as colors, hostFonts as fonts, hostGutter, tabBarGap, tabBarHeight } from "@/host/theme";
 import { useCampaigns } from "@/host/use-campaigns";
 
-export function HostScreen({ children, scroll = true, refreshable = false, contentStyle }: {
+export function HostScreen({ children, scroll = true, refreshable = false, contentStyle, fixedHeader }: {
   children: ReactNode;
   scroll?: boolean;
   refreshable?: boolean;
   contentStyle?: ViewStyle;
+  fixedHeader?: ReactNode;
 }) {
   const { bottom } = useSafeAreaInsets();
   const { hasAccess, loadOnFocus, refresh, refreshing } = useCampaigns();
@@ -26,15 +27,18 @@ export function HostScreen({ children, scroll = true, refreshable = false, conte
           <Text style={styles.body}>Verific accesul…</Text>
         </View>
       ) : scroll ? (
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom }, contentStyle]}
-          contentInsetAdjustmentBehavior="never"
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refreshable ? <RefreshControl onRefresh={refresh} refreshing={refreshing} tintColor={colors.green} /> : undefined}
-          scrollIndicatorInsets={{ bottom: paddingBottom }}
-        >
-          {children}
-        </ScrollView>
+        <>
+          {fixedHeader}
+          <ScrollView
+            contentContainerStyle={[styles.content, { paddingBottom }, contentStyle]}
+            contentInsetAdjustmentBehavior="never"
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshable ? <RefreshControl onRefresh={refresh} refreshing={refreshing} tintColor={colors.green} /> : undefined}
+            scrollIndicatorInsets={{ bottom: paddingBottom }}
+          >
+            {children}
+          </ScrollView>
+        </>
       ) : (
         <View style={[styles.content, styles.fill, { paddingBottom }, contentStyle]}>{children}</View>
       )}
@@ -42,13 +46,14 @@ export function HostScreen({ children, scroll = true, refreshable = false, conte
   );
 }
 
-export function HostButton({ label, onPress, icon, variant = "filled", accessibilityLabel, style }: {
+export function HostButton({ label, onPress, icon, variant = "filled", accessibilityLabel, style, disabled }: {
   label: string;
   onPress: () => void;
   icon?: IconName;
   variant?: "filled" | "outline";
   accessibilityLabel?: string;
   style?: ViewStyle;
+  disabled?: boolean;
 }) {
   const filled = variant === "filled";
   const tint = filled ? colors.darkInk : colors.green;
@@ -57,8 +62,12 @@ export function HostButton({ label, onPress, icon, variant = "filled", accessibi
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
+      accessibilityState={disabled ? { disabled } : undefined}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, filled && styles.filled, style, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button, filled && styles.filled, style, disabled && styles.disabled, pressed && styles.pressed,
+      ]}
     >
       {icon && <Icon name={icon} color={tint} size={16} weight="semibold" />}
       <Text style={[styles.buttonLabel, { color: tint }]}>{label}</Text>
@@ -159,6 +168,7 @@ const styles = StyleSheet.create({
   },
   buttonLabel: { flexShrink: 1, fontFamily: fonts.display, fontSize: 14, textAlign: "center" },
   filled: { backgroundColor: colors.green, borderColor: colors.green },
+  disabled: { opacity: 0.5 },
   pressed: { opacity: 0.72 },
   chip: {
     minHeight: 44,
