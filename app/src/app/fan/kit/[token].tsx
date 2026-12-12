@@ -221,6 +221,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
 
       <View style={styles.previewBlock}>
         <ClipPlayer
+          aiLabel={kit.ai_label}
           videoUrl={kit.clip.video_url}
           posterUrl={kit.clip.poster_url}
           maxFrameHeight={null}

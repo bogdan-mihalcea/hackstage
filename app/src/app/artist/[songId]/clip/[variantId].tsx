@@ -565,6 +565,7 @@ export default function ArtistClipScreen() {
                   </View>
                 ) : null}
                 <ClipPlayer
+                  aiLabel={selectedVersion.plan.ai_label}
                   accentColor={theme.colors.artist}
                   accessibilityLabel={`Clipul ${formatLabel(variant.format)}, versiunea ${selectedVersion.number}.`}
                   loadingLabel={selectedVersion.render_status === "in_coada"

@@ -630,6 +630,7 @@ export default function FanClipResultScreen() {
           <View style={styles.content}>
             <View style={styles.readyMedia}>
               <ClipPlayer
+                aiLabel={aiLabel}
                 videoUrl={null}
                 posterUrl={null}
                 localUri={clipState.localUri}
