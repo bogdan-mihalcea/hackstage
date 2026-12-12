@@ -37,8 +37,8 @@ onMounted(() => {
             .map((wrapper) => wrapper.querySelector<HTMLElement>('.hero-phone'))
             .filter((phone): phone is HTMLElement => phone !== null);
         const stickers = root.querySelectorAll('.hero-sticker');
-        const burst = root.querySelector<HTMLElement>('.burst');
-        const burstShape = root.querySelector<HTMLElement>('.burst-shape');
+        const burst = root.querySelector<HTMLElement>('.burst-badge');
+        const burstShape = root.querySelector<HTMLElement>('.burst');
         const bars = root.querySelectorAll('.energy-bar');
         const progressBars = root.querySelectorAll('.progress');
 
@@ -180,6 +180,7 @@ onMounted(() => {
             );
         });
 
+        let loadComplete = false;
         gsap.to(background, {
             yPercent: 9,
             ease: 'none',
@@ -205,11 +206,14 @@ onMounted(() => {
             start: 'top bottom',
             end: 'bottom top',
             onToggle: (self) => {
+                if (!loadComplete) return;
                 if (self.isActive) loops.play();
                 else loops.pause();
             },
         });
         load.eventCallback('onComplete', () => {
+            loadComplete = true;
+            root.dataset.heroLoaded = 'true';
             if (ScrollTrigger.isInViewport(root, 0)) loops.play();
         });
     });
@@ -223,7 +227,7 @@ onBeforeUnmount(() => mm?.revert());
         <meta name="description" :content="subtitle" />
     </Head>
 
-    <div>
+    <div class="overflow-x-clip">
         <section ref="hero" class="relative isolate overflow-hidden">
             <img
                 src="/images/landing/festival-crowd.webp"
@@ -306,7 +310,7 @@ onBeforeUnmount(() => mm?.revert());
                 </header>
 
                 <main
-                    class="grid items-center gap-12 pt-9 pb-16 lg:min-h-[42rem] lg:grid-cols-[1.03fr_0.97fr] lg:gap-8 lg:pt-4 lg:pb-12"
+                    class="grid items-center gap-12 pt-9 pb-16 lg:min-h-[42rem] lg:grid-cols-[1.12fr_0.88fr] lg:gap-8 lg:pt-4 lg:pb-12"
                 >
                     <div class="hero-copy relative z-10">
                         <p
@@ -318,7 +322,7 @@ onBeforeUnmount(() => mm?.revert());
                             Pentru artiști și labeluri · prototip funcțional
                         </p>
                         <h1
-                            class="mt-5 max-w-3xl text-[clamp(2.55rem,9.3vw,5.5rem)] leading-[0.98] font-extrabold tracking-tight"
+                            class="mt-5 max-w-3xl text-[clamp(2.55rem,9.3vw,5.5rem)] leading-[0.98] font-extrabold tracking-tight max-[375px]:text-[2rem] lg:text-[4rem] xl:text-[4.25rem]"
                         >
                             <span
                                 class="-mb-[0.14em] block overflow-hidden pt-[0.08em] pb-[0.14em]"
@@ -387,7 +391,7 @@ onBeforeUnmount(() => mm?.revert());
                         class="hero-collage relative mx-auto w-full max-w-[34rem] lg:my-auto"
                     >
                         <div
-                            class="relative mx-auto flex h-[min(100vw,29rem)] max-h-[28rem] items-center justify-center"
+                            class="relative mx-auto flex h-[min(100vw,34rem)] max-h-[34rem] items-center justify-center"
                         >
                             <div
                                 data-phone="left"
@@ -422,30 +426,34 @@ onBeforeUnmount(() => mm?.revert());
                             <Sticker
                                 tone="ai"
                                 :tilt="-7"
-                                class="hero-sticker absolute top-[15%] left-0 z-30"
+                                class="hero-sticker absolute top-[15%] left-0 z-30 max-[375px]:px-2 max-[375px]:py-1 max-[375px]:text-xs"
                                 aria-hidden="true"
                                 >✦ ales de AI</Sticker
                             >
                             <Sticker
                                 tone="artist"
                                 :tilt="-4"
-                                class="hero-sticker absolute bottom-[8%] left-[12%] z-30"
+                                class="hero-sticker absolute bottom-[8%] left-[12%] z-30 max-[375px]:bottom-[14%] max-[375px]:px-2 max-[375px]:py-1 max-[375px]:text-xs"
                                 aria-hidden="true"
                                 >✓ aprobat de tine</Sticker
                             >
                             <Sticker
                                 tone="fan"
                                 :tilt="5"
-                                class="hero-sticker absolute right-0 bottom-[1%] z-30"
+                                class="hero-sticker absolute right-0 bottom-[1%] z-30 max-[375px]:right-0 max-[375px]:bottom-[12%] max-[375px]:px-2 max-[375px]:py-1 max-[375px]:text-xs"
                                 aria-hidden="true"
                                 >♥ filmarea fanului</Sticker
                             >
                             <div
-                                class="burst absolute top-[3%] right-[1%] z-30 grid aspect-square w-[5.5rem] place-content-center text-center text-on-artist sm:w-28"
+                                class="burst-badge absolute top-[3%] right-[1%] z-30 grid aspect-square w-[5.5rem] place-content-center text-center text-on-artist sm:w-28"
                                 aria-hidden="true"
                             >
                                 <span
-                                    class="burst-shape absolute inset-0"
+                                    class="burst absolute inset-0 bg-artist"
+                                    :style="{
+                                        clipPath:
+                                            'polygon(50% 0%, 57% 13%, 70% 4%, 72% 19%, 88% 14%, 83% 30%, 99% 34%, 88% 46%, 100% 57%, 84% 63%, 92% 79%, 76% 79%, 72% 96%, 59% 86%, 50% 100%, 41% 86%, 28% 96%, 24% 79%, 8% 79%, 16% 63%, 0% 57%, 12% 46%, 1% 34%, 17% 30%, 12% 14%, 28% 19%, 30% 4%, 43% 13%)',
+                                    }"
                                 ></span>
                                 <span
                                     class="relative z-10 block font-display text-3xl leading-none font-extrabold"
@@ -485,43 +493,3 @@ onBeforeUnmount(() => mm?.revert());
         </footer>
     </div>
 </template>
-
-<style scoped>
-.burst {
-    isolation: isolate;
-}
-
-.burst-shape {
-    clip-path: polygon(
-        50% 0%,
-        57% 13%,
-        70% 4%,
-        72% 19%,
-        88% 14%,
-        83% 30%,
-        99% 34%,
-        88% 46%,
-        100% 57%,
-        84% 63%,
-        92% 79%,
-        76% 79%,
-        72% 96%,
-        59% 86%,
-        50% 100%,
-        41% 86%,
-        28% 96%,
-        24% 79%,
-        8% 79%,
-        16% 63%,
-        0% 57%,
-        12% 46%,
-        1% 34%,
-        17% 30%,
-        12% 14%,
-        28% 19%,
-        30% 4%,
-        43% 13%
-    );
-    background: var(--color-artist);
-}
-</style>

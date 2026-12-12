@@ -33,6 +33,7 @@ onMounted(() => {
     mm.add('(prefers-reduced-motion: no-preference)', () => {
         const screen = root.value;
         if (!screen) return;
+        const loops: gsap.core.Animation[] = [];
 
         if (props.variant === 'mesaj') {
             const bubble = screen.querySelector('.bubble');
@@ -41,7 +42,8 @@ onMounted(() => {
 
             gsap.set(bubble, { autoAlpha: 0, scale: 0.85 });
             gsap.set(unsent, { autoAlpha: 0 });
-            gsap.timeline({ repeat: -1 })
+            const message = gsap
+                .timeline({ repeat: -1, paused: true })
                 .to(bubble, {
                     scale: 1,
                     autoAlpha: 1,
@@ -52,6 +54,7 @@ onMounted(() => {
                 .to({}, { duration: 2.5 })
                 .to([bubble, unsent], { autoAlpha: 0, duration: 0.3 })
                 .set(bubble, { scale: 0.85 });
+            loops.push(message);
         } else {
             const words = Array.from(
                 screen.querySelectorAll<HTMLElement>('.lyric-word'),
@@ -67,7 +70,11 @@ onMounted(() => {
             ];
             gsap.set(words, { opacity: 0.45 });
             gsap.set(orderedWords[0], { opacity: 1 });
-            const lyrics = gsap.timeline({ repeat: -1, repeatDelay: 0.8 });
+            const lyrics = gsap.timeline({
+                repeat: -1,
+                repeatDelay: 0.8,
+                paused: true,
+            });
             orderedWords.forEach((word, index) => {
                 lyrics.call(() => {
                     words.forEach((item) =>
@@ -82,16 +89,32 @@ onMounted(() => {
                 }
             });
             lyrics.set(words, { opacity: 0.45 });
+            loops.push(lyrics);
         }
 
-        gsap.to(screen.querySelectorAll('.phone-image, .crowd-image'), {
-            scale: 1.08,
-            transformOrigin: '50% 50%',
-            duration: 8,
-            repeat: -1,
-            yoyo: true,
-            ease: 'sine.inOut',
+        loops.push(
+            gsap.to(screen.querySelectorAll('.phone-image, .crowd-image'), {
+                scale: 1.08,
+                transformOrigin: '50% 50%',
+                duration: 8,
+                repeat: -1,
+                yoyo: true,
+                ease: 'sine.inOut',
+                paused: true,
+            }),
+        );
+        ScrollTrigger.create({
+            trigger: screen,
+            start: 'top bottom',
+            end: 'bottom top',
+            onToggle: (trigger) =>
+                loops.forEach((loop) =>
+                    trigger.isActive ? loop.play() : loop.pause(),
+                ),
         });
+        if (ScrollTrigger.isInViewport(screen, 0)) {
+            loops.forEach((loop) => loop.play());
+        }
     });
 });
 
