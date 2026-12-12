@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 12:10.
+Actualizat: sâmbătă, 12 dec, 12:00.
 
 ## Blocul curent
 
@@ -20,7 +20,7 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Zece imagini generate cu AI pentru prima pagină (`web/public/images/landing/`), setul vesel de festival pe plajă. Fără text, logo-uri sau festival real; oamenii sunt fictivi. Pe pagină sunt marcate „Imagine generată cu AI” / „Conține imagini generate cu AI”.
 - Tunelul ngrok repornit la 11:16 și verificat din nou (401 fără parolă, 200 cu parolă pe `/api/ping`).
 
-- Prima pagină refăcută după macheta din planul de ecrane și publicată pe `main` (12:10): deschidere cu colajul de trei telefoane, stickere, cuvinte evidențiate și bare de energie; secțiunile Formate · Cum merge (scenă fixată la derulare) · La festival · Dovada; final cu două rânduri de clipuri și sloganul. Verificată la 1440, 390 și 320 px, fără erori în consolă și fără derulare pe orizontală. Pagina provizorie `/lab` e ștearsă.
+- Prima pagină refăcută după macheta din planul de ecrane și publicată pe `main` (12:00): deschidere cu colajul de trei telefoane, stickere, cuvinte evidențiate și bare de energie; secțiunile Formate · Cum merge (scenă fixată la derulare) · La festival · Dovada; final cu două rânduri de clipuri și sloganul. Verificată la 1440, 390 și 320 px, fără erori în consolă și fără derulare pe orizontală. Pagina provizorie `/lab` e ștearsă.
 
 ## În lucru
 
