@@ -90,6 +90,6 @@ it('routes web demo and generate actions back through the artist flow', function
     $song = makeApiSong();
     Queue::fake();
 
-    $this->from('/studio')->post("/songs/{$song->id}/generate")->assertRedirect('/studio');
+    $this->from('/studio')->post("/songs/{$song->id}/generate")->assertRedirect(route('songs.show', $song));
     Queue::assertPushedOn('priority', GenerateBatch::class);
 });
