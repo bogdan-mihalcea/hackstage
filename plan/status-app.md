@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 17:50
+Actualizat: sâm. 12 dec., 17:54
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -48,7 +48,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## În lucru
 - A6 · aplicația pornește direct în ecranul partenerului (Sol, `high`, pornit 17:50): dispare alegerea rolului; serverul, accesul, sursa de date și starea conexiunii se mută în „Setări demo” (butonul cu roată din bară); ecranele artistului rămân în cod, ca rezervă, deschise doar din „Setări demo”. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3Ae4f63e0c-77d6-4824-817f-33871d9df8aa`.
-- A5 · previzualizarea părții alese cu piesa peste ea, înainte de trimitere („Potrivește filmarea cu piesa”, „Trimite filmarea” / „Alege altă parte”); Sol, `high`, pornit 17:43. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3A58b753de-8ff7-4250-a4d1-564bd91c7ebd`.
+- A5 · previzualizarea părții alese cu piesa peste ea („Potrivește filmarea cu piesa”, „Trimite filmarea” / „Alege altă parte”): Sol a terminat la 17:52 (`e4545be` după rebase, ramura `t3/preview-fan-video-song`, **încă nu e pe `main`**). `tsc` trece; raportul lui Sol: probat pe simulator pe date de probă. Aștept să o pot proba eu pe simulator, pe server real, înainte s-o urc.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
 - M: aplicația se mută curând pe serverul lui W („Principal” în ecranul de acces). Acolo trebuie probat din nou drumul fanului și TikTok.
@@ -66,6 +66,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- 17:54 · Metro-ul de probă al orchestratorului (8082) s-a oprit la 17:53, la limita de două ore. Nu îl repornesc fără acordul lui M; până atunci nu pot proba pe simulator cod care nu e în checkout-ul comun.
 - 16:49 · **Capcană de demo:** în foaia de autentificare, înaintea login-ului TikTok apare pagina de avertizare ngrok (`ERR_NGROK_6024`, „You are about to visit…”, butonul „Visit Site”), fiindcă browserul nu poate trimite antetul `ngrok-skip-browser-warning`. Apare la orice tunel ngrok gratuit, deci și la al lui W. De probat: dacă, după un „Visit Site” făcut o dată în Safari pe telefon, pagina nu mai apare în foaia aplicației.
 - 16:35 · Reparat pe server (M): testele nu mai scriu în stocarea reală; `demoKit001` rămâne stricat, se folosește `KMZLD75UZA`.
 - Pe invitație, banda estompată de sub bara de navigare nu ține toată lățimea când derulezi (se oprește la marginile conținutului). Cosmetic.
