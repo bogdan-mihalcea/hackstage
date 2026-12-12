@@ -17,17 +17,12 @@ type PingState =
   | { kind: "error"; message: string };
 
 function displayTime(value: string): string {
-  const timePart = value.match(/(?:T|\s)(\d{2}:\d{2}:\d{2})/);
-  if (timePart) return timePart[1];
-
+  // The server sends UTC; show the phone's local time.
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
 
-  return parsed.toLocaleTimeString("ro-RO", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}:${pad(parsed.getSeconds())}`;
 }
 
 function getErrorMessage(error: unknown): string {
