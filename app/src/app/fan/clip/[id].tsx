@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Link, Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions, useHeaderHeight } from "expo-router/react-navigation";
 import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
@@ -513,10 +513,10 @@ export default function FanClipResultScreen() {
     );
   }
 
-  if (!hasAccess) {
+  if (!hasAccess && !fromHistory) {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
-        {historyNavigation ?? <DoneToolbar onPress={handleDone} />}
+        <DoneToolbar onPress={handleDone} />
         <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.fanText} />
       </Screen>
     );
@@ -558,6 +558,20 @@ export default function FanClipResultScreen() {
   const maxFrameHeight = viewportHeight > 0 && actionBarHeight > 0 && aiTagHeight > 0
     ? Math.max(120, viewportHeight - headerHeight - aiTagHeight - 3 * theme.spacing.sm)
     : undefined;
+  const showHistoryPlaceholder = fromHistory && (!hasAccess || clipState.kind === "loading" || isWaiting);
+  const readyMedia = clipState.kind === "ready" && !showHistoryPlaceholder;
+  const historyLoadingLabel = !hasAccess ? "Verific accesul…" : isWaiting ? waitLabel : "Verific clipul…";
+  const player = readyMedia || showHistoryPlaceholder ? (
+    <ClipPlayer
+      aiLabel={aiLabel}
+      videoUrl={null}
+      posterUrl={null}
+      localUri={readyMedia ? clipState.localUri : undefined}
+      loadingLabel={showHistoryPlaceholder ? historyLoadingLabel : undefined}
+      maxFrameHeight={maxFrameHeight}
+      autoPlay={readyMedia && clipState.reveal}
+    />
+  ) : null;
 
   return (
     <Screen contentStyle={styles.screen}>
@@ -576,7 +590,21 @@ export default function FanClipResultScreen() {
         showsVerticalScrollIndicator={clipState.kind === "ready"}
         style={[styles.scrollView, clipState.kind === "ready" && { marginBottom: actionBarHeight }]}
       >
-        {clipState.kind === "loading" ? (
+        {player ? (
+          <View style={styles.readyMedia}>
+            {fromHistory ? (
+              <Link.AppleZoomTarget>
+                <View collapsable={false} style={styles.zoomTarget}>{player}</View>
+              </Link.AppleZoomTarget>
+            ) : player}
+            {readyMedia ? (
+              <View style={styles.aiTag} onLayout={({ nativeEvent }) => setAiTagHeight(nativeEvent.layout.height)}>
+                <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.aiTagText}>{aiLabel}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        {showHistoryPlaceholder ? null : clipState.kind === "loading" ? (
           <StateView kind="loading" label="Verific clipul…" loadingColor={theme.colors.fanText} />
         ) : isWaiting ? (
           showWaitingPreview ? (
@@ -628,19 +656,6 @@ export default function FanClipResultScreen() {
           </StateView>
         ) : (
           <View style={styles.content}>
-            <View style={styles.readyMedia}>
-              <ClipPlayer
-                aiLabel={aiLabel}
-                videoUrl={null}
-                posterUrl={null}
-                localUri={clipState.localUri}
-                maxFrameHeight={maxFrameHeight}
-                autoPlay={clipState.reveal}
-              />
-              <View style={styles.aiTag} onLayout={({ nativeEvent }) => setAiTagHeight(nativeEvent.layout.height)}>
-                <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.aiTagText}>{aiLabel}</Text>
-              </View>
-            </View>
             {clipState.response.warning ? (
               <Text style={styles.warning}>{clipState.response.warning}</Text>
             ) : null}
@@ -808,6 +823,9 @@ const styles = StyleSheet.create({
   },
   readyMedia: {
     gap: theme.spacing.sm,
+  },
+  zoomTarget: {
+    alignSelf: "center",
   },
   title: {
     ...theme.type.title,
