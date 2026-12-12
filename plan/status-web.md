@@ -1,12 +1,12 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 14:40.
+Actualizat: sâmbătă, 12 dec, 15:10.
 
 ## Blocul curent
 
 **13:30–16:30 · Lotul** → următorul control: **15:30** (un clip POV făcut din LRC apare prin `lot` și se redă în aplicație), apoi **16:30** (lotul se vede și se redă în aplicație; W începe corectura, orice ar fi).
 
-**În urmă:** controlul de la 12:30 (primul MP4 în aplicație) nu a fost atins; motorul video a pornit la 14:40. Prima pagină e oprită.
+**Controlul de la 15:30, partea de server: atins la 15:08.** Piesa de probă are un lot de 6 clipuri randate (2 fragmente × POV, Mesaj, Tranziție); `GET /api/songs` și `GET /api/songs/1/lot` răspund pe forma fixture-urilor, iar MP4-urile se servesc cu `Range` prin tunel, în spatele parolei. **Neverificat încă în aplicație, pe telefon** (îl verifică M).
 
 **Împărțirea serverului, de la 14:45 (`plan/03`, „Împărțirea serverului”):**
 - W: piesa, LRC-ul, footages, fragmentele, variantele, versiunile, motorul video, lotul, corectura, aprobarea și `versions.kit_token`, studioul.
@@ -15,6 +15,12 @@ Actualizat: sâmbătă, 12 dec, 14:40.
 - Legătura: la aprobare, W generează tokenul și cheamă `App\Kits\IssueKit::run(...)` cu `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path`, `fragment_start`, `fragment_end`, `lyrics`, `clip_video_path`, `clip_poster_path`, `ai_label`.
 
 ## Făcut
+
+- **Motorul video** (`web/app/Video/RenderPlan.php`): un plan → MP4 1080x1920, 30 fps, H.264 + AAC (loudnorm), eticheta AI vizibilă și în metadate, cartonașul POV, bula „Mesaj netrimis”, versurile pe rând, pista `mov_text`, posterul. Un clip de 8 s iese în ~1,7 s. Fontul Bricolage Grotesque ExtraBold + `OFL.txt` sunt în `web/resources/fonts/`.
+- **Datele și lotul artistului:** tabelele, parserul LRC, piesa de probă (`php artisan seed:demo-song`, `POST /songs/demo`), fragmente după reguli („AI simulat”), planurile celor trei formate, joburile `GenerateBatch` și `RenderVersion`, rutele `GET /api/songs`, `GET /api/songs/{id}/lot`, `POST /api/songs/{id}/generate` (cu `request_id`), `GET /media/versions/…` cu `Range`. 32 de teste trec.
+- Doi workeri porniți de orchestrator: `queue:listen --queue=priority` și `--queue=priority,default` (jurnale în `web/storage/logs/queue-*.log`). Serverul de dev ascultă separat `default`.
+- Politica ngrok lasă `/tiktok/…` fără parolă (cererea lui M, pentru întoarcerea de la login); restul cere parolă în continuare. Tunelul a fost repornit la 15:08 (~2 s).
+- Limita de upload: PHP și nginx-ul Herd au deja 500M.
 
 - Proiectul `web/`: Laravel 13 + Inertia 3 + Vue 3 + TypeScript + Tailwind 4 (kitul oficial Vue, fără autentificare, Pest, SQLite local).
 - Tema Seed (culorile cu sens fix, în `web/resources/css/app.css`) și fontul Bricolage Grotesque pentru titluri, cu subsetul Latin Extended.
@@ -38,16 +44,15 @@ Actualizat: sâmbătă, 12 dec, 14:40.
 
 ## În lucru
 
-- [delegat 14:40, gpt-6-luna, `taskId` …448781b5-c74d-455e-9bfa-71c2bc502d5e] Motorul video: `App\Video\RenderPlan` (plan → MP4 1080x1920 + poster).
-- [delegat 14:40, gpt-6-luna, `taskId` …e273cf79-ba6b-4215-8a62-a5317fd0ab05] Datele și API-ul artistului: tabelele, parserul LRC, piesa demo, fragmente după reguli, planurile, joburile, `GET /api/songs`, `GET /api/songs/{id}/lot`, `POST /api/songs/{id}/generate`, `/media/versions/…`.
+- [delegat 15:10, gpt-6-luna, `taskId` …d8ad1045-b576-4235-91e8-5ea41a0440a0] Aprobarea (`approve` → `kit_token` → `App\Kits\IssueKit::run`) și corectura în cuvinte (`correct`, „Ce am înțeles”, AI simulat, `request_id`).
+- [delegat 15:10, gpt-6-luna, `taskId` …7fa42cb1-b20d-4495-aea4-521b7d7386a2] Finisarea motorului: versurile Lumină pe cuvânt, mișcare lentă pe imaginile statice, „Netrimis” lizibil.
 
 ## Urmează
 
-1. Workerii cozii pe `priority` și `priority,default` (serverul de dev ascultă doar `default`).
-2. 16:30: corectura (`correct`, „Ce am înțeles”, `request_id`), aprobarea → `kit_token` + `App\Kits\IssueKit::run(...)`.
-3. Alegerea fragmentelor cu Claude, versurile pe cuvânt (dacă rămâne timp; altfel tura de noapte).
-4. Noaptea: studioul web (piesă nouă, verificarea versurilor), cei doi utilizatori de hosting și `is_stage`.
-5. De la W: piesa demo (audio + LRC) și imaginile autorizate; cheia AI în `.env` pe server; hostingul stabil.
+1. Verificarea pe telefon a lotului și a corecturii (cu M).
+2. Alegerea fragmentelor și corectura cu Claude, prin `App\Ai\ChoosesFragments` și `App\Ai\InterpretsCorrection` (M s-a oferit să le scrie; așteaptă răspunsul lui W). Fără ele rulează „AI simulat”, afișat ca atare.
+3. Materialele reale ale piesei demo în `web/storage/app/private/demo-song/` (de la W), apoi `php artisan seed:demo-song --fresh`.
+4. Noaptea: studioul web (piesă nouă, verificarea versurilor), cei doi utilizatori de hosting și `is_stage`, cheia AI în `.env`, hostingul stabil.
 
 ## Bug-uri cunoscute
 
