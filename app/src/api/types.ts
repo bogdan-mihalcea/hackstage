@@ -225,6 +225,44 @@ export interface KitOpenRequest {
   entry: KitEntry;
 }
 
+export interface Campaign {
+  id: number;
+  partner_name: string;
+  title: string;
+  reward: string;
+  rules: string;
+  hashtag: string;
+  ends_at: string;
+  entry_open: boolean;
+}
+
+export type CampaignEntryStatus = "trimisa" | "verificata" | "respinsa" | "castigatoare";
+
+export interface CampaignEntryMetrics {
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  measured_at: string;
+}
+
+export interface CampaignEntry {
+  code: string;
+  status: CampaignEntryStatus;
+  post_url: string;
+  post: {
+    author: string | null;
+    title: string | null;
+    thumbnail_url: string | null;
+  };
+  metrics: CampaignEntryMetrics | null;
+  tiktok_connected: boolean;
+}
+
+export interface TikTokConnectResponse {
+  url: string | null;
+}
+
 export interface KitOpenResponse {
   version_id: number;
   title: string;
@@ -247,6 +285,7 @@ export interface KitOpenResponse {
     font_size: number;
   };
   ai_label: string;
+  campaign?: Campaign | null;
 }
 
 export interface FanClipVideoFile {
@@ -276,6 +315,7 @@ interface FanClipResponseDetails {
   poster_url: string | null;
   render_ms: number | null;
   display_consent: boolean;
+  entry?: CampaignEntry | null;
 }
 
 export type FanClipResponse = FanClipResponseDetails &

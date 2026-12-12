@@ -104,5 +104,15 @@
     "max_width": 0.84,
     "font_size": 0.052
   },
-  "ai_label": "Montaj asistat de AI"
+  "ai_label": "Montaj asistat de AI",
+  "campaign": {
+    "id": 71,
+    "partner_name": "Festival demo",
+    "title": "Drumul de hârtie",
+    "reward": "2 abonamente de 3 zile",
+    "rules": "Postează clipul public și păstrează-l până la finalul evenimentului.",
+    "hashtag": "#DrumulDeHartie",
+    "ends_at": "2026-12-13T10:00:00+02:00",
+    "entry_open": true
+  }
 }

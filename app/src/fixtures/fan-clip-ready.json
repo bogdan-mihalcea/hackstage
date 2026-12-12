@@ -6,5 +6,6 @@
   "video_url": "https://seed.example/media/fan-clips/501.mp4",
   "poster_url": "https://seed.example/media/fan-clips/501.jpg",
   "render_ms": 4280,
-  "display_consent": false
+  "display_consent": false,
+  "entry": null
 }

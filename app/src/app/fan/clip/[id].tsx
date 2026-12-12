@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
@@ -85,6 +85,10 @@ export default function FanClipResultScreen() {
   const requestInFlight = useRef(false);
   const consentInFlight = useRef(false);
   const saveInFlight = useRef(false);
+  const savedMetricSent = useRef(false);
+  const sharedMetricSent = useRef(false);
+  const readyFanKey = useRef<string | null>(null);
+  const entryRefreshInFlight = useRef(false);
   const currentRequest = useRef("");
   const statusRef = useRef<FanClipResponse["status"] | null>(null);
 
@@ -159,6 +163,7 @@ export default function FanClipResultScreen() {
       statusRef.current = "gata";
       setConsent(readyResponse.display_consent);
       setConsentError(false);
+      readyFanKey.current = fanKey;
       setClipState({ kind: "ready", response: readyResponse, localUri, fanKey });
     } catch (error: unknown) {
       if (!mounted.current || currentRequest.current !== requestKey) return;
@@ -178,12 +183,32 @@ export default function FanClipResultScreen() {
     const requestKey = `${clipId}:${attempt}`;
     currentRequest.current = requestKey;
     statusRef.current = null;
+    readyFanKey.current = null;
     setClipState({ kind: "loading" });
     void loadClip(requestKey);
     return () => {
       if (currentRequest.current === requestKey) currentRequest.current = "";
     };
   }, [attempt, clipId, hasAccess, loadClip]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const fanKey = readyFanKey.current;
+      if (!fanKey || entryRefreshInFlight.current) return;
+      entryRefreshInFlight.current = true;
+      void api.fanClip(clipId, fanKey)
+        .then((response) => {
+          if (response.status !== "gata") return;
+          setClipState((current) => current.kind === "ready"
+            ? { ...current, response: { ...current.response, entry: response.entry ?? null } }
+            : current);
+        })
+        .catch((error: unknown) => {
+          if (isAccessError(error)) redirectForAccess();
+        })
+        .finally(() => { entryRefreshInFlight.current = false; });
+    }, [clipId, redirectForAccess]),
+  );
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
@@ -233,7 +258,7 @@ export default function FanClipResultScreen() {
     }
   }, [clipId, clipState, consent, redirectForAccess]);
 
-  const saveClip = useCallback(async (localUri: string) => {
+  const saveClip = useCallback(async (localUri: string, fanKey: string) => {
     if (saveInFlight.current || saveState === "saved") return;
     saveInFlight.current = true;
     setSaveState("saving");
@@ -245,6 +270,10 @@ export default function FanClipResultScreen() {
       }
       await saveToLibraryAsync(localUri);
       setSaveState("saved");
+      if (!savedMetricSent.current) {
+        savedMetricSent.current = true;
+        void api.markSaved(clipId, fanKey).catch(() => undefined);
+      }
       AccessibilityInfo.announceForAccessibility("Clipul a fost salvat în Poze.");
       haptics.success();
     } catch {
@@ -252,7 +281,7 @@ export default function FanClipResultScreen() {
     } finally {
       saveInFlight.current = false;
     }
-  }, [saveState]);
+  }, [clipId, saveState]);
 
   // Pops back to the start screen, so no finished fan screens stay underneath it.
   const finish = useCallback(() => router.dismissTo("/"), [router]);
@@ -264,13 +293,13 @@ export default function FanClipResultScreen() {
     }
 
     Alert.alert("Clipul nu e salvat", "După ce ieși, nu îl mai poți deschide din Seed.", [
-      { text: "Salvează în Poze", onPress: () => void saveClip(clipState.localUri) },
+      { text: "Salvează în Poze", onPress: () => void saveClip(clipState.localUri, clipState.fanKey) },
       { text: "Ieși fără să salvezi", style: "destructive", onPress: finish },
       { text: "Rămâi", style: "cancel" },
     ]);
   }, [clipState, finish, saveClip, saveState]);
 
-  const shareClip = useCallback(async (localUri: string) => {
+  const shareClip = useCallback(async (localUri: string, kitToken?: string) => {
     setShareUnavailable(false);
     try {
       if (!(await Sharing.isAvailableAsync())) {
@@ -278,6 +307,10 @@ export default function FanClipResultScreen() {
         return;
       }
       await Sharing.shareAsync(localUri, { mimeType: "video/mp4" });
+      if (kitToken && !sharedMetricSent.current) {
+        sharedMetricSent.current = true;
+        void api.markShared(kitToken).catch(() => undefined);
+      }
     } catch {
       setShareUnavailable(true);
     }
@@ -293,6 +326,7 @@ export default function FanClipResultScreen() {
   }
 
   const aiLabel = (token ? recallKit(token)?.kit.ai_label : undefined) || "Montaj asistat de AI";
+  const campaign = token ? recallKit(token)?.kit.campaign ?? null : null;
 
   return (
     <Screen contentStyle={styles.screen}>
@@ -352,7 +386,7 @@ export default function FanClipResultScreen() {
               disabled={saveState === "saving" || saveState === "saved"}
               icon={saveState === "saved" ? "checkmark" : undefined}
               label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
-              onPress={() => void saveClip(clipState.localUri)}
+              onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
               variant="filled"
             />
             {saveState === "denied" ? (
@@ -373,10 +407,45 @@ export default function FanClipResultScreen() {
               accessibilityLabel="Deschide opțiunile de partajare a clipului."
               color="pink"
               label="Distribuie"
-              onPress={() => void shareClip(clipState.localUri)}
+              onPress={() => void shareClip(clipState.localUri, token)}
             />
             {shareUnavailable ? (
               <Text accessibilityRole="alert" style={styles.quietError}>Nu pot deschide opțiunile de partajare. Încearcă din nou.</Text>
+            ) : null}
+            {clipState.response.entry ? (
+              <View style={styles.campaignCard}>
+                <Text style={styles.campaignTitle}>Ești în concurs</Text>
+                <Text style={styles.campaignCode}>{clipState.response.entry.code}</Text>
+                <Button
+                  accessibilityLabel="Vezi înscrierea ta la concurs."
+                  color="pink"
+                  label="Vezi înscrierea"
+                  onPress={() => router.push({
+                    pathname: "/fan/clip/[id]/concurs",
+                    params: { id: String(clipId), token: token ?? "" },
+                  } as never)}
+                  variant="toned"
+                />
+              </View>
+            ) : campaign ? (
+              campaign.entry_open ? (
+                <View style={styles.campaignCard}>
+                  <Text style={styles.campaignTitle}>Intră în concurs</Text>
+                  <Text style={styles.campaignText}>Premiu: {campaign.reward}</Text>
+                  <Button
+                    accessibilityLabel="Intră în concurs și înscrie postarea ta de pe TikTok."
+                    color="pink"
+                    label="Intră în concurs"
+                    onPress={() => router.push({
+                      pathname: "/fan/clip/[id]/concurs",
+                      params: { id: String(clipId), token: token ?? "" },
+                    } as never)}
+                    variant="toned"
+                  />
+                </View>
+              ) : (
+                <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
+              )
             ) : null}
             <Button
               accessibilityLabel={CAPTURE_MODE === "camera"
@@ -482,6 +551,38 @@ const styles = StyleSheet.create({
   },
   messageBlock: {
     gap: theme.spacing.sm,
+  },
+  campaignCard: {
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.pink,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+  },
+  campaignTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  campaignCode: {
+    color: theme.colors.pink,
+    fontFamily: theme.fonts.title,
+    fontSize: 28,
+    lineHeight: 34,
+  },
+  campaignText: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  campaignClosed: {
+    color: theme.colors.pink,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    fontWeight: "700",
   },
   consentRow: {
     minHeight: 48,

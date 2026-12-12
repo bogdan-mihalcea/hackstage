@@ -13,6 +13,7 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { formatCampaignEndDate } from "@/lib/format";
 import { theme } from "@/theme";
 
 type KitState =
@@ -170,6 +171,18 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
           {kit.title} · {kit.artist}
         </Text>
         <Text style={styles.prompt}>{kit.fan_prompt}</Text>
+        {kit.campaign ? (
+          <View style={styles.campaignCard}>
+            <Text style={styles.campaignEyebrow}>{kit.campaign.partner_name} · Concurs</Text>
+            <Text style={styles.campaignTitle}>{kit.campaign.title}</Text>
+            <Text style={styles.campaignReward}>Premiu: {kit.campaign.reward}</Text>
+            <Text style={styles.campaignText}>{kit.campaign.rules}</Text>
+            <Text style={styles.campaignText}>Până pe {formatCampaignEndDate(kit.campaign.ends_at)}</Text>
+            {!kit.campaign.entry_open ? (
+              <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
+            ) : null}
+          </View>
+        ) : null}
         <Text style={styles.instruction}>Doar un obiect. Fără oameni în cadru.</Text>
       </View>
 
@@ -231,6 +244,44 @@ const styles = StyleSheet.create({
     color: theme.colors.muted,
     fontFamily: theme.fonts.body,
     fontSize: 14,
+  },
+  campaignCard: {
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.pink,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+  },
+  campaignEyebrow: {
+    color: theme.colors.pink,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  campaignTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.titleSemi,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  campaignReward: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.body,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  campaignText: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  campaignClosed: {
+    color: theme.colors.pink,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    fontWeight: "700",
   },
   instruction: {
     color: theme.colors.text,

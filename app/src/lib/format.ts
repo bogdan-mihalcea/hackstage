@@ -38,6 +38,26 @@ export function formatElementCount(count: number): string {
   return value === 1 ? "un element" : numericNoun(value, "element", "elemente");
 }
 
+export function formatCampaignEndDate(value: string): string {
+  const date = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short" }).format(new Date(value));
+  const time = new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  return `${date}, ${time}`;
+}
+
+export function formatTikTokMetrics(metrics: {
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+}): string[] {
+  return [
+    numericNoun(metrics.views, "vizualizare", "vizualizări"),
+    numericNoun(metrics.likes, "like", "like-uri"),
+    numericNoun(metrics.comments, "comentariu", "comentarii"),
+    numericNoun(metrics.shares, "distribuire", "distribuiri"),
+  ];
+}
+
 export function formatSpokenSeconds(seconds: number): string {
   const value = Math.max(0, Math.floor(seconds));
   return value === 1 ? "o secundă" : numericNoun(value, "secundă", "secunde");

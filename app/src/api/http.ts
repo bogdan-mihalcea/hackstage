@@ -125,6 +125,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiRequestError(message, "server", response.status);
   }
 
+  if (response.status === 204 || body.length === 0) return undefined as T;
+
   try {
     return JSON.parse(body) as T;
   } catch {
