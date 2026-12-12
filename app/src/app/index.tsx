@@ -62,7 +62,9 @@ function CampaignCard({ campaign, attempt }: { campaign: CampaignListItem; attem
           <Text style={styles.meta}>{kit.artist} · {kit.title}</Text>
           <Text accessibilityRole="header" style={styles.cardTitle}>{campaign.title}</Text>
           <Text style={styles.reward}>Premiu: {campaign.reward}</Text>
-          <Text style={styles.meta}>Până pe {formatCampaignEndDate(campaign.ends_at)}</Text>
+          {campaign.ends_at ? (
+            <Text style={styles.meta}>Până pe {formatCampaignEndDate(campaign.ends_at)}</Text>
+          ) : null}
         </View>
       </View>
       {campaign.entry_open ? (

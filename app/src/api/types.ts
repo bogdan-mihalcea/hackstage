@@ -232,7 +232,8 @@ export interface Campaign {
   reward: string;
   rules: string;
   hashtag: string;
-  ends_at: string;
+  // The server allows a campaign without an end date.
+  ends_at: string | null;
   entry_open: boolean;
 }
 

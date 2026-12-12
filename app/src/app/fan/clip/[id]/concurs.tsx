@@ -358,7 +358,9 @@ export default function FanContestScreen() {
               <Text style={styles.campaignEyebrow}>{campaign.partner_name} · {campaign.title}</Text>
               <Text style={styles.campaignReward}>Premiu: {campaign.reward}</Text>
               <Text style={styles.bodyText}>{campaign.rules}</Text>
-              <Text style={styles.bodyText}>Până pe {formatCampaignEndDate(campaign.ends_at)}</Text>
+              {campaign.ends_at ? (
+                <Text style={styles.bodyText}>Până pe {formatCampaignEndDate(campaign.ends_at)}</Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -377,7 +379,7 @@ export default function FanContestScreen() {
                 <Text style={styles.bodyText}>
                   Salvează clipul în Poze, apoi postează-l pe TikTok cu {campaign?.hashtag ?? "hashtagul concursului"}.
                 </Text>
-                {campaign ? (
+                {campaign?.hashtag ? (
                   <Button
                     accessibilityLabel={copied ? `Hashtagul ${campaign.hashtag} a fost copiat.` : `Copiază hashtagul ${campaign.hashtag} în clipboard.`}
                     color="pink"

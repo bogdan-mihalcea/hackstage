@@ -183,7 +183,9 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
             <Text style={styles.campaignTitle}>{kit.campaign.title}</Text>
             <Text style={styles.campaignReward}>Premiu: {kit.campaign.reward}</Text>
             <Text style={styles.campaignText}>{kit.campaign.rules}</Text>
-            <Text style={styles.campaignText}>Până pe {formatCampaignEndDate(kit.campaign.ends_at)}</Text>
+            {kit.campaign.ends_at ? (
+              <Text style={styles.campaignText}>Până pe {formatCampaignEndDate(kit.campaign.ends_at)}</Text>
+            ) : null}
             {!kit.campaign.entry_open ? (
               <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
             ) : null}
