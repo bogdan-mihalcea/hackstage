@@ -13,6 +13,7 @@ import {
 import { api } from "@/api";
 import { ApiRequestError } from "@/api/http";
 import { saveAccess, type DemoAccess } from "@/api/access";
+import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { theme } from "@/theme";
@@ -34,6 +35,14 @@ export default function AccessScreen() {
     motiv === "respins" ? "Cod de acces greșit" : null,
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Development only: lets the shell run on fixtures before the server is reachable.
+  const [source, setSourceValue] = useState<DataSource | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribe(setSourceValue);
+    void getSource().then(setSourceValue);
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     if (motiv === "respins") setError("Cod de acces greșit");
@@ -82,13 +91,13 @@ export default function AccessScreen() {
                 accessibilityLabel="Utilizator"
                 autoCapitalize="none"
                 autoCorrect={false}
-                autoComplete="username"
+                autoComplete="off"
                 onChangeText={setUser}
                 placeholder="Utilizator"
                 placeholderTextColor={theme.colors.muted}
                 returnKeyType="next"
                 style={styles.input}
-                textContentType="username"
+                textContentType="none"
                 value={user}
               />
             </View>
@@ -99,7 +108,7 @@ export default function AccessScreen() {
                 accessibilityLabel="Parolă"
                 autoCapitalize="none"
                 autoCorrect={false}
-                autoComplete="current-password"
+                autoComplete="off"
                 onChangeText={setPassword}
                 onSubmitEditing={() => void submit()}
                 placeholder="Parolă"
@@ -107,7 +116,7 @@ export default function AccessScreen() {
                 returnKeyType="done"
                 secureTextEntry
                 style={styles.input}
-                textContentType="password"
+                textContentType="oneTimeCode"
                 value={password}
               />
             </View>
@@ -125,6 +134,15 @@ export default function AccessScreen() {
               disabled={isSubmitting}
               onPress={() => void submit()}
             />
+
+            {__DEV__ && source !== null ? (
+              <Button
+                label={`Date de probă / Server · ${source === "fixtures" ? "Date de probă" : "Server"}`}
+                color="neutral"
+                variant="toned"
+                onPress={() => void setSource(source === "fixtures" ? "server" : "fixtures")}
+              />
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
