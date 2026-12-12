@@ -87,6 +87,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('variant_id')->constrained()->cascadeOnDelete();
             $table->unsignedInteger('number');
+            $table->string('author');
             $table->unsignedBigInteger('parent_id')->nullable();
             $table->json('plan');
             $table->text('instruction')->nullable();
