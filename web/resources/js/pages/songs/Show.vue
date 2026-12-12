@@ -10,6 +10,8 @@ import {
     type StudioBatch,
 } from '@/components/studio/song';
 import SongCover from '@/components/studio/SongCover.vue';
+import SongInsights from '@/components/studio/SongInsights.vue';
+import type { SongInsightsData } from '@/components/studio/songInsights';
 import SongStageBadge from '@/components/studio/SongStageBadge.vue';
 import SongStatus from '@/components/studio/SongStatus.vue';
 
@@ -57,6 +59,7 @@ const props = defineProps<{
     }[];
     audio_url: string;
     batch: StudioBatch | null;
+    insights: SongInsightsData;
 }>();
 
 function editableLyrics(lyrics: Lyric[]): EditableLyric[] {
@@ -782,6 +785,15 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                 </ul>
             </section>
         </section>
+
+        <SongInsights
+            v-if="
+                lyrics.length &&
+                ['versuri', 'analiza', 'gata'].includes(song.status)
+            "
+            :insights="insights"
+            class="mt-6 sm:mt-8"
+        />
 
         <LotBoard
             v-if="showLot"

@@ -8,6 +8,7 @@ use App\Models\Song;
 use App\Models\Version;
 use App\Songs\ExpireStaleWork;
 use App\Songs\StoreStudioSong;
+use App\Studio\SongInsights;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class StudioSongController extends Controller
         return redirect()->route('songs.show', $song);
     }
 
-    public function show(Song $song, ExpireStaleWork $expiry): Response
+    public function show(Song $song, ExpireStaleWork $expiry, SongInsights $insights): Response
     {
         $expiry->runThrottled(Song::query()->whereKey($song->id), 'song:'.$song->id);
         $song->refresh();
@@ -68,6 +69,7 @@ class StudioSongController extends Controller
             ]),
             'audio_url' => route('media.songs.audio', $song, absolute: false),
             'batch' => fn () => $this->batchData($song),
+            'insights' => fn () => $insights->for($song),
             'has_kit' => fn () => $song->variants()->whereHas('versions', fn ($query) => $query->whereNotNull('kit_token'))->exists(),
         ]);
     }
