@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 01:31
+Actualizat: dum. 13 dec., 01:37
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -118,8 +118,11 @@ Actualizat: dum. 13 dec., 01:31
 - A29 · Setări cu secțiuni și comutator SwiftUI, selector nativ Principal / Rezervă (99a2767, 41c5e2f). La schimbarea serverului, fiecare formular de acces își pierde valorile anterioare. Sol a probat ambele surse, ambele servere fără trimitere, anularea resetării și navigarea la artist pe iPhone 17 Pro simulat.
 - 01:31 · Build-uri Release pe simulator și pentru telefon la 41c5e2f, semnătură verificată și aplicație actualizată pe iPhone-ul lui Bogdan. TypeScript, git diff --check, 29 verificări locale ale rezultatului și probe simulate pentru expirare, răspunsuri vechi și schimbări de sesiune au trecut. Fără postări sau acces TikTok real.
 
+- A30 · README în engleză la rădăcină și ghid scurt în app (b216614, 7d7662e). Am verificat 92 de legături interne în cele două documente, 22 de rute, comenzile proiectului și sintaxa celor 6 blocuri shell din ghidul principal. Am regenerat tipurile locale Expo Router în copia de documentare și am repetat verificarea TypeScript cu succes. Nicio modificare în web.
+- 01:37 · Probă integrată pe iPhone 17e simulat cu Release 41c5e2f și date de probă. Din istoric la clip pe pauză → foaie de concurs la jumătate → extindere prin gest → închidere → salvare în Poze → revenire prin gest. Din festival am parcurs piesa, invitația, alegerea unei filmări de 4 s, previzualizarea cu versuri, redarea automată o singură dată, premiul vizibil, salvarea, Gata și revenirea. Am comutat Principal → Rezervă → Principal pe date de probă, fără trimiterea vreunui formular. Metro de test oprit. De verificat pe iPhone fizic cu serverul Principal, inclusiv haptica în timpul capturii și tastatura în concurs.
+
 ## În lucru
-- README extins în engleză și ultima probă integrată cu date locale pe simulator.
+- Nicio implementare delegată activă. Funcțiile iOS și documentația cerute sunt pe main.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -155,6 +158,7 @@ Actualizat: dum. 13 dec., 01:31
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 01:37 · README-ul de la rădăcină descrie ambele proiecte. Ghidul scurt din app trimite la aceleași instrucțiuni, pentru a evita pașii generici de resetare din șablonul Expo.
 - 01:31 · Glisarea oferă deschidere și refilmare prin invitație. La schimbarea serverului golim inclusiv formularele de acces aflate în fundal. README-ul proiectului va fi în engleză, cu textele interfeței păstrate în română.
 - 01:21 · Păstrăm playerul și poziția la intrarea pe tot ecranul. Concursul se deschide la jumătate pentru ca fanul să vadă clipul în spate.
 - 01:13 · M a aprobat cele șase îmbunătățiri native și documentația repository-ului. Păstrăm playerul integrat, identitatea Festival și rutele existente.
