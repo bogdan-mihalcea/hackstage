@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 15:51.
+Actualizat: sâmbătă, 12 dec, 15:54.
 
 ## Blocul curent
 
@@ -13,6 +13,8 @@ Actualizat: sâmbătă, 12 dec, 15:51.
 - Legătura: la aprobare, W generează tokenul și cheamă `App\Kits\IssueKit::run(...)` cu `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path`, `fragment_start`, `fragment_end`, `lyrics`, `clip_video_path`, `clip_poster_path`, `ai_label`.
 
 ## Făcut
+
+- Jobul lotului folosește `App\Ai\ChoosesFragments` când e legat: răspunsul e validat în cod (`web/app/Songs/FragmentsFromAi.php`), altfel rulează regulile, cu `ai_mode` = `simulat`. Comis local, nepublicat încă (așteaptă studioul).
 
 - **Aprobarea și corectura în cuvinte** (15:49): `POST /api/variants/{id}/approve` (token de 10 caractere, `App\Kits\IssueKit::run`, repetabilă), `POST /api/variants/{id}/correct` (`request_id`, AI simulat, „Ce am înțeles”: `changed` / `kept` / `rejected`, respingere cu explicație), `lot` cu `kit`, `corrections_count`, `correction_seconds`. 81 de teste trec.
 - **Motorul, finisat:** versurile Lumină pe cuvânt, mișcare lentă pe imaginile statice, „Netrimis” mai mare. Un clip de 13 s iese în ~6,5 s singur (~13 s când se randează trei deodată).
@@ -45,7 +47,7 @@ Actualizat: sâmbătă, 12 dec, 15:51.
 
 ## În lucru
 
-- [delegat 15:51, gpt-6.2-sol ultrafast, `taskId` …6b242282-b138-4e66-8ffe-c9ad11958e9b] Jobul lotului folosește `App\Ai\ChoosesFragments` când e legat (validare în cod, `ai_mode` = `claude`), altfel regulile.
+- [delegat 15:54, gpt-6.2-sol ultrafast, `taskId` …f7efa195-874b-4a8e-91a5-7d4e935b86f2] Serviciile AI peste Codex CLI local (`web/app/Ai/Codex/`): alegerea fragmentelor și corectura, cu schemă JSON strictă; pornite cu `SEED_AI_DRIVER=codex`.
 - [delegat 15:51, gpt-6.2-sol ultrafast, `taskId` …8c26adde-0bb9-43c9-a168-a4453a3fc6a9] Studioul web: „Piesă nouă” (audio + LRC + imagini), `PrepareSong`, „Verifică versurile”, pornirea lotului.
 
 ## Urmează
@@ -66,6 +68,8 @@ Actualizat: sâmbătă, 12 dec, 15:51.
 - Implementatorul (gpt-6-luna, xhigh) a expirat la o sarcină mare dată dintr-o bucată. Sarcinile se dau în pași mici, cu commit după fiecare.
 
 ## Decizii
+
+- **AI-ul rulează prin Codex CLI de pe laptop, nu cu o cheie în `.env` (decizia lui W, 15:54).** Testat de orchestrator: o corectură a întors operații valide în ~10 s. Consecințe: (1) eticheta cinstită e `codex`, nu `claude`; aplicația lui M afișează „Claude” pentru orice nu e `simulat` și are tipurile `claude | simulat` → **de anunțat lui M** (schimbare de contract și de text); `plan/06` scrie „Claude”. (2) AI-ul merge doar cât serverul e pe acest laptop, cu CLI-ul autentificat; pe un hosting fără CLI rămâne „AI simulat”.
 
 - **Implementatorul e `gpt-6.2-sol` cu `serviceTier: "ultrafast"` (decizia lui W, 15:50)**, în locul lui `gpt-6-luna`; efortul rămâne `xhigh`.
 - PATH-ul cererilor web primește `/opt/homebrew/bin` (`config/seed.php`, `extra_path`): PHP-FPM din Herd nu vedea FFmpeg, așa că aprobarea (IssueKit) mergea din artisan și pica prin HTTP.
