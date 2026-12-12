@@ -60,13 +60,13 @@ export default function RootLayout() {
         <Stack.Screen name="artist/[songId]/index" options={{ title: "Clipuri" }} />
         <Stack.Screen name="artist/[songId]/clip/[variantId]" options={{ title: "Clip" }} />
         <Stack.Screen name="artist/[songId]/kit/[variantId]" options={{ title: "Kit de fan" }} />
-        <Stack.Screen name="fan/index" options={{ title: "Scanează un kit" }} />
+        <Stack.Screen name="fan/index" options={{ title: "Scanează codul" }} />
         <Stack.Screen name="fan/kit/[token]" options={{ title: "Invitație" }} />
         <Stack.Screen
           name="fan/kit/[token]/filmare"
           options={{ title: "Filmare", headerBackVisible: false, gestureEnabled: false }}
         />
-        <Stack.Screen name="fan/kit/[token]/camera" options={{ headerShown: false }} />
+        <Stack.Screen name="fan/kit/[token]/camera" options={{ title: "Cameră", headerShown: false }} />
         <Stack.Screen
           name="fan/clip/[id]"
           options={{ title: "Clipul tău", headerBackVisible: false, gestureEnabled: false }}

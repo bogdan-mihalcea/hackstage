@@ -12,13 +12,14 @@ import {
 } from "react-native";
 import * as Crypto from "expo-crypto";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { File } from "expo-file-system";
 import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Circle, Svg } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ApiRequestError } from "@/api/http";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
@@ -27,6 +28,7 @@ import { recallKit } from "@/fan/kit-session";
 import { savePendingClip } from "@/fan/pending-clip";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { haptics } from "@/lib/haptics";
+import { secondsForVoiceOver } from "@/lib/copy";
 import { theme } from "@/theme";
 
 type CameraPhase = "pregatire" | "gata" | "numaratoare" | "filmare" | "salvare";
@@ -39,7 +41,8 @@ interface ActiveCapture {
   discard: boolean;
 }
 
-const PREPARATION_ERROR = "Nu am putut pregăti piesa. Încearcă din nou.";
+const PREPARATION_ERROR = "Nu pot încărca piesa. Încearcă din nou.";
+const ACCESS_ERROR = "Acces refuzat. Verifică numele de utilizator și parola.";
 
 function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
@@ -74,7 +77,6 @@ export default function FanKitCameraScreen() {
   const [cameraAvailableChecked, setCameraAvailableChecked] = useState(false);
   const [cameraUnavailable, setCameraUnavailable] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
-  const [facing, setFacing] = useState<CameraType>("back");
   const [phase, setPhase] = useState<CameraPhase>("pregatire");
   const [countdown, setCountdown] = useState(3);
   const [audioUri, setAudioUri] = useState<string | null>(null);
@@ -155,7 +157,7 @@ export default function FanKitCameraScreen() {
       setAudioUri(localUri);
     } catch (error: unknown) {
       if (!mountedRef.current || sequence !== preparationSequenceRef.current) return;
-      setPreparationError(error instanceof Error ? error.message : PREPARATION_ERROR);
+      setPreparationError(error instanceof ApiRequestError && error.kind === "access" ? ACCESS_ERROR : PREPARATION_ERROR);
     }
   }, [kit, player, token, transitionTo]);
 
@@ -196,7 +198,7 @@ export default function FanKitCameraScreen() {
 
     if (!result?.uri) {
       if (capture.discard || !mountedRef.current) return;
-      setRecordingMessage("Nu am putut salva filmarea. Încearcă din nou.");
+      setRecordingMessage("Filmarea nu s-a salvat. Filmează din nou.");
       transitionTo("gata");
       return;
     }
@@ -214,7 +216,7 @@ export default function FanKitCameraScreen() {
 
     if (durationMs < kit.limits.min_seconds * 1_000) {
       deleteLocalFile(result.uri);
-      setRecordingMessage(`Filmarea are sub ${kit.limits.min_seconds} s. Mai filmează o dată.`);
+      setRecordingMessage(`Filmarea e prea scurtă. Filmează cel puțin ${kit.limits.min_seconds} s.`);
       transitionTo("gata");
       return;
     }
@@ -241,7 +243,7 @@ export default function FanKitCameraScreen() {
     } catch (error: unknown) {
       deleteLocalFile(result.uri);
       if (!mountedRef.current) return;
-      setRecordingMessage(error instanceof Error ? error.message : "Nu am putut pregăti filmarea. Încearcă din nou.");
+      setRecordingMessage("Nu am putut păstra filmarea. Filmează din nou.");
       transitionTo("gata");
     }
   }, [kit, player, router, token, transitionTo]);
@@ -277,7 +279,7 @@ export default function FanKitCameraScreen() {
     } catch {
       player.pause();
       setCaptureBusy(false);
-      setRecordingMessage("Nu am putut porni filmarea. Încearcă din nou.");
+      setRecordingMessage("Filmarea nu a pornit. Încearcă din nou.");
       transitionTo("gata");
       return;
     }
@@ -322,7 +324,7 @@ export default function FanKitCameraScreen() {
       transitionTo("numaratoare");
     } catch {
       countdownStartingRef.current = false;
-      setRecordingMessage("Nu am putut porni piesa. Încearcă din nou.");
+      setRecordingMessage("Piesa nu a pornit. Încearcă din nou.");
     }
   }, [audioReady, cameraReady, captureBusy, player, transitionTo]);
 
@@ -404,6 +406,8 @@ export default function FanKitCameraScreen() {
 
   const lyric = kit ? currentLyricLine(kit.lyrics, lyricPosition) : null;
   const maxDurationMs = (kit?.limits.max_seconds ?? 1) * 1_000;
+  const minDurationSeconds = kit?.limits.min_seconds ?? 0;
+  const elapsedSeconds = Math.floor(elapsedMs / 1_000);
   const progress = Math.max(0, Math.min(1, elapsedMs / maxDurationMs));
   const ringRadius = 43;
   const ringCircumference = 2 * Math.PI * ringRadius;
@@ -417,7 +421,7 @@ export default function FanKitCameraScreen() {
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
           <ActivityIndicator color={theme.colors.pink} />
-          <Text style={styles.status}>Verific accesul la kit…</Text>
+          <Text style={styles.status}>Verific invitația…</Text>
         </SafeAreaView>
       </View>
     );
@@ -428,11 +432,12 @@ export default function FanKitCameraScreen() {
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
           <Text accessibilityRole="alert" style={styles.permissionMessage}>
-            Camera nu e disponibilă pe acest dispozitiv.
+            Camera nu e disponibilă. Alege o filmare din Poze.
           </Text>
           <Button
             color="pink"
-            label="Alege din galerie"
+            accessibilityLabel="Alege o filmare din aplicația Poze."
+            label="Alege din Poze"
             onPress={() => router.replace({ pathname: "/fan/kit/[token]/filmare", params: { token } } as never)}
             variant="filled"
           />
@@ -446,7 +451,7 @@ export default function FanKitCameraScreen() {
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
           <ActivityIndicator color={theme.colors.pink} />
-          <Text style={styles.status}>Verific permisiunea camerei…</Text>
+          <Text style={styles.status}>Verific accesul la cameră…</Text>
         </SafeAreaView>
       </View>
     );
@@ -461,15 +466,22 @@ export default function FanKitCameraScreen() {
           </Pressable>
           <Text style={styles.permissionMessage}>
             {permission.canAskAgain
-              ? "Seed are nevoie de cameră ca să filmezi clipul."
-              : "Camera e oprită pentru Seed. O poți porni din Setări."}
+              ? "Seed folosește camera ca să filmezi un obiect pentru clipul tău."
+              : "Seed nu are acces la cameră. Îl poți activa în Configurări."}
           </Text>
           {permission.canAskAgain ? (
-            <Button color="pink" label="Permite camera" onPress={() => void requestPermission()} variant="filled" />
+            <Button
+              accessibilityLabel="Continuă la cererea de acces la cameră."
+              color="pink"
+              label="Continuă"
+              onPress={() => void requestPermission()}
+              variant="filled"
+            />
           ) : (
             <Button
+              accessibilityLabel="Deschide Configurări pentru a permite accesul Seed la cameră."
               color="pink"
-              label="Deschide Setările"
+              label="Deschide Configurări"
               onPress={() => void Linking.openSettings().catch(() => undefined)}
               variant="filled"
             />
@@ -487,7 +499,7 @@ export default function FanKitCameraScreen() {
       {cameraCanMount ? (
         <CameraView
           active={isForeground}
-          facing={facing}
+          facing="back"
           mode="video"
           mute
           onCameraReady={() => setCameraReady(true)}
@@ -508,7 +520,13 @@ export default function FanKitCameraScreen() {
             {preparationError ? (
               <>
                 <Text accessibilityRole="alert" style={styles.permissionMessage}>{preparationError}</Text>
-                <Button color="pink" label="Reîncearcă" onPress={retryPreparation} variant="filled" />
+                <Button
+                  accessibilityLabel="Încearcă din nou încărcarea piesei."
+                  color="pink"
+                  label="Încearcă din nou"
+                  onPress={retryPreparation}
+                  variant="filled"
+                />
               </>
             ) : (
               <>
@@ -525,23 +543,18 @@ export default function FanKitCameraScreen() {
         ) : isCameraPhase ? (
           <>
             <View style={styles.topBar}>
-              <Pressable accessibilityLabel="Înapoi la invitație" accessibilityRole="button" onPress={returnToInvitation} style={styles.roundControl}>
+              <Pressable
+                accessibilityLabel={phase === "filmare"
+                  ? "Renunță la filmare și revino la invitație."
+                  : "Închide camera și revino la invitație."}
+                accessibilityRole="button"
+                onPress={returnToInvitation}
+                style={styles.roundControl}
+              >
                 <Icon name="xmark" size={23} color="white" />
               </Pressable>
-              <Text numberOfLines={1} style={styles.topCaption}>Piesa se aude în timp ce filmezi</Text>
-              {phase === "gata" ? (
-                <Pressable
-                  accessibilityLabel="Schimbă camera"
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setCameraReady(false);
-                    setFacing((current) => current === "back" ? "front" : "back");
-                  }}
-                  style={styles.roundControl}
-                >
-                  <Icon name="arrow.triangle.2.circlepath.camera" size={26} color="white" />
-                </Pressable>
-              ) : <View style={styles.roundControl} />}
+              <Text numberOfLines={1} style={styles.topCaption}>Auzi piesa cât filmezi</Text>
+              <View style={styles.roundControl} />
             </View>
 
             {phase === "numaratoare" ? (
@@ -553,8 +566,11 @@ export default function FanKitCameraScreen() {
             {phase === "filmare" ? (
               <>
                 <View style={styles.recordingBadge}>
-                  <Text style={styles.recordingBadgeText}>
-                    ● {Math.floor(Math.min(elapsedMs, maxDurationMs) / 1_000)} s
+                  <Text
+                    accessibilityLabel={`Durata filmării, ${secondsForVoiceOver(elapsedSeconds)}.`}
+                    style={styles.recordingBadgeText}
+                  >
+                    {elapsedSeconds} s
                   </Text>
                 </View>
                 {lyric ? (
@@ -576,7 +592,11 @@ export default function FanKitCameraScreen() {
                   </View>
                 ) : null}
                 <View style={styles.recordingControls}>
-                  <Text style={styles.stopHint}>Atinge ca să te oprești.</Text>
+                  <Text style={styles.stopHint}>
+                    {elapsedSeconds < minDurationSeconds
+                      ? `Filmează cel puțin ${minDurationSeconds} s.`
+                      : "Atinge pentru a opri filmarea."}
+                  </Text>
                   <Pressable
                     accessibilityLabel="Oprește filmarea"
                     accessibilityRole="button"
@@ -607,10 +627,13 @@ export default function FanKitCameraScreen() {
             ) : (
               <View style={styles.bottomControls}>
                 {recordingMessage ? <Text accessibilityRole="alert" style={styles.recordingMessage}>{recordingMessage}</Text> : null}
-                <Text style={styles.instruction}>Dă volumul tare. Piesa pornește după 3, 2, 1.</Text>
+                <Text style={styles.instruction}>Ridică volumul. Piesa și filmarea pornesc după 3, 2, 1.</Text>
+                <Text style={styles.status}>
+                  {kit.limits.min_seconds}–{kit.limits.max_seconds} s · Fără oameni în cadru
+                </Text>
                 {phase === "gata" ? (
                   <Pressable
-                    accessibilityLabel="Începe filmarea"
+                    accessibilityLabel="Începe numărătoarea și filmează pe piesă."
                     accessibilityRole="button"
                     accessibilityState={{ disabled: !cameraReady || !audioReady || captureBusy }}
                     disabled={!cameraReady || !audioReady || captureBusy}

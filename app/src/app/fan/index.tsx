@@ -18,7 +18,8 @@ import { allowedKitOrigins, parseKitLink } from "@/fan/kit-link";
 import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
-const INVALID_MESSAGE = "Codul acesta nu e un kit Seed.";
+const INVALID_MESSAGE = "Codul nu e de la Seed. Scanează codul primit de la artist.";
+const INVALID_LINK_MESSAGE = "Linkul nu e valid. Verifică dacă l-ai copiat integral.";
 const INVALID_MESSAGE_MS = 3_000;
 
 export default function FanScannerScreen() {
@@ -71,7 +72,7 @@ export default function FanScannerScreen() {
     [],
   );
 
-  const showInvalidCode = useCallback((value: string) => {
+  const showInvalidCode = useCallback((value: string, message = INVALID_MESSAGE) => {
     const now = Date.now();
     for (const [scannedValue, scannedAt] of invalidScans.current) {
       if (now - scannedAt >= INVALID_MESSAGE_MS) invalidScans.current.delete(scannedValue);
@@ -80,7 +81,7 @@ export default function FanScannerScreen() {
     if (lastSeen !== undefined && now - lastSeen < INVALID_MESSAGE_MS) return;
 
     invalidScans.current.set(value, now);
-    setScanError(INVALID_MESSAGE);
+    setScanError(message);
     if (errorTimeout.current !== null) clearTimeout(errorTimeout.current);
     errorTimeout.current = setTimeout(() => setScanError(null), INVALID_MESSAGE_MS);
   }, []);
@@ -117,13 +118,13 @@ export default function FanScannerScreen() {
     const value = pastedLink.trim();
     const kitLink = parseKitLink(value, allowedKitOrigins(currentSource));
     if (kitLink) openKit(kitLink);
-    else showInvalidCode(value);
+    else showInvalidCode(value, INVALID_LINK_MESSAGE);
   }, [openKit, pastedLink, showInvalidCode, source]);
 
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.screen}>
-        <Text style={styles.status}>Verific codul de acces…</Text>
+        <Text style={styles.status}>Verific accesul…</Text>
       </Screen>
     );
   }
@@ -132,11 +133,12 @@ export default function FanScannerScreen() {
     permission && !permission.canAskAgain ? (
       <View style={styles.permissionContent}>
         <Text style={styles.permissionMessage}>
-          Camera e oprită pentru Seed. O poți porni din Setări.
+          Seed nu are acces la cameră. Îl poți activa în Configurări.
         </Text>
         <Button
           color="pink"
-          label="Deschide Setările"
+          accessibilityLabel="Deschide Configurări pentru a permite accesul Seed la cameră."
+          label="Deschide Configurări"
           onPress={() => void Linking.openSettings().catch(() => undefined)}
           variant="filled"
         />
@@ -144,11 +146,12 @@ export default function FanScannerScreen() {
     ) : (
       <View style={styles.permissionContent}>
         <Text style={styles.permissionMessage}>
-          Seed are nevoie de cameră ca să scaneze codul kitului.
+          Seed folosește camera ca să scanezi codul QR.
         </Text>
         <Button
           color="pink"
-          label="Permite camera"
+          accessibilityLabel="Continuă la cererea de acces la cameră."
+          label="Continuă"
           onPress={() => void requestPermission()}
           variant="filled"
         />
@@ -157,7 +160,7 @@ export default function FanScannerScreen() {
   ) : cameraUnavailable ? (
     <View style={styles.permissionContent}>
       <Text accessibilityRole="alert" style={styles.permissionMessage}>
-        Camera nu e disponibilă pe acest dispozitiv.
+        Camera nu e disponibilă. Scanează codul de pe alt telefon cu Seed.
       </Text>
     </View>
   ) : (
@@ -176,7 +179,7 @@ export default function FanScannerScreen() {
           <View style={[styles.corner, styles.bottomLeft]} />
           <View style={[styles.corner, styles.bottomRight]} />
         </View>
-        <Text style={styles.scanHint}>Îndreaptă camera spre codul QR al kitului.</Text>
+        <Text style={styles.scanHint}>Ține codul QR în chenar.</Text>
       </View>
     </>
   );
@@ -188,7 +191,12 @@ export default function FanScannerScreen() {
         <>
           <Stack.Screen options={{ headerBackVisible: false }} />
           <Stack.Toolbar placement="left">
-            <Stack.Toolbar.Button onPress={() => router.replace("/")}>Înapoi</Stack.Toolbar.Button>
+            <Stack.Toolbar.Button
+              accessibilityLabel="Înapoi la ecranul de start."
+              onPress={() => router.replace("/")}
+            >
+              Înapoi
+            </Stack.Toolbar.Button>
           </Stack.Toolbar>
         </>
       )}
@@ -203,22 +211,23 @@ export default function FanScannerScreen() {
       {__DEV__ ? (
         <View style={styles.devPanel}>
           <TextInput
-            accessibilityLabel="Lipește linkul kitului"
+            accessibilityLabel="Lipește aici linkul invitației Seed."
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
             onChangeText={setPastedLink}
             onSubmitEditing={() => void openPastedLink()}
-            placeholder="Lipește linkul kitului"
+            placeholder="Lipește linkul invitației"
             placeholderTextColor={theme.colors.muted}
             returnKeyType="go"
             style={styles.devInput}
             value={pastedLink}
           />
           <Button
+            accessibilityLabel="Deschide invitația din linkul introdus."
             color="pink"
             disabled={pastedLink.trim().length === 0}
-            label="Deschide"
+            label="Deschide invitația"
             onPress={() => void openPastedLink()}
             variant="filled"
           />

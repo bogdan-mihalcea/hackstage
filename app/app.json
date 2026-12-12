@@ -9,7 +9,11 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/seed.icon",
-      "bundleIdentifier": "com.seedhackstage.app"
+      "bundleIdentifier": "com.seedhackstage.app",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ro",
+        "CFBundleLocalizations": ["ro"]
+      }
     },
     "android": {
       "package": "com.seedhackstage.app",
@@ -41,6 +45,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withoutDevNetworkInspector",
       [
         "expo-splash-screen",
         {
@@ -52,8 +57,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Seed folosește camera ca să filmezi clipul tău și să scanezi codul QR al unui kit.",
-          "microphonePermission": false,
+          "cameraPermission": "Seed folosește camera ca să scanezi codul QR și să filmezi un obiect pentru clipul tău.",
           "recordAudioAndroid": false
         }
       ],
@@ -61,14 +65,12 @@
         "expo-image-picker",
         {
           "photosPermission": false,
-          "cameraPermission": "Seed folosește camera ca să filmezi clipul tău și să scanezi codul QR al unui kit.",
-          "microphonePermission": false
+          "cameraPermission": "Seed folosește camera ca să scanezi codul QR și să filmezi un obiect pentru clipul tău."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": false,
           "recordAudioAndroid": false,
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
@@ -78,15 +80,14 @@
         "expo-media-library",
         {
           "photosPermission": false,
-          "savePhotosPermission": "Seed salvează clipul tău în galerie.",
+          "savePhotosPermission": "Seed cere doar permisiunea de a adăuga clipul tău în Poze.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": []
         }
       ],
       "expo-video",
       "expo-sharing",
-      "expo-secure-store",
-      "./plugins/withoutDevNetworkInspector"
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

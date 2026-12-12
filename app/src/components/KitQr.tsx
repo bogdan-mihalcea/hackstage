@@ -4,13 +4,14 @@ import QRCode from "react-native-qrcode-svg";
 interface KitQrProps {
   value: string;
   size?: number;
+  accessibilityLabel?: string;
 }
 
-export function KitQr({ value, size = 280 }: KitQrProps) {
+export function KitQr({ value, size = 280, accessibilityLabel = "Cod QR pentru invitația fanilor." }: KitQrProps) {
   return (
     <View
       accessible
-      accessibilityLabel="Cod QR al kitului de fan"
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="image"
       style={styles.panel}
     >

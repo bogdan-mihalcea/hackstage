@@ -14,25 +14,29 @@ import { theme } from "@/theme";
 function statusLabel(status: SongSummary["status"]): string {
   switch (status) {
     case "gata":
-      return "Lot gata";
+      return "Vezi clipurile";
     case "analiza":
+      return "În analiză";
     case "pregatire":
-      return "Se randează";
+      return "În pregătire";
     case "versuri":
-      return "Versurile așteaptă verificarea în studioul web";
+      return "Verifică versurile";
     case "eroare":
-      return "Eroare";
+      return "Pregătire oprită";
     case "nou":
       return "Piesă nouă";
   }
 }
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof ApiRequestError && error.kind === "access") {
-    return "Cod de acces greșit";
-  }
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  if (error instanceof ApiRequestError) return error.message;
+  return "Ceva nu a mers. Încearcă din nou.";
+}
+
+function statusExplanation(status: SongSummary["status"]): string | null {
+  if (status === "versuri") return "Deschide piesa în studioul web.";
+  if (status === "eroare") return "Verifică piesa în studioul web.";
+  return null;
 }
 
 export default function ArtistSongsScreen() {
@@ -74,19 +78,28 @@ export default function ArtistSongsScreen() {
         style={styles.scrollView}
       >
         {isLoading ? (
-          <StateView kind="loading" label="Se încarcă piesele…" />
+          <StateView kind="loading" label="Încarc piesele…" />
         ) : error ? (
-          <StateView kind="error" message={error} onRetry={() => void loadSongs()} />
+          <StateView
+            kind="error"
+            message={error}
+            onRetry={() => void loadSongs()}
+            retryAccessibilityLabel="Încearcă din nou încărcarea pieselor."
+          />
         ) : songs?.length ? (
           songs.map((song, index) => {
             const isReady = song.status === "gata";
             const isPrimary = isReady && index === firstReadySongIndex;
+            const explanation = statusExplanation(song.status);
+            const accessibilityLabel = isReady
+              ? `Deschide clipurile pentru piesa „${song.title}” de ${song.artist}.${song.is_stage ? " Pentru scenă." : ""}`
+              : `Piesa „${song.title}” de ${song.artist}. ${statusLabel(song.status)}.${explanation ? ` ${explanation}` : ""}`;
 
             return (
               <Pressable
                 key={song.id}
                 accessibilityRole={isReady ? "button" : undefined}
-                accessibilityLabel={`${song.title}, ${song.artist}, ${statusLabel(song.status)}`}
+                accessibilityLabel={accessibilityLabel}
                 accessibilityState={{ disabled: !isReady }}
                 disabled={!isReady}
                 onPress={() => {
@@ -113,9 +126,14 @@ export default function ArtistSongsScreen() {
                   <Text style={[styles.songStatus, isPrimary && styles.primaryMuted]}>
                     {statusLabel(song.status)}
                   </Text>
+                  {explanation ? (
+                    <Text style={[styles.stageLabel, isPrimary && styles.primaryMuted]}>
+                      {explanation}
+                    </Text>
+                  ) : null}
                   {song.is_stage ? (
                     <Text style={[styles.stageLabel, isPrimary && styles.primaryMuted]}>
-                      Copie de scenă
+                      Pentru scenă
                     </Text>
                   ) : null}
                 </View>
@@ -128,7 +146,7 @@ export default function ArtistSongsScreen() {
             );
           })
         ) : (
-          <StateView kind="empty" message="Nicio piesă încă." />
+          <StateView kind="empty" message="Nu ai încă nicio piesă.\nÎncarcă prima piesă în studioul web." />
         )}
       </ScrollView>
     </Screen>

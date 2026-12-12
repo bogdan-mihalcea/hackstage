@@ -44,7 +44,7 @@ async function fixture<T>(value: T): Promise<T> {
 function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new Error("Upload cancelled."));
+      reject(new Error("Trimiterea s-a oprit. Încearcă din nou."));
       return;
     }
     const timeout = setTimeout(() => {
@@ -53,7 +53,7 @@ function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
     }, milliseconds);
     const cancel = () => {
       clearTimeout(timeout);
-      reject(new Error("Upload cancelled."));
+      reject(new Error("Trimiterea s-a oprit. Încearcă din nou."));
     };
     signal?.addEventListener("abort", cancel, { once: true });
   });
@@ -73,7 +73,7 @@ export const api = {
       !("time" in response) ||
       typeof response.time !== "string"
     ) {
-      throw new ApiRequestError("Răspunsul serverului nu este valid.", "server");
+      throw new ApiRequestError("Nu pot citi răspunsul serverului. Încearcă din nou.", "server");
     }
     return response as PingResponse;
   },

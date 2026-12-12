@@ -13,6 +13,8 @@ interface ButtonProps {
   color?: ButtonColor;
   disabled?: boolean;
   icon?: IconName;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 const buttonColors: Record<ButtonColor, string> = {
@@ -36,6 +38,8 @@ export function Button({
   color = "neutral",
   disabled = false,
   icon,
+  accessibilityLabel,
+  accessibilityHint,
 }: ButtonProps) {
   const accent = buttonColors[color];
   const labelColor = variant === "filled" ? theme.colors.background : accent;
@@ -43,6 +47,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

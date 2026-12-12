@@ -5,6 +5,7 @@ import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { CameraType, launchCameraAsync, launchImageLibraryAsync } from "expo-image-picker";
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { File } from "expo-file-system";
 
 import { api } from "@/api";
 import { API_ORIGIN } from "@/config";
@@ -29,6 +30,21 @@ import { theme } from "@/theme";
 
 const SYSTEM_CAMERA_BUTTON = false; // Enable only after testing on an iPhone build without microphone permission.
 const POLL_INTERVAL_MS = 2_000;
+const MISSING_LOCAL_FILE = "Nu mai găsesc filmarea pe telefon. Alege altă filmare.";
+const PENDING_ERRORS: Record<string, string> = {
+  "Invalid pending fan clip identity.": "Nu pot continua cu această invitație. Deschide-o din nou.",
+  "The selected video must be a local file.": "Filmarea nu e disponibilă pe telefon. Alege o altă filmare.",
+  "A pending fan clip already exists for this kit.": "Ai deja o filmare în lucru. Redeschide invitația.",
+  "Invalid pending fan clip record.": "Nu pot pregăti filmarea. Alege-o din nou.",
+  "Invalid fan clip id.": "Nu pot găsi clipul. Redeschide invitația.",
+  "Invalid fan clip request id.": "Nu pot relua montajul. Redeschide invitația.",
+  "Cererea salvată nu mai există pe telefon.": "Nu mai găsesc filmarea. Alege altă filmare.",
+  "Filmarea salvată nu mai există pe telefon.": "Nu mai găsesc filmarea. Alege altă filmare.",
+  "Nu pot deschide această pagină. Revino la ecranul anterior.": "Nu pot deschide această pagină. Revino la ecranul anterior.",
+  "Nu mă pot conecta la Seed. Redeschide aplicația.": "Nu mă pot conecta la Seed. Redeschide aplicația.",
+  "Nu pot trimite filmarea. Alege-o din nou.": "Nu pot trimite filmarea. Alege-o din nou.",
+  "Trimiterea s-a oprit. Încearcă din nou.": "Trimiterea s-a oprit. Încearcă din nou.",
+};
 
 type ScreenState = "loading" | "alege" | "trimit" | "montez" | "retea" | "refuzata" | "randare-eroare";
 
@@ -42,15 +58,16 @@ function secondsLabel(seconds: number): string {
 }
 
 function errorText(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  if (error instanceof ApiRequestError) return error.message;
+  if (error instanceof Error && PENDING_ERRORS[error.message]) return PENDING_ERRORS[error.message];
+  return "Nu pot folosi filmarea. Alege alta.";
 }
 
 function isAccessError(error: unknown): boolean {
   return error instanceof ApiRequestError && error.kind === "access";
 }
 
-function isNetworkError(error: unknown): boolean {
+function isNetworkError(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError && error.kind === "network";
 }
 
@@ -62,15 +79,29 @@ function hasConfiguredOrigin(url: string): boolean {
   }
 }
 
+function hasPendingLocalFile(record: PendingFanClip | null): boolean {
+  if (!record) return false;
+  try {
+    return new File(record.fileUri).exists;
+  } catch {
+    return false;
+  }
+}
+
 function BusyKeepAwake() {
   useKeepAwake("fan-clip-upload-wait");
   return null;
 }
 
-function CancelToolbar({ onCancel }: { onCancel: () => void }) {
+function CancelToolbar({ onCancel, screenState }: { onCancel: () => void; screenState: ScreenState }) {
   return (
     <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button accessibilityLabel="Renunță și revino la invitație" onPress={onCancel}>
+      <Stack.Toolbar.Button
+        accessibilityLabel={screenState === "alege"
+          ? "Renunță și revino la invitație"
+          : "Renunță la clip și revino la invitație."}
+        onPress={onCancel}
+      >
         Renunță
       </Stack.Toolbar.Button>
     </Stack.Toolbar>
@@ -148,7 +179,7 @@ export default function FanFilmingScreen() {
     ]).then(([, headers]) => {
       if (active) player.replace({ uri: kit.audio_url, headers });
     }).catch(() => {
-      if (active) setErrorMessage("Nu am putut pregăti redarea fragmentului.");
+      if (active) setErrorMessage("Nu pot reda fragmentul. Redeschide invitația sau alege filmarea.");
     });
     return () => {
       active = false;
@@ -212,8 +243,13 @@ export default function FanFilmingScreen() {
             if (isAccessError(error)) {
               redirectForAccess();
             } else if (isNetworkError(error)) {
-              setErrorMessage("Nu ajung la server. Filmarea rămâne pe telefon.");
-              setScreenState("retea");
+              if (error.message === MISSING_LOCAL_FILE) {
+                setErrorMessage(MISSING_LOCAL_FILE);
+                setScreenState("refuzata");
+              } else {
+                setErrorMessage("S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou.");
+                setScreenState("retea");
+              }
             } else {
               setErrorMessage(errorText(error));
               setScreenState("refuzata");
@@ -251,7 +287,7 @@ export default function FanFilmingScreen() {
               return;
             }
             if (isNetworkError(error)) {
-              setErrorMessage("Nu ajung la server. Filmarea rămâne pe telefon.");
+              setErrorMessage("S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou.");
               setScreenState("retea");
               return;
             }
@@ -310,16 +346,16 @@ export default function FanFilmingScreen() {
     const maxSeconds = kit?.limits.max_seconds ?? 8;
     const maxMs = Math.round(maxSeconds * 1_000);
     if (typeof asset.duration !== "number" || !Number.isFinite(asset.duration) || asset.duration <= 0) {
-      setErrorMessage("Nu am putut citi durata filmării. Alege alt fișier.");
+      setErrorMessage("Nu pot verifica durata. Alege altă filmare.");
       return;
     }
     const durationMs = Math.round(asset.duration);
     if (durationMs < minMs) {
-      setErrorMessage(`Filmarea are sub ${secondsLabel(kit?.limits.min_seconds ?? 3)}. Alege una de cel puțin ${secondsLabel(kit?.limits.min_seconds ?? 3)}.`);
+      setErrorMessage(`Filmarea e prea scurtă. Alege una de cel puțin ${secondsLabel(kit?.limits.min_seconds ?? 3)}.`);
       return;
     }
     const longNote = durationMs > maxMs
-      ? `Filmarea e mai lungă de ${secondsLabel(maxSeconds)}. Păstrăm primele ${secondsLabel(maxSeconds)}.`
+      ? `Filmarea e mai lungă. Folosim primele ${secondsLabel(maxSeconds)}.`
       : null;
     const extension = asset.fileName?.split(".").pop()?.toLowerCase() ?? asset.uri.split("?")[0]?.split(".").pop()?.toLowerCase();
     const mimeType = asset.mimeType || (extension === "mov" ? "video/quicktime" : "video/mp4");
@@ -368,7 +404,7 @@ export default function FanFilmingScreen() {
       if (!asset) return;
       await submitAsset(asset, "fisier", sequence);
     } catch (error: unknown) {
-      if (sequence === selectionSequenceRef.current) setErrorMessage(errorText(error));
+      if (sequence === selectionSequenceRef.current) setErrorMessage("Nu pot deschide Poze. Încearcă din nou.");
     } finally {
       if (sequence === selectionSequenceRef.current && mountedRef.current) setIsSelecting(false);
     }
@@ -391,7 +427,7 @@ export default function FanFilmingScreen() {
       if (!asset) return;
       await submitAsset(asset, "camera", sequence);
     } catch (error: unknown) {
-      if (sequence === selectionSequenceRef.current) setErrorMessage(errorText(error));
+      if (sequence === selectionSequenceRef.current) setErrorMessage("Nu pot deschide camera. Alege o filmare din Poze.");
     } finally {
       if (sequence === selectionSequenceRef.current && mountedRef.current) setIsSelecting(false);
     }
@@ -413,7 +449,7 @@ export default function FanFilmingScreen() {
       setProgress(0);
       void runClipFlow(updated);
     } catch (error: unknown) {
-      setErrorMessage(errorText(error));
+      setErrorMessage("Nu pot schimba filmarea acum. Încearcă din nou.");
     }
   };
 
@@ -445,7 +481,8 @@ export default function FanFilmingScreen() {
   if (!hasAccess || !kit) {
     return (
       <Screen headerInset>
-        <CancelToolbar onCancel={() => void cancel()} />
+        <Stack.Screen options={{ title: screenState === "alege" ? "Filmare" : "Clipul tău" }} />
+        <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
         <View style={styles.center}><ActivityIndicator color={theme.colors.pink} /></View>
       </Screen>
     );
@@ -453,36 +490,66 @@ export default function FanFilmingScreen() {
 
   return (
     <Screen contentStyle={styles.screen}>
+      <Stack.Screen options={{ title: screenState === "alege" ? "Filmare" : "Clipul tău" }} />
       {(screenState === "trimit" || screenState === "montez") && <BusyKeepAwake />}
 
       <ScrollView
         contentContainerStyle={[styles.content, screenState === "alege" && styles.contentTopAligned]}
         contentInsetAdjustmentBehavior="automatic"
       >
+        {screenState === "loading" ? (
+          <View style={styles.statusBlock}>
+            <ActivityIndicator color={theme.colors.pink} />
+            <Text style={styles.helper}>Verific invitația…</Text>
+          </View>
+        ) : null}
         {screenState === "alege" && (
           <>
-            <Text style={styles.eyebrow}>KITUL FANULUI</Text>
-            <Text style={styles.title}>Ascultă fragmentul, apoi filmează</Text>
+            <Text style={styles.title}>
+              {SYSTEM_CAMERA_BUTTON ? "Ascultă fragmentul, apoi filmează" : "Ascultă piesa și alege o filmare"}
+            </Text>
             <View style={styles.card}>
-              <Text style={styles.cardLabel}>CE SĂ FILMEZI</Text>
               <Text style={styles.prompt}>{kit.fan_prompt}</Text>
               {audioPlayable ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? "Pauză fragmentul" : "Ascultă fragmentul"} onPress={playPause} style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isPlaying
+                    ? "Pune pe pauză redarea fragmentului."
+                    : `Ascultă fragmentul din piesa „${kit.title}”.`}
+                  onPress={playPause}
+                  style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}
+                >
                   <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={20} color={theme.colors.pink} />
-                  <Text style={styles.audioLabel}>{isPlaying ? "Pauză fragmentul" : "Ascultă fragmentul"}</Text>
+                  <Text style={styles.audioLabel}>{isPlaying ? "Pauză" : "Ascultă fragmentul"}</Text>
                 </Pressable>
               ) : (
-                <Text style={styles.helper}>Fragmentul se aude când kitul vine de pe server.</Text>
+                <Text style={styles.helper}>Fragmentul audio nu e disponibil. Poți alege filmarea.</Text>
               )}
             </View>
             <Text style={styles.instructions}>
-              Între {secondsValue(kit.limits.min_seconds)} și {secondsLabel(kit.limits.max_seconds)}, cu telefonul vertical. Fără persoane în cadru.
+              Alege o filmare verticală de {secondsValue(kit.limits.min_seconds)}–{secondsValue(kit.limits.max_seconds)} s.{"\n"}
+              Doar un obiect, fără oameni în cadru.
             </Text>
             {durationNote && <Text style={styles.note}>{durationNote}</Text>}
             {errorMessage && <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>}
             <View style={styles.actions}>
-              <Button label={isSelecting ? "Deschid galeria…" : "Alege din galerie"} onPress={() => void chooseFromGallery()} variant="filled" color="pink" disabled={isSelecting} />
-              {SYSTEM_CAMERA_BUTTON && <Button label="Deschide camera" onPress={() => void chooseWithCamera()} color="pink" disabled={isSelecting} />}
+              <Button
+                accessibilityLabel="Alege o filmare din aplicația Poze."
+                label={isSelecting ? "Deschid Poze…" : "Alege din Poze"}
+                onPress={() => void chooseFromGallery()}
+                variant="filled"
+                color="pink"
+                disabled={isSelecting}
+              />
+              {SYSTEM_CAMERA_BUTTON && (
+                <Button
+                  accessibilityLabel="Deschide camera telefonului ca să filmezi un obiect."
+                  label="Deschide camera"
+                  onPress={() => void chooseWithCamera()}
+                  color="pink"
+                  disabled={isSelecting}
+                />
+              )}
             </View>
           </>
         )}
@@ -493,7 +560,9 @@ export default function FanFilmingScreen() {
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
             </View>
-            <Text style={styles.progressLabel}>{Math.round(progress * 100)}%</Text>
+            <Text accessibilityLabel={`Trimiterea filmării, ${Math.round(progress * 100)} la sută.`} style={styles.progressLabel}>
+              {Math.round(progress * 100)}%
+            </Text>
             {durationNote && <Text style={styles.note}>{durationNote}</Text>}
           </View>
         )}
@@ -508,26 +577,29 @@ export default function FanFilmingScreen() {
 
         {screenState === "retea" && (
           <View style={styles.statusBlock}>
-            <Text accessibilityRole="alert" style={styles.error}>{errorMessage ?? "Nu ajung la server. Filmarea rămâne pe telefon."}</Text>
-            <Button label="Încearcă din nou" onPress={retryUpload} variant="filled" color="pink" />
+            <Text accessibilityRole="alert" style={styles.error}>{errorMessage ?? "S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou."}</Text>
+            <Button accessibilityLabel="Încearcă din nou trimiterea aceleiași filmări." label="Încearcă din nou" onPress={retryUpload} variant="filled" color="pink" />
           </View>
         )}
 
         {screenState === "refuzata" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
-            <Button label="Alege altă filmare" onPress={() => void chooseAnother()} variant="filled" color="pink" />
+            <Button accessibilityLabel="Alege o altă filmare pentru acest clip." label="Alege altă filmare" onPress={() => void chooseAnother()} variant="filled" color="pink" />
           </View>
         )}
 
         {screenState === "randare-eroare" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
-            <Button label="Încearcă din nou" onPress={() => void retryRender()} variant="filled" color="pink" />
+            {hasPendingLocalFile(pendingRef.current) ? (
+              <Text style={styles.note}>Filmarea e pe telefon. Poți încerca din nou.</Text>
+            ) : null}
+            <Button accessibilityLabel="Încearcă din nou montajul cu aceeași filmare." label="Încearcă din nou" onPress={() => void retryRender()} variant="filled" color="pink" />
           </View>
         )}
       </ScrollView>
-      <CancelToolbar onCancel={() => void cancel()} />
+      <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
     </Screen>
   );
 }
@@ -537,10 +609,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: "center", paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
   contentTopAligned: { justifyContent: "flex-start", paddingTop: theme.spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  eyebrow: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 12, fontWeight: "800", letterSpacing: 1.2 },
   title: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, lineHeight: 34 },
   card: { padding: theme.spacing.lg, borderRadius: theme.radii.lg, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: theme.spacing.md },
-  cardLabel: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 12, fontWeight: "800", letterSpacing: 1 },
   prompt: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 21, lineHeight: 28 },
   audioControl: { minHeight: 48, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
   audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },

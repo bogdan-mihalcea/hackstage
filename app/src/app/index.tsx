@@ -26,8 +26,8 @@ function displayTime(value: string): string {
 }
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  if (error instanceof ApiRequestError) return error.message;
+  return "Ceva nu a mers. Încearcă din nou.";
 }
 
 export default function RoleScreen() {
@@ -103,7 +103,7 @@ export default function RoleScreen() {
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.screen} edges={["top", "right", "bottom", "left"]}>
-        <Text style={styles.status}>Verific codul de acces…</Text>
+        <Text style={styles.status}>Verific accesul…</Text>
       </Screen>
     );
   }
@@ -116,13 +116,15 @@ export default function RoleScreen() {
 
         <View style={styles.actions}>
           <Button
-            label="Sunt artist"
+            accessibilityLabel="Vezi piesele tale și clipurile lor."
+            label="Vezi piesele tale"
             color="lime"
             variant="filled"
             onPress={() => router.push("/artist")}
           />
           <Button
-            label="Am un kit"
+            accessibilityLabel="Scanează codul QR primit de la artist."
+            label="Scanează codul QR"
             color="pink"
             variant="toned"
             onPress={() => router.push("/fan")}
@@ -130,7 +132,7 @@ export default function RoleScreen() {
         </View>
 
         <Text style={styles.disclosure}>
-          Fără cont · Fiecare clip e marcat «Montaj asistat de AI»
+          Fără cont Seed.{"\n"}Fiecare clip arată cum a fost folosit AI-ul.
         </Text>
       </View>
 
@@ -138,13 +140,15 @@ export default function RoleScreen() {
         {__DEV__ && source !== null ? (
           <View style={styles.devActions}>
             <Button
-              label={`Date de probă / Server · ${source === "fixtures" ? "Date de probă" : "Server"}`}
+              accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
+              label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
               color="neutral"
               variant="toned"
               onPress={() => void toggleSource()}
             />
             <Button
-              label="Schimbă codul de acces"
+              accessibilityLabel="Schimbă numele de utilizator și parola pentru demo."
+              label="Schimbă datele de acces"
               color="neutral"
               variant="toned"
               onPress={() => void changeAccessCode()}
@@ -153,18 +157,23 @@ export default function RoleScreen() {
         ) : null}
 
         {pingState.kind === "loading" ? (
-          <Text style={styles.status}>Verific serverul…</Text>
+          <Text style={styles.status}>Verific conexiunea…</Text>
         ) : pingState.kind === "error" ? (
           <View style={styles.errorRow}>
             <Text accessibilityRole="alert" style={styles.errorText}>
               {pingState.message}
             </Text>
-            <Button label="Reîncearcă" color="neutral" onPress={retryPing} />
+            <Button
+              accessibilityLabel="Încearcă din nou conectarea la server."
+              label="Încearcă din nou"
+              color="neutral"
+              onPress={retryPing}
+            />
           </View>
         ) : source === "fixtures" ? (
           <Text style={styles.status}>Date de probă</Text>
         ) : (
-          <Text style={styles.status}>Server: conectat · {displayTime(pingState.time)}</Text>
+          <Text style={styles.status}>Conectat · {displayTime(pingState.time)}</Text>
         )}
       </View>
     </Screen>

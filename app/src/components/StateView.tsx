@@ -11,9 +11,18 @@ interface StateViewProps {
   message?: string;
   onRetry?: () => void;
   retryLabel?: string;
+  retryAccessibilityLabel?: string;
 }
 
-export function StateView({ kind, label, loadingColor = theme.colors.violet, message, onRetry, retryLabel = "Reîncearcă" }: StateViewProps) {
+export function StateView({
+  kind,
+  label,
+  loadingColor = theme.colors.violet,
+  message,
+  onRetry,
+  retryLabel = "Încearcă din nou",
+  retryAccessibilityLabel,
+}: StateViewProps) {
   return (
     <View style={styles.container}>
       {kind === "loading" ? (
@@ -25,7 +34,14 @@ export function StateView({ kind, label, loadingColor = theme.colors.violet, mes
         <>
           <Icon name="exclamationmark.triangle" size={28} color={theme.colors.danger} />
           <Text accessibilityRole="alert" style={styles.text}>{message}</Text>
-          {onRetry ? <Button label={retryLabel} color="neutral" onPress={onRetry} /> : null}
+          {onRetry ? (
+            <Button
+              accessibilityLabel={retryAccessibilityLabel}
+              label={retryLabel}
+              color="neutral"
+              onPress={onRetry}
+            />
+          ) : null}
         </>
       ) : (
         <Text style={styles.text}>{message}</Text>

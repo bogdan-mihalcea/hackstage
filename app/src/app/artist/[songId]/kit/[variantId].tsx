@@ -27,8 +27,8 @@ import { theme } from "@/theme";
 const KEEP_AWAKE_TAG = "seed-fan-kit-qr";
 
 function displayError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  if (error instanceof ApiRequestError) return error.message;
+  return "Ceva nu a mers. Încearcă din nou.";
 }
 
 function isAccessError(error: unknown): boolean {
@@ -96,11 +96,11 @@ export default function ArtistFanKitScreen() {
       await Clipboard.setStringAsync(link);
       haptics.tap();
       setIsCopied(true);
-      AccessibilityInfo.announceForAccessibility("Link copiat");
+      AccessibilityInfo.announceForAccessibility("Am copiat linkul invitației.");
       if (copiedTimeout.current !== null) clearTimeout(copiedTimeout.current);
       copiedTimeout.current = setTimeout(() => setIsCopied(false), 2_000);
     } catch {
-      setCopyError("Nu am putut copia linkul. Selectează linkul de mai sus.");
+      setCopyError("Nu am putut copia linkul. Ține apăsat pe el și alege „Copiați”.");
     }
   }, []);
 
@@ -127,32 +127,47 @@ export default function ArtistFanKitScreen() {
         showsVerticalScrollIndicator={false}
       >
         {isLoading && !lot ? (
-          <StateView kind="loading" label="Se încarcă lotul…" />
+          <StateView kind="loading" label="Încarc kitul…" />
         ) : error && !lot ? (
-          <StateView kind="error" message={displayError(error)} onRetry={() => void refetch()} />
+          <StateView
+            kind="error"
+            message={displayError(error)}
+            onRetry={() => void refetch()}
+            retryAccessibilityLabel="Încearcă din nou încărcarea kitului."
+          />
         ) : !hasAccess ? null : !kitDetails ? (
           <View style={styles.stateBlock}>
-            <StateView kind="empty" message="Aprobă o versiune ca să apară kitul de fan." />
-            <Button label="Înapoi" color="neutral" onPress={() => router.back()} />
+            <StateView
+              kind="empty"
+              message={variant && version && variant.kit === null
+                ? "Kitul nu e încă disponibil. Redeschide clipul."
+                : "Aprobă o versiune ca să primești kitul de fan."}
+            />
+            <Button label="Înapoi la clip" color="neutral" onPress={() => router.back()} />
           </View>
         ) : (
           <View style={styles.kitContent}>
             <View style={styles.promptBlock}>
-              <Text style={styles.promptLabel}>Prompt pentru fani:</Text>
-              <Text style={styles.promptText}>«{kitDetails.fragment.fan_prompt}»</Text>
+              <Text style={styles.promptLabel}>Invitația pentru fani</Text>
+              <Text style={styles.promptText}>„{kitDetails.fragment.fan_prompt}”</Text>
             </View>
 
-            <KitQr size={qrSize} value={kitDetails.kit.url} />
+            <KitQr
+              accessibilityLabel={`Cod QR pentru invitația fanilor la piesa „${lot?.song.title ?? ""}”.`}
+              size={qrSize}
+              value={kitDetails.kit.url}
+            />
 
             <Text style={styles.scanHint}>
-              Scanează codul cu aplicația Seed. Nu ai nevoie de cont.
+              Scanează codul în Seed.{"\n"}Nu ai nevoie de cont.
             </Text>
 
             <View style={styles.linkBlock}>
-              <Text accessibilityLabel="Link HTTPS pentru kitul de fan" selectable style={styles.linkText}>
+              <Text accessibilityLabel="Linkul invitației pentru fani." selectable style={styles.linkText}>
                 {kitDetails.link}
               </Text>
               <Button
+                accessibilityLabel="Copiază linkul invitației pentru fani."
                 color="lime"
                 label={isCopied ? "Link copiat" : "Copiază linkul"}
                 onPress={() => void handleCopy(kitDetails.link)}
@@ -166,8 +181,9 @@ export default function ArtistFanKitScreen() {
             </View>
 
             <Button
+              accessibilityLabel="Deschide invitația pe acest telefon, fără scanare."
               color="pink"
-              label="Deschide kitul pe acest telefon"
+              label="Deschide kitul aici"
               onPress={() =>
                 router.push({
                   pathname: "/fan/kit/[token]",
@@ -176,7 +192,9 @@ export default function ArtistFanKitScreen() {
               }
             />
 
-            <Text style={styles.approvedVersion}>v{kitDetails.version.number} e aprobată</Text>
+            <Text accessibilityLabel={`Ai aprobat versiunea ${kitDetails.version.number}.`} style={styles.approvedVersion}>
+              v{kitDetails.version.number} · Aprobată
+            </Text>
           </View>
         )}
       </ScrollView>

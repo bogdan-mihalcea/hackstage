@@ -6,8 +6,8 @@ import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
 
 export type ApiErrorKind = "access" | "network" | "server";
 
-const ACCESS_ERROR = "Cod de acces greșit";
-const NETWORK_ERROR = "Nu ajung la server. Verifică rețeaua și încearcă din nou.";
+const ACCESS_ERROR = "Acces refuzat. Verifică numele de utilizator și parola.";
+const NETWORK_ERROR = "Nu mă pot conecta. Verifică internetul și încearcă din nou.";
 const REQUEST_TIMEOUT_MS = 15_000;
 const UPLOAD_TIMEOUT_MS = 120_000;
 
@@ -47,7 +47,7 @@ function resolveApiUrl(path: string): string {
   try {
     candidate = new URL(path, base);
   } catch {
-    throw new TypeError("Invalid API path.");
+    throw new ApiRequestError("Nu pot deschide această pagină. Revino la ecranul anterior.", "server");
   }
 
   if (
@@ -56,7 +56,7 @@ function resolveApiUrl(path: string): string {
     candidate.password.length > 0 ||
     !(candidate.pathname === "/api" || candidate.pathname.startsWith("/api/"))
   ) {
-    throw new TypeError("API requests must use the configured origin.");
+    throw new ApiRequestError("Nu mă pot conecta la Seed. Redeschide aplicația.", "server");
   }
 
   return new URL(`${candidate.pathname}${candidate.search}`, base).toString();
@@ -121,14 +121,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   if (!response.ok) {
-    const message = messageFromJson(body) ?? `Serverul a răspuns cu o eroare (${response.status}).`;
+    const message = messageFromJson(body) ?? "Serverul nu a putut răspunde. Încearcă din nou.";
     throw new ApiRequestError(message, "server", response.status);
   }
 
   try {
     return JSON.parse(body) as T;
   } catch {
-    throw new ApiRequestError("Răspunsul serverului nu este valid.", "server", response.status);
+    throw new ApiRequestError("Nu pot citi răspunsul serverului. Încearcă din nou.", "server", response.status);
   }
 }
 
@@ -147,11 +147,11 @@ export async function uploadFanClipFile<T>(
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
 
   if (fileNameFromUri(options.fileUri) !== options.fileName) {
-    throw new TypeError("The upload file name must match its local file name.");
+    throw new ApiRequestError("Nu pot trimite filmarea. Alege-o din nou.", "server");
   }
 
   const file = new File(options.fileUri);
-  if (!file.exists) throw new ApiRequestError("Filmarea nu mai este pe telefon.", "network");
+  if (!file.exists) throw new ApiRequestError("Nu mai găsesc filmarea pe telefon. Alege altă filmare.", "network");
 
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -188,7 +188,7 @@ export async function uploadFanClipFile<T>(
       throw new ApiRequestError(ACCESS_ERROR, "access", result.status);
     }
     if (result.status < 200 || result.status >= 300) {
-      const message = messageFromJson(result.body) ?? `Serverul a răspuns cu o eroare (${result.status}).`;
+      const message = messageFromJson(result.body) ?? "Serverul nu a putut răspunde. Încearcă din nou.";
       throw new ApiRequestError(message, "server", result.status);
     }
 
@@ -196,7 +196,7 @@ export async function uploadFanClipFile<T>(
     try {
       return JSON.parse(result.body) as T;
     } catch {
-      throw new ApiRequestError("Răspunsul serverului nu este valid.", "server", result.status);
+      throw new ApiRequestError("Nu pot citi răspunsul serverului. Încearcă din nou.", "server", result.status);
     }
   } catch (error: unknown) {
     if (error instanceof ApiRequestError) throw error;
@@ -212,7 +212,7 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
   try {
     mediaUrl = new URL(url);
   } catch {
-    throw new TypeError("Media URLs must use the configured origin.");
+    throw new ApiRequestError("Nu pot deschide fișierul. Redeschide clipul.", "server");
   }
 
   const configuredOrigin = new URL(API_ORIGIN);
@@ -221,7 +221,7 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
     mediaUrl.username.length > 0 ||
     mediaUrl.password.length > 0
   ) {
-    throw new TypeError("Media URLs must use the configured origin.");
+    throw new ApiRequestError("Nu pot deschide fișierul. Redeschide clipul.", "server");
   }
 
   const access = await getAccess();

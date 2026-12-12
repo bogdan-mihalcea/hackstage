@@ -31,8 +31,8 @@ function resolveEntry(value: string | undefined): KitEntry {
 }
 
 function displayError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  if (error instanceof ApiRequestError) return error.message;
+  return "Ceva nu a mers. Încearcă din nou.";
 }
 
 function isAccessError(error: unknown): boolean {
@@ -109,7 +109,7 @@ export default function FanKitInvitationScreen() {
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.screen} headerInset>
-        <StateView kind="loading" label="Verific codul de acces…" />
+        <StateView kind="loading" label="Verific accesul…" />
       </Screen>
     );
   }
@@ -123,9 +123,14 @@ export default function FanKitInvitationScreen() {
         style={styles.scrollView}
       >
         {kitState.kind === "loading" ? (
-          <StateView kind="loading" label="Deschid kitul…" />
+          <StateView kind="loading" label="Deschid invitația…" />
         ) : kitState.kind === "error" ? (
-          <StateView kind="error" message={kitState.message} onRetry={retry} />
+          <StateView
+            kind="error"
+            message={kitState.message}
+            onRetry={retry}
+            retryAccessibilityLabel="Încearcă din nou deschiderea invitației."
+          />
         ) : (
           <InvitationContent kit={kitState.kit} />
         )}
@@ -133,8 +138,11 @@ export default function FanKitInvitationScreen() {
       {kitState.kind === "ready" ? (
         <View style={styles.bottomBar}>
           <Button
+            accessibilityLabel={CAPTURE_MODE === "camera"
+              ? "Deschide camera și filmează în timp ce asculți piesa."
+              : "Ascultă fragmentul și alege o filmare din Poze."}
             color="pink"
-            label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Ascultă și filmează"}
+            label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Alege o filmare"}
             onPress={() =>
               router.push({
                 pathname: FILMING_PATH,
@@ -152,25 +160,27 @@ export default function FanKitInvitationScreen() {
 function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   const instruction =
     CAPTURE_MODE === "camera"
-      ? `Ține telefonul vertical. Între ${formatSeconds(kit.limits.min_seconds)} și ${formatSeconds(kit.limits.max_seconds)} s: clipul ține cât filmarea ta. Piesa se aude cât filmezi, cu versurile pe ecran; în clip o punem curat, din studio.`
-      : `Ține telefonul vertical. Între ${formatSeconds(kit.limits.min_seconds)} și ${formatSeconds(kit.limits.max_seconds)} s: clipul ține cât filmarea ta. Asculți fragmentul, apoi filmezi; în clip punem piesa curat, din studio.`;
+      ? `Ține telefonul vertical. Filmează între ${formatSeconds(kit.limits.min_seconds)} și ${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea ta.\n\nCât filmezi, auzi piesa și vezi versurile. În clip se aude înregistrarea din studio.`
+      : `Alege o filmare verticală de ${formatSeconds(kit.limits.min_seconds)}–${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea, cel mult ${formatSeconds(kit.limits.max_seconds)} s.\n\nAscultă fragmentul, apoi alege filmarea. În clip se aude înregistrarea din studio.`;
 
   return (
     <View style={styles.invitationContent}>
       <View style={styles.headingBlock}>
-        <Text style={styles.eyebrow}>CE SĂ FILMEZI</Text>
-        <Text style={styles.prompt}>{kit.fan_prompt}</Text>
         <Text style={styles.kitMeta}>
           {kit.title} · {kit.artist}
         </Text>
+        <Text style={styles.prompt}>{kit.fan_prompt}</Text>
+        <Text style={styles.instruction}>Doar un obiect. Fără oameni în cadru.</Text>
       </View>
 
       <Text style={styles.instruction}>{instruction}</Text>
 
       <View style={styles.demoNote}>
-        <Text style={styles.demoNoteText}>
-          Filmează numai un obiect, fără persoane în cadru. Filmarea rămâne pe serverul echipei; nu ajunge la AI. Ștergem filmarea și exportul de test de pe server la finalul evenimentului.
-        </Text>
+        <Text style={styles.demoNoteTitle}>Ce se întâmplă cu filmarea</Text>
+        <Text style={styles.demoNoteText}>Filmarea rămâne pe serverul echipei. Nu o trimitem la AI.</Text>
+        <Text style={styles.demoNoteText}>La finalul evenimentului, ștergem de pe server filmarea și clipul de test.</Text>
+        <Text style={styles.demoNoteText}>Pentru salvare, Seed cere doar permisiunea de a adăuga clipul în Poze.</Text>
+        <Text style={styles.demoNoteText}>Acordul privește doar afișarea clipului pe ecranul demo. E opțional, iar căsuța e debifată la început.</Text>
       </View>
 
       <View style={styles.previewRow}>
@@ -184,7 +194,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
             <Text style={styles.aiTagText}>{kit.ai_label}</Text>
           </View>
           <Text style={styles.previewNote}>
-            Așa sună refrenul și așa apar versurile. <Text style={styles.previewBold}>Imaginea va fi filmarea ta.</Text>
+            Ascultă fragmentul.{"\n"}În clipul tău, versurile apar peste filmarea ta.
           </Text>
         </View>
       </View>
@@ -210,13 +220,6 @@ const styles = StyleSheet.create({
   },
   headingBlock: {
     gap: theme.spacing.xs,
-  },
-  eyebrow: {
-    color: theme.colors.pink,
-    fontFamily: theme.fonts.body,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1.2,
   },
   prompt: {
     color: theme.colors.text,
@@ -248,6 +251,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
+  demoNoteTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    fontWeight: "800",
+  },
   previewRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -278,10 +287,6 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
-  },
-  previewBold: {
-    color: theme.colors.text,
-    fontWeight: "800",
   },
   bottomBar: {
     paddingTop: theme.spacing.sm,

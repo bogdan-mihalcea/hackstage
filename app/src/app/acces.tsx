@@ -19,11 +19,8 @@ import { Screen } from "@/components/Screen";
 import { theme } from "@/theme";
 
 function getErrorMessage(error: unknown): string {
-  if (error instanceof ApiRequestError && error.kind === "access") {
-    return "Cod de acces greșit";
-  }
-  if (error instanceof Error) return error.message;
-  return "Serverul a răspuns cu o eroare.";
+  if (error instanceof ApiRequestError) return error.message;
+  return "Ceva nu a mers. Încearcă din nou.";
 }
 
 export default function AccessScreen() {
@@ -32,7 +29,7 @@ export default function AccessScreen() {
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(() =>
-    motiv === "respins" ? "Cod de acces greșit" : null,
+    motiv === "respins" ? "Acces refuzat. Verifică numele de utilizator și parola." : null,
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Development only: lets the shell run on fixtures before the server is reachable.
@@ -45,14 +42,14 @@ export default function AccessScreen() {
   }, []);
 
   useEffect(() => {
-    if (motiv === "respins") setError("Cod de acces greșit");
+    if (motiv === "respins") setError("Acces refuzat. Verifică numele de utilizator și parola.");
   }, [motiv]);
 
   const submit = async () => {
     if (isSubmitting) return;
     const access: DemoAccess = { user: user.trim(), password };
     if (!access.user || !access.password) {
-      setError("Introdu utilizatorul și parola.");
+      setError("Completează numele de utilizator și parola.");
       return;
     }
 
@@ -63,7 +60,9 @@ export default function AccessScreen() {
       await saveAccess(access);
       router.replace("/");
     } catch (submitError: unknown) {
-      setError(getErrorMessage(submitError));
+      setError(submitError instanceof ApiRequestError
+        ? getErrorMessage(submitError)
+        : "Nu am putut păstra datele pe telefon. Încearcă din nou.");
     } finally {
       setIsSubmitting(false);
     }
@@ -81,21 +80,20 @@ export default function AccessScreen() {
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.title}>Cod de acces la demo</Text>
+          <Text style={styles.title}>Acces la demo</Text>
           <Text style={styles.explanation}>
-            Utilizatorul și parola primite în privat. Se cer o singură dată.
+            Introdu datele primite în privat. Le păstrăm pe acest telefon.
           </Text>
 
           <View style={styles.form}>
             <View style={styles.field}>
-              <Text style={styles.label}>Utilizator</Text>
+              <Text style={styles.label}>Nume de utilizator</Text>
               <TextInput
-                accessibilityLabel="Utilizator"
+                accessibilityLabel="Numele de utilizator pentru demo."
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="off"
                 onChangeText={setUser}
-                placeholder="Utilizator"
                 placeholderTextColor={theme.colors.muted}
                 returnKeyType="next"
                 style={styles.input}
@@ -107,13 +105,12 @@ export default function AccessScreen() {
             <View style={styles.field}>
               <Text style={styles.label}>Parolă</Text>
               <TextInput
-                accessibilityLabel="Parolă"
+                accessibilityLabel="Parola pentru demo."
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="off"
                 onChangeText={setPassword}
                 onSubmitEditing={() => void submit()}
-                placeholder="Parolă"
                 placeholderTextColor={theme.colors.muted}
                 returnKeyType="done"
                 secureTextEntry
@@ -130,7 +127,8 @@ export default function AccessScreen() {
             ) : null}
 
             <Button
-              label="Continuă"
+              accessibilityLabel={isSubmitting ? undefined : "Intră în demo cu datele introduse."}
+              label={isSubmitting ? "Verific accesul…" : "Intră în demo"}
               color="lime"
               variant="filled"
               disabled={isSubmitting}
@@ -139,7 +137,8 @@ export default function AccessScreen() {
 
             {__DEV__ && source !== null ? (
               <Button
-                label={`Date de probă / Server · ${source === "fixtures" ? "Date de probă" : "Server"}`}
+                accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
+                label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
                 color="neutral"
                 variant="toned"
                 onPress={() => void setSource(source === "fixtures" ? "server" : "fixtures")}
