@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 21:58
+Actualizat: sâm. 12 dec., 22:01
 
 ## Blocul curent
 **16:30–18:30 · Corectura și aprobarea** (în `plan/07`) → urmează **18:30–20:30 · Kitul fanului: prima traversare**. Pe pista aplicației, prima traversare a kitului pe server real e deja făcută pe simulator și pe un telefon; de la 17:50 aplicația arată doar partea fanului, în „aplicația partenerului” (decizia lui M).
@@ -60,9 +60,12 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 
 - A11 · reparații pe ecranele Seed (Sol; `9c94e47`, pe `main`, 21:58): banda estompată a barei de navigare ține acum toată lățimea pe „Invitație”, „Clipul tău” și „Concurs” (spațiul lateral s-a mutat în conținutul listei); ridicarea subiectului e oprită pe clipul fanului; la deschiderea unui kit, eroarea de rețea, 5xx sau expirarea arată „Nu pot deschide kitul acum. Încearcă din nou.” cu reluare pe același token, iar 404 arată „Kitul nu există sau nu mai e valabil.”. Verificat de mine pe simulator, pe date de probă: banda pe toată lățimea pe invitație și pe clip; `tsc` trece. Neverificat de mine: concursul derulat, apăsarea lungă, reluarea (probate de Sol cu răspunsuri simulate), telefonul. Rămâne: un 404 al tunelului oprit arată tot mesajul de kit nevalabil. Bugul cu banda din lista de mai jos e închis.
 
+- A10 · Home după înregistrarea lui M (Sol; `96143d9`, pe `main`, 21:59): bandă verde fixă, titlul centrat, foaia neagră „ANUNȚURI” cu campania Seed ca prim anunț (imagine mare, dată, titlu cu emoji, rezumat, „FĂ-ȚI CLIPUL →”), trei anunțuri fictive, „ÎNCARCĂ MAI MULTE” și „ÎNTREBĂRI FRECVENTE” (prima: „Cum intru în concurs?”). Verificat de mine pe simulator, pe date de probă: tot Home-ul de sus până la FAQ; anunțul campaniei deschide „Invitație”; `tsc` trece. Neverificat: posterul real de pe server, stările de eroare și listă goală, Reduce Motion, telefonul.
+- De știut pentru probe: `CI=1 npx expo start` oprește urmărirea fișierelor, deci Metro servește codul vechi după un `git pull` sau `cherry-pick`. Metro-ul de probă (8082) rulează acum fără `CI`, din worktree-ul `t3-603bd305…`; verificările A10 și A11 sunt refăcute pe el.
+
 ## În lucru
-- 21:52 · **A10 · Home după înregistrare** (Sol, worktree; `taskId` …f432037f): fluxul „ANUNȚURI” în formatul aplicației reale, cu campania Seed ca prim anunț, „ÎNCARCĂ MAI MULTE” și FAQ. Doar `(gazda)/index.tsx` și `src/host/`.
-- 21:58 · M: carcasa „nu prea arată 1:1”; vrea și pagini introductive care duc la campanii („Melodii noi” → pagina piesei → invitația). Macheta e arătată lui M în thread. Urmează, după A10 (ating același Home): fontul lat Unbounded (OFL, pachetul e acum în cache-ul npm local) și „Melodii noi”. Numele și logoul reale rămân nehotărâte (vezi deciziile).
+- 22:00 · **A12 · fontul lat și „Melodii noi”** (Sol, worktree; `taskId` …fbc50e4d), cerute de M la 21:58 („nu prea arată 1:1”; pagini introductive care duc la campanii): fontul Unbounded (OFL) pe carcasa de festival; rândul „MELODII NOI” pe Home → lista `/melodii` → pagina piesei `/melodii/[id]` → invitația. Fără redare pe pagina piesei (fragmentul vine doar la deschiderea kitului, care se numără). Macheta a fost arătată lui M în thread.
+- Nehotărât de M: numele, logoul și fotografiile festivalului real pe ecran (cer schimbarea regulii 4 din `plan/README.md`). Până atunci, partener fictiv.
 - 21:25 · Trecere pe simulator, pe date de probă, prin tot drumul fanului (serverul „Rezervă” nu răspundea): merge cap-coadă. Găsit: concursul e sub marginea ecranului pe „Clipul tău e gata”; codul de concurs ajunge jos după înscriere; banda barei de navigare nu ține toată lățimea (se vede pe clip și pe concurs); `splash-icon.png` are fundal alb opac (pătrat alb la pornire; cere build nativ); pe clipul fanului, apăsarea lungă oferă ridicarea subiectului din iOS. Simulatorul „iPhone 18 Pro” a rămas pe „Date de probă”.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
