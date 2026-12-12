@@ -32,7 +32,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T17 · patru variante de iconiță generate cu unealta de imagini din Codex, pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nepuse pe `main`: `app/assets/brand/candidates/ai-{a,b,c,d}.png`, planșa `contact-sheet.png`, `README.md` cu prompturile. Iconița actuală e neschimbată. M a lăsat alegerea la orchestrator: rămâne iconița vectorială (vezi deciziile); variantele generate rămân doar pe ramură.
 
 ## În lucru
-- (se completează cu `taskId` la pornire) MW3 · primirea filmării și MW4 · campaniile cu oEmbed, pornite ~15:10.
+- MW3 · primirea filmării, jobul RenderFanClip, starea clipului cu adrese semnate, acordul, `saved`, `share` — Luna, checkout-ul comun, pornit 15:10 — `taskId`: `node:delegated-task:command%3Amcp%3A0eedc069-7f1a-45ca-abee-d4eb442bb074%3Adelegate-task%3A07848796-82f8-4f41-97c4-8882c9af827b`
+- MW4 · campaniile cu oEmbed, înscrierea cu cod, pagina organizatorului cu clasamentul după vizualizări — Luna, worktree (pornește din ramura `m/campaign-draft`), pornit 15:10 — `taskId`: `node:delegated-task:command%3Amcp%3A0eedc069-7f1a-45ca-abee-d4eb442bb074%3Adelegate-task%3A5d0b1919-c4ed-409a-9112-c66bd9572c78`
 
 ## Urmează (în ordine)
 1. MW3 · `POST /api/k/{token}/fan-clips` (cu `request_id`), jobul RenderFanClip pe coada `priority`, `GET /api/fan-clips/{id}` cu adrese semnate legate de cheia de fan, `consent`, `saved`, `share`; testul „telefonul B nu vede clipul lui A”.
@@ -49,6 +50,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- 15:12 · PHP-ul din Yerd (global, pe Mac-ul lui M) avea `upload_max_filesize` 2M: filmările de pe iPhone ar fi fost refuzate. L-am pus pe 200M și `post_max_size` pe 210M (înainte: 40M). Pe serverul lui W (Herd) trebuie făcut la fel.
 - În build-ul de dezvoltare, butonul plutitor Expo („Tools”) stă peste elementul din dreapta barei („Gata” pe clipul fanului). Se poate trage în altă parte; în build-ul Release nu există.
 - Din lista de texte: eticheta de AI de lângă clipul fanului se ia acum din kit, iar `plan/05` spune că MP4-ul fanului poartă „Montaj asistat de AI”; de verificat cu W că cele două coincid.
 - Metro rulează din terminalul lui M (de la ~13:15), nu ca sarcină a orchestratorului; cel pornit de orchestrator s-a oprit la 13:09, la limita de 2 ore. Dacă aplicația de dezvoltare nu găsește serverul: `cd app && npx expo start --dev-client`.
