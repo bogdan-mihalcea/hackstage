@@ -285,6 +285,7 @@ Run commands from the directory in the first column. Use a disposable local envi
 | A clip is missing from history | Check the selected server, source and fan identity. A reset removes local history. Check Photos for a previously saved copy. |
 | The contest action is missing | Check whether the invitation has an active campaign with entries open, or an existing entry. A real submission also requires a connected account. |
 | Photos saving was denied | Allow Seed to add photos in iOS Settings, then retry from the result. |
+| TypeScript rejects a route that exists under `app/src/app/` | Start `npx expo start --dev-client` from `app/` to refresh Expo Router’s generated route types. Rerun `npm run typecheck` once Metro has started. |
 | A native control or app icon looks out of date | Rebuild the native client after dependency or launch-asset changes. Confirm that the installed app uses the intended build and Metro port. |
 
 ## Project notes
