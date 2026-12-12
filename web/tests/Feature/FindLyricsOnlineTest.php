@@ -62,6 +62,17 @@ it('rejects different versions and prefers synced matches, then the closest dura
     Http::assertSentCount(2);
 });
 
+it('preserves a named version when removing a bracketed featured artist', function () {
+    Http::fake([
+        'https://lrclib.net/api/get*' => Http::response(lrclibRecord()),
+        'https://lrclib.net/api/search*' => Http::response([
+            lrclibRecord(['trackName' => 'Drumul de seara (Live)', 'plainLyrics' => 'Versiunea live']),
+        ]),
+    ]);
+
+    expect(app(FindLyricsOnline::class)->find('Drumul de seară (ft. Nume) (Live)', 'Piese de Hârtie', 211)['plain'])->toBe('Versiunea live');
+});
+
 it('uses only plain text from a recording four to eight seconds away', function (int $duration, ?array $expected) {
     Http::fake([
         'https://lrclib.net/api/get*' => Http::response(status: 404),

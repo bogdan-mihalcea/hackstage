@@ -139,13 +139,16 @@ class FindLyricsOnline
             $title = $parts[2];
         }
 
+        $featured = 'f(?:ea)?t\.?\s+';
+        $title = Str::squish(preg_replace('/(?:\(\s*'.$featured.'[^)]*\)|\[\s*'.$featured.'[^\]]*\])/iu', '', $title) ?? $title);
+
         $label = '(?:official\s+(?:music\s+)?(?:video|audio|lyric\s+video)|videoclip\s+oficial|lyric\s+video)';
         do {
             $previous = $title;
             $title = trim(preg_replace('/\s*(?:\('.$label.'\)|\['.$label.'\]|\|\s*'.$label.')$/iu', '', $title) ?? $title);
         } while ($title !== $previous);
 
-        return trim(preg_replace('/\s*(?:[(\[]|\s)\s*f(?:ea)?t\.?\s+.*$/iu', '', $title) ?? $title);
+        return trim(preg_replace('/\s+'.$featured.'.*$/iu', '', $title) ?? $title);
     }
 
     private function failed(string $reason): null
