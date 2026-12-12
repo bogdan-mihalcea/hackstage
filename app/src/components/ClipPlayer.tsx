@@ -11,6 +11,10 @@ import { theme } from "@/theme";
 interface ClipPlayerProps {
   videoUrl: string | null;
   posterUrl: string | null;
+  /** A fan's private clip: its media is served only to the key that made it. */
+  fanKey?: string;
+  /** A smaller frame, for a clip shown as an example next to other content. */
+  compact?: boolean;
 }
 
 function isConfiguredMediaUrl(value: string | null): value is string {
@@ -32,10 +36,10 @@ function Placeholder() {
   );
 }
 
-export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
+export function ClipPlayer({ videoUrl, posterUrl, fanKey, compact = false }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const frameHeight = Math.round(Math.min(windowHeight * 0.52, ((windowWidth - 2 * theme.spacing.md) * 16) / 9));
+  const frameHeight = Math.round(Math.min(windowHeight * (compact ? 0.3 : 0.52), ((windowWidth - 2 * theme.spacing.md) * 16) / 9));
   const frameStyle = [styles.frame, { height: frameHeight, width: Math.round((frameHeight * 9) / 16) }];
   const player = useVideoPlayer(null, (instance) => {
     instance.loop = false;
@@ -61,8 +65,8 @@ export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
     if (!validVideoUrl || videoUrl === null) return () => { active = false; };
 
     void Promise.all([
-      mediaHeaders(videoUrl),
-      isConfiguredMediaUrl(posterUrl) ? mediaHeaders(posterUrl) : Promise.resolve(null),
+      mediaHeaders(videoUrl, fanKey),
+      isConfiguredMediaUrl(posterUrl) ? mediaHeaders(posterUrl, fanKey) : Promise.resolve(null),
     ]).then(async ([videoHeaders, posterHeaders]) => {
       if (!active) return;
       if (posterUrl && posterHeaders) setPosterSource({ uri: posterUrl, headers: posterHeaders });
@@ -73,7 +77,7 @@ export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
     });
 
     return () => { active = false; };
-  }, [player, posterUrl, retry, validVideoUrl, videoUrl]);
+  }, [fanKey, player, posterUrl, retry, validVideoUrl, videoUrl]);
 
   if (!validVideoUrl) return <View style={frameStyle}><Placeholder /></View>;
 

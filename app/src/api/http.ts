@@ -120,7 +120,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 }
 
-export async function mediaHeaders(url: string): Promise<Record<string, string>> {
+export async function mediaHeaders(url: string, fanKey?: string): Promise<Record<string, string>> {
   let mediaUrl: URL;
   try {
     mediaUrl = new URL(url);
@@ -142,5 +142,6 @@ export async function mediaHeaders(url: string): Promise<Record<string, string>>
   return {
     Authorization: basicAuthHeader(access),
     ...EXTRA_REQUEST_HEADERS,
+    ...(fanKey !== undefined ? { "X-Fan-Key": fanKey } : {}),
   };
 }
