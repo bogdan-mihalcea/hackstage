@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'clip_video_path',
     'clip_poster_path',
     'ai_label',
+    'share_count',
 ])]
 class Kit extends Model
 {
@@ -43,6 +44,7 @@ class Kit extends Model
             'fragment_start' => 'float',
             'fragment_end' => 'float',
             'lyrics' => 'array',
+            'share_count' => 'integer',
         ];
     }
 }
