@@ -30,31 +30,27 @@ function submit() {
     <Head title="Artiști" />
     <StudioHeader />
     <main class="studio-shell pt-6 pb-16 sm:pt-9">
-        <header
-            class="studio-ring relative isolate grid gap-2 overflow-hidden studio-panel p-5 sm:p-8"
-        >
+        <header>
             <h1>Artiști</h1>
-            <p class="studio-label text-sm text-artist sm:text-base">
+            <p class="studio-text-secondary mt-1">
                 {{ count(artists.length) }}
                 {{ artists.length === 1 ? 'artist' : 'artiști' }}
             </p>
         </header>
 
         <div
-            class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6"
+            class="mt-5 grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:gap-6"
         >
             <section
-                class="min-w-0 lg:order-last"
+                class="min-w-0 min-[900px]:order-last"
                 aria-labelledby="new-artist-heading"
             >
                 <button
                     v-if="artists.length"
                     type="button"
-                    class="studio-pill flex min-h-12 w-full items-center justify-between gap-2 border border-(--color-green-line) px-4 text-left lg:hidden"
+                    class="w-full justify-between gap-2 text-left min-[900px]:hidden"
                     :class="
-                        mobileFormOpen
-                            ? 'bg-surface text-artist'
-                            : 'bg-artist text-on-artist'
+                        mobileFormOpen ? 'studio-secondary' : 'studio-primary'
                     "
                     aria-controls="new-artist-form"
                     :aria-expanded="mobileFormOpen"
@@ -68,11 +64,11 @@ function submit() {
                 </button>
                 <div
                     id="new-artist-form"
-                    class="min-w-0 studio-panel p-4 sm:p-5 lg:block"
+                    class="min-w-0 studio-panel p-4 min-[900px]:block sm:p-5"
                     :class="
                         artists.length
                             ? mobileFormOpen
-                                ? 'mt-2 lg:mt-0'
+                                ? 'mt-2 min-[900px]:mt-0'
                                 : 'hidden'
                             : undefined
                     "
@@ -82,7 +78,7 @@ function submit() {
                         class="mb-4"
                         :class="
                             artists.length
-                                ? 'sr-only lg:not-sr-only'
+                                ? 'sr-only min-[900px]:not-sr-only'
                                 : undefined
                         "
                     >
@@ -127,16 +123,16 @@ function submit() {
                 </section>
                 <ul
                     v-if="artists.length"
-                    class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-3"
+                    class="divide-y divide-line studio-panel px-4 sm:px-5"
                 >
                     <li
                         v-for="artist in artists"
                         :key="artist.id"
-                        class="studio-song-row min-w-0 studio-panel transition-colors"
+                        class="min-w-0"
                     >
                         <Link
                             :href="`/artists/${artist.id}`"
-                            class="flex h-full flex-col gap-4 rounded-2xl p-4 focus-visible:-outline-offset-2 sm:p-5"
+                            class="group flex min-h-11 flex-col gap-3 rounded-xl py-4 focus-visible:-outline-offset-2"
                         >
                             <div class="flex min-w-0 items-center gap-3">
                                 <ArtistAvatar
@@ -144,27 +140,26 @@ function submit() {
                                     class="size-12 text-sm"
                                 />
                                 <div class="min-w-0 flex-1">
-                                    <h2>{{ artist.name }}</h2>
+                                    <h3 class="group-hover:underline">
+                                        {{ artist.name }}
+                                    </h3>
                                     <p
                                         v-if="artist.genre"
-                                        class="text-sm wrap-anywhere text-muted"
+                                        class="studio-text-secondary wrap-anywhere"
                                     >
                                         {{ artist.genre }}
                                     </p>
                                 </div>
                                 <span
                                     aria-hidden="true"
-                                    class="shrink-0 text-lg text-artist"
-                                    >→</span
+                                    class="shrink-0 text-lg text-muted"
+                                    >›</span
                                 >
                             </div>
-                            <ArtistNumbers
-                                :artist="artist"
-                                class="border-y border-line py-3"
-                            />
+                            <ArtistNumbers :artist="artist" />
                             <p
                                 v-if="artist.latest_activity_at"
-                                class="mt-auto text-xs text-muted"
+                                class="studio-text-secondary"
                             >
                                 Ultima activitate
                                 <time :datetime="artist.latest_activity_at">{{
@@ -174,7 +169,7 @@ function submit() {
                         </Link>
                     </li>
                 </ul>
-                <p v-else class="studio-panel p-5 text-sm text-muted">
+                <p v-else class="studio-text-secondary studio-panel p-5">
                     Niciun artist încă. Adaugă primul artist sau încarcă o
                     piesă.
                 </p>

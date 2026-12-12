@@ -31,7 +31,7 @@ const tones = ['bg-chart-fan', 'bg-chart-fan/70'];
                     :aria-label="`${source.label}: ${count(source.count)}`"
                 >
                     <span
-                        class="h-3 w-full rounded-sm"
+                        class="h-2 w-full rounded-sm"
                         :class="tones[index]"
                         aria-hidden="true"
                     ></span>
@@ -44,7 +44,7 @@ const tones = ['bg-chart-fan', 'bg-chart-fan/70'];
                 </div>
             </div>
             <ul
-                class="mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted"
+                class="studio-text-secondary mt-0.5 flex flex-wrap gap-x-4 gap-y-1"
             >
                 <li
                     v-for="(source, index) in sources"
@@ -52,7 +52,7 @@ const tones = ['bg-chart-fan', 'bg-chart-fan/70'];
                     class="inline-flex items-center gap-2"
                 >
                     <span
-                        class="size-2 shrink-0 rounded-xs"
+                        class="size-1.5 shrink-0 rounded-full"
                         :class="tones[index]"
                         aria-hidden="true"
                     ></span>
@@ -63,6 +63,6 @@ const tones = ['bg-chart-fan', 'bg-chart-fan/70'];
                 </li>
             </ul>
         </template>
-        <p v-else class="mt-2 text-sm text-muted">Încă nimic de arătat.</p>
+        <p v-else class="studio-text-secondary mt-2">Încă nimic de arătat.</p>
     </figure>
 </template>

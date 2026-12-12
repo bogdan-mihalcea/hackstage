@@ -13,13 +13,11 @@ const fields = [
     { key: 'genre', label: 'Gen muzical', max: 60 },
     { key: 'note', label: 'Notă', max: 500 },
 ] as const;
-const inputClass =
-    'block min-h-11 w-full min-w-0 rounded-xl border border-(--color-green-line) bg-night px-3 py-2 text-base text-ink transition-colors hover:border-artist/60 sm:text-sm';
 </script>
 
 <template>
     <div v-for="{ key, label, max } in fields" :key="key" class="min-w-0">
-        <label :for="`${id}-${key}`" class="mb-1 block text-sm font-semibold">
+        <label :for="`${id}-${key}`" class="mb-1.5 block">
             {{ label }}
         </label>
         <component
@@ -30,7 +28,7 @@ const inputClass =
             :maxlength="max"
             :required="key === 'name'"
             :rows="key === 'note' ? 3 : undefined"
-            :class="inputClass"
+            class="block w-full min-w-0 py-2"
             :aria-invalid="!!form.errors[key]"
             :aria-describedby="
                 [
@@ -45,7 +43,7 @@ const inputClass =
         <p
             v-if="editing && key === 'name'"
             :id="`${id}-rename-hint`"
-            class="mt-1 text-[13px] leading-snug text-muted"
+            class="studio-text-secondary mt-1"
         >
             Kiturile deja emise păstrează numele pe care l-au avut la emitere.
         </p>
@@ -53,7 +51,7 @@ const inputClass =
             v-if="form.errors[key]"
             :id="`${id}-${key}-error`"
             role="alert"
-            class="mt-1 text-sm text-red-200"
+            class="mt-1 text-(--color-danger)"
         >
             {{ form.errors[key] }}
         </p>

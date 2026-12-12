@@ -24,6 +24,7 @@ const activeIndex = computed(() =>
     props.points.findIndex(({ at }) => at === activeAt.value),
 );
 const activePoint = computed(() => props.points[activeIndex.value]);
+const activeValue = computed(() => activePoint.value?.[props.metric] ?? null);
 const times = computed(() => props.points.map(({ at }) => Date.parse(at)));
 const first = computed(() => props.points[0]?.at);
 const last = computed(() => props.points.at(-1)?.at);
@@ -38,9 +39,6 @@ const values = computed(() =>
     }),
 );
 const lastValue = computed(() => values.value.at(-1));
-const dots = computed(() =>
-    props.points.length <= 24 ? values.value : values.value.slice(-1),
-);
 const ticks = computed(() => {
     if (!values.value.length) return [];
 
@@ -157,7 +155,7 @@ function selectPoint(index: number) {
             >
                 <div
                     v-if="ticks.length"
-                    class="pointer-events-none absolute inset-0 flex flex-col justify-between border-l border-line"
+                    class="pointer-events-none absolute inset-0 flex flex-col justify-between"
                     aria-hidden="true"
                 >
                     <span
@@ -168,7 +166,7 @@ function selectPoint(index: number) {
                 </div>
                 <p
                     v-else
-                    class="absolute inset-0 grid place-items-center px-2 text-center text-sm text-muted"
+                    class="studio-text-secondary absolute inset-0 grid place-items-center px-2 text-center"
                 >
                     TikTok nu a furnizat această valoare.
                 </p>
@@ -190,11 +188,13 @@ function selectPoint(index: number) {
                     />
                 </svg>
                 <span
-                    v-for="dot in dots"
-                    :key="dot.at"
+                    v-if="lastValue"
                     aria-hidden="true"
                     class="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-chart-fan ring-2 ring-surface"
-                    :style="{ left: `${dot.x}%`, top: `${yFor(dot.value)}px` }"
+                    :style="{
+                        left: `${lastValue.x}%`,
+                        top: `${yFor(lastValue.value)}px`,
+                    }"
                 ></span>
                 <template v-if="activePoint">
                     <span
@@ -202,8 +202,20 @@ function selectPoint(index: number) {
                         class="pointer-events-none absolute inset-y-0 w-px bg-muted"
                         :style="{ left: `${xAt(activeIndex)}%` }"
                     ></span>
+                    <span
+                        v-if="
+                            activeValue !== null &&
+                            activePoint.at !== lastValue?.at
+                        "
+                        aria-hidden="true"
+                        class="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-chart-fan ring-2 ring-surface"
+                        :style="{
+                            left: `${xAt(activeIndex)}%`,
+                            top: `${yFor(activeValue)}px`,
+                        }"
+                    ></span>
                     <div
-                        class="pointer-events-none absolute bottom-full z-10 mb-2 w-40 max-w-full rounded-lg border border-line bg-night px-2.5 py-1.5 text-xs text-ink shadow-lg"
+                        class="growth-tooltip studio-chart-tooltip bottom-full"
                         :style="{
                             left: `clamp(0px, calc(${xAt(activeIndex)}% - 5rem), 100% - 10rem)`,
                         }"
@@ -231,7 +243,7 @@ function selectPoint(index: number) {
                 <span
                     v-if="lastValue"
                     aria-hidden="true"
-                    class="pointer-events-none absolute -translate-y-1/2 pl-2.5 text-xs font-semibold whitespace-nowrap text-ink tabular-nums"
+                    class="pointer-events-none absolute -translate-y-1/2 pl-2.5 text-[13px] leading-[18px] font-semibold whitespace-nowrap text-ink tabular-nums"
                     :style="{
                         left: `${lastValue.x}%`,
                         top: `${yFor(lastValue.value)}px`,
@@ -242,7 +254,7 @@ function selectPoint(index: number) {
             <span
                 v-if="lastValue"
                 aria-hidden="true"
-                class="invisible pl-2.5 text-xs font-semibold tabular-nums"
+                class="invisible pl-2.5 text-[13px] font-semibold tabular-nums"
             >
                 {{ count(lastValue.value) }}
             </span>
@@ -314,3 +326,10 @@ function selectPoint(index: number) {
         </div>
     </figure>
 </template>
+
+<style scoped>
+.growth-tooltip {
+    visibility: visible;
+    width: min(10rem, 100%);
+}
+</style>

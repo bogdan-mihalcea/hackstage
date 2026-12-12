@@ -4,14 +4,24 @@ const appName = import.meta.env.VITE_APP_NAME || 'Seed';
 
 if (typeof document !== 'undefined') {
     const root = document.documentElement;
-    const festivalPages = root.dataset.festivalPages?.split(' ') ?? [];
+    const studioPages = root.dataset.studioPages?.split(' ') ?? [];
+    const publicFonts =
+        document.querySelector<HTMLScriptElement>('#seed-public-fonts');
 
     router.on('navigate', ({ detail: { page } }) => {
+        const isStudio = studioPages.includes(page.component);
+
         root.classList.toggle('palette-festival', page.component === 'Welcome');
-        root.classList.toggle(
-            'theme-festival',
-            festivalPages.includes(page.component),
-        );
+        root.classList.toggle('theme-studio', isStudio);
+        root.classList.toggle('theme-festival', page.component === 'kit/Live');
+
+        if (!isStudio && publicFonts?.isConnected) {
+            publicFonts.insertAdjacentHTML(
+                'beforebegin',
+                JSON.parse(publicFonts.textContent ?? '""'),
+            );
+            publicFonts.remove();
+        }
     });
 }
 

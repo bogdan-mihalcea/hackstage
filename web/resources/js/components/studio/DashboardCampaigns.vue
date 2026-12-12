@@ -15,27 +15,20 @@ const localTime = useMeasurementTime();
     >
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="dashboard-campaigns-heading">Campanii</h2>
-            <Link href="/campaigns" class="studio-primary"
+            <Link href="/campaigns" class="studio-secondary"
                 >Pornește o campanie</Link
             >
         </div>
-        <ul
-            v-if="campaigns.length"
-            class="divide-y divide-line border-t border-line"
-        >
+        <ul v-if="campaigns.length" class="divide-y divide-line">
             <li v-for="campaign in campaigns" :key="campaign.id">
                 <Link
                     :href="`/campaigns/${campaign.id}`"
-                    class="group grid min-w-0 items-center gap-x-4 gap-y-3 rounded-lg py-3 last:pb-3 hover:bg-raised/50 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
+                    class="group grid min-h-11 min-w-0 items-center gap-x-4 gap-y-3 rounded-xl py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
                 >
                     <div class="min-w-0">
                         <span
-                            class="studio-tag border"
-                            :class="
-                                campaign.is_active
-                                    ? 'border-artist/45 bg-artist/10 text-artist'
-                                    : 'border-line bg-raised text-muted'
-                            "
+                            class="studio-tag"
+                            :class="campaign.is_active && 'studio-tag--artist'"
                             >{{
                                 campaign.is_active
                                     ? 'Activă'
@@ -45,29 +38,29 @@ const localTime = useMeasurementTime();
                             }}</span
                         >
                         <p
-                            class="mt-1.5 font-bold wrap-anywhere group-hover:text-artist"
+                            class="mt-1.5 font-semibold wrap-anywhere group-hover:underline"
                         >
                             {{ campaign.title }}
                         </p>
-                        <p class="text-xs wrap-anywhere text-muted">
+                        <p class="studio-text-secondary wrap-anywhere">
                             {{ campaign.artist }} · {{ campaign.song_title }}
                         </p>
                         <p
                             v-if="campaign.partner_name"
-                            class="mt-0.5 text-xs wrap-anywhere text-muted"
+                            class="studio-text-secondary mt-0.5 wrap-anywhere"
                         >
                             {{ campaign.partner_name }}
                         </p>
                     </div>
                     <dl
-                        class="grid min-w-0 grid-cols-2 gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_minmax(0,1fr)]"
+                        class="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_minmax(0,1fr)]"
                     >
                         <div>
-                            <dt class="text-xs text-muted">Premiu</dt>
+                            <dt>Premiu</dt>
                             <dd class="wrap-anywhere">{{ campaign.reward }}</dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-muted">Termen</dt>
+                            <dt>Termen</dt>
                             <dd>
                                 <time
                                     v-if="campaign.ends_at"
@@ -80,21 +73,19 @@ const localTime = useMeasurementTime();
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-muted">Înscrieri</dt>
-                            <dd class="tabular-nums">
+                            <dt>Înscrieri</dt>
+                            <dd class="font-semibold tabular-nums">
                                 {{ count(campaign.entries_count) }}
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-muted">
-                                Vizualizări măsurate
-                            </dt>
-                            <dd class="tabular-nums">
+                            <dt>Vizualizări măsurate</dt>
+                            <dd class="font-semibold tabular-nums">
                                 {{ metricCount(campaign.measured_views) }}
                                 <time
                                     v-if="campaign.metrics_at"
                                     :datetime="campaign.metrics_at"
-                                    class="block text-xs text-muted"
+                                    class="studio-text-secondary block font-normal"
                                     >{{
                                         localTime(campaign.metrics_at, true)
                                     }}</time
@@ -103,14 +94,14 @@ const localTime = useMeasurementTime();
                         </div>
                     </dl>
                     <span
-                        class="hidden text-lg text-artist lg:block"
+                        class="hidden text-lg text-muted lg:block"
                         aria-hidden="true"
-                        >→</span
+                        >›</span
                     >
                 </Link>
             </li>
         </ul>
-        <p v-else class="text-sm text-muted">
+        <p v-else class="studio-text-secondary">
             Nicio campanie încă. Aprobă un clip, apoi pornește o campanie de pe
             kitul lui.
         </p>

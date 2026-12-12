@@ -12,6 +12,9 @@ const localTime = useLocalTime();
 
 const card = 'min-w-0 studio-panel p-4 sm:p-5';
 const heading = 'mb-4';
+const metricList = 'grid min-[900px]:grid-cols-2 min-[900px]:gap-x-5';
+const metricRow =
+    'overview-metric flex min-h-11 items-center justify-between gap-3 py-2';
 const activity = computed(() => {
     const { activity } = props.overview;
 
@@ -150,10 +153,10 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
                 <li
                     v-for="(event, index) in overview.recent"
                     :key="`${event.at}-${index}`"
-                    class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2.5 py-2 text-sm first:pt-0 last:pb-0"
+                    class="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2.5 py-2"
                 >
                     <span
-                        class="size-2 self-start rounded-full"
+                        class="size-1.5 self-start rounded-full"
                         :class="['mt-[0.4rem]', eventDetails[event.type].color]"
                         aria-hidden="true"
                     ></span>
@@ -164,18 +167,20 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
                     >
                     <time
                         :datetime="event.at"
-                        class="text-right text-muted tabular-nums"
+                        class="studio-text-secondary text-right tabular-nums"
                     >
                         <span
                             v-if="event.type === 'fan_clip_ready'"
-                            class="block text-xs"
+                            class="block"
                             >Actualizat</span
                         >
                         {{ localTime(event.at) }}
                     </time>
                 </li>
             </ol>
-            <p v-else class="text-sm text-muted">Încă nu există evenimente.</p>
+            <p v-else class="studio-text-secondary">
+                Încă nu există evenimente.
+            </p>
         </section>
 
         <div class="grid min-w-0 gap-3 sm:gap-4">
@@ -213,28 +218,24 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
 
             <section v-if="overview.tiktok" :class="card">
                 <div class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h2 class="text-xl font-extrabold tracking-tight text-ink">
-                        TikTok, măsurat
-                    </h2>
-                    <p class="text-sm text-muted">
+                    <h2>TikTok, măsurat</h2>
+                    <p class="studio-text-secondary">
                         măsurat la
                         <time :datetime="overview.tiktok.metrics_at">{{
                             localTime(overview.tiktok.metrics_at)
                         }}</time>
                     </p>
                 </div>
-                <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <dl :class="metricList">
                     <div
                         v-for="item in tiktokMetrics"
                         :key="item.label"
-                        class="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-night/45 p-2.5"
+                        :class="metricRow"
                     >
-                        <dt class="text-sm leading-tight text-muted">
+                        <dt class="metric-name">
                             {{ item.label }}
                         </dt>
-                        <dd
-                            class="studio-value order-first text-lg leading-tight tabular-nums"
-                        >
+                        <dd class="font-semibold tabular-nums">
                             {{ count(item.value) }}
                         </dd>
                     </div>
@@ -244,38 +245,29 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
     </div>
     <section :class="card">
         <h2 :class="heading">Ce a făcut AI-ul</h2>
-        <div
-            class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-7"
-        >
-            <dl
-                v-if="aiCounts.length || aiTimings.length"
-                class="grid grid-cols-2 content-start gap-2 sm:grid-cols-4"
-            >
+        <div class="grid gap-5">
+            <dl v-if="aiCounts.length || aiTimings.length" :class="metricList">
                 <div
                     v-for="item in aiCounts"
                     :key="item.label"
-                    class="flex flex-col gap-0.5 rounded-xl border border-line bg-night/45 p-2.5"
+                    :class="metricRow"
                 >
-                    <dt class="text-sm leading-tight text-muted">
+                    <dt class="metric-name">
                         {{ item.label }}
                     </dt>
-                    <dd
-                        class="studio-value order-first text-lg leading-tight tabular-nums"
-                    >
+                    <dd class="font-semibold tabular-nums">
                         {{ count(item.value) }}
                     </dd>
                 </div>
                 <div
                     v-for="item in aiTimings"
                     :key="item.label"
-                    class="flex flex-col gap-0.5 rounded-xl border border-line bg-night/45 p-2.5"
+                    :class="metricRow"
                 >
-                    <dt class="text-sm leading-tight text-muted">
+                    <dt class="metric-name">
                         {{ item.label }}
                     </dt>
-                    <dd
-                        class="studio-value order-first text-lg leading-tight tabular-nums"
-                    >
+                    <dd class="font-semibold tabular-nums">
                         {{ seconds(item.value) }}
                     </dd>
                 </div>
@@ -291,3 +283,24 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
         </div>
     </section>
 </template>
+
+<style scoped>
+.theme-studio .metric-name {
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+}
+
+@media (width < 900px) {
+    .overview-metric + .overview-metric {
+        border-top: 1px solid var(--color-line);
+    }
+}
+
+@media (width >= 900px) {
+    .overview-metric:nth-child(n + 3) {
+        border-top: 1px solid var(--color-line);
+    }
+}
+</style>

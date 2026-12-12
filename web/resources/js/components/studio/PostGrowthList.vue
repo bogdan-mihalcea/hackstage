@@ -39,21 +39,21 @@ const postsWithGrowth = computed(() =>
 </script>
 
 <template>
-    <p v-if="!posts.length" class="text-sm text-muted">
+    <p v-if="!posts.length" class="studio-text-secondary">
         Nicio postare măsurată încă.
     </p>
     <template v-else>
         <div
             role="group"
             aria-label="Indicator pentru grafice"
-            class="mb-3 flex max-w-full flex-wrap gap-1"
+            class="studio-segments mb-4"
         >
             <button
                 v-for="(label, key) in metricLabels"
                 :key="key"
                 type="button"
                 :aria-pressed="metric === key"
-                class="studio-pill min-h-11 cursor-pointer border border-(--color-green-line) px-3 text-artist uppercase aria-pressed:bg-artist aria-pressed:text-on-artist aria-[pressed=false]:hover:bg-raised"
+                class="studio-pill"
                 @click="metric = key"
             >
                 {{ label }}
@@ -63,17 +63,16 @@ const postsWithGrowth = computed(() =>
             <article
                 v-for="post in postsWithGrowth"
                 :key="post.code"
-                class="grid min-w-0 content-start gap-3 studio-panel p-3 sm:p-4"
+                class="studio-tile grid min-w-0 content-start gap-3 p-3 sm:p-4"
             >
                 <header
                     class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
                 >
-                    <span
-                        class="studio-tag border border-fan/35 bg-fan/10 text-fan"
-                        >{{ post.code }}</span
-                    >
+                    <span class="studio-tag studio-tag--fan">{{
+                        post.code
+                    }}</span>
                     <p
-                        class="min-w-0 flex-1 truncate text-sm font-semibold text-ink"
+                        class="min-w-0 flex-1 basis-32 font-semibold wrap-anywhere"
                         :title="post.post_title ?? undefined"
                     >
                         {{ post.post_title || 'Postare TikTok' }}
@@ -82,28 +81,26 @@ const postsWithGrowth = computed(() =>
                         :href="post.post_url"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="shrink-0 text-xs font-semibold text-artist underline underline-offset-4"
+                        class="studio-text-secondary shrink-0 font-semibold underline underline-offset-4"
                         >Deschide postarea</a
                     >
                 </header>
-                <dl class="grid grid-cols-4 gap-1">
+                <dl class="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
                     <div
                         v-for="(label, key) in metricLabels"
                         :key="key"
                         class="flex min-w-0 flex-col gap-0.5"
                     >
-                        <dt class="text-[11px] text-muted sm:text-xs">
+                        <dt class="wrap-anywhere">
                             {{ label }}
                         </dt>
-                        <dd
-                            class="studio-value order-first text-sm leading-tight tabular-nums"
-                        >
+                        <dd class="studio-value order-first">
                             {{ metricCount(post.latest[key]) }}
                         </dd>
                     </div>
                 </dl>
                 <div
-                    class="grid gap-x-4 gap-y-1 text-xs sm:flex sm:flex-wrap sm:items-baseline"
+                    class="studio-text-secondary grid gap-x-4 gap-y-1 sm:flex sm:flex-wrap sm:items-baseline"
                 >
                     <p v-if="post.measurements === 1" class="text-muted">
                         O singură măsurătoare până acum.

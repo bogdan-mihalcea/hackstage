@@ -22,7 +22,7 @@ const fanScale = computed(() => props.artists[0]?.fan_clips || 1);
         </div>
         <table
             v-if="artists.length"
-            class="block w-full text-left text-sm lg:table lg:table-fixed"
+            class="block w-full text-left lg:table lg:table-fixed"
             aria-labelledby="dashboard-artists-heading"
             role="table"
         >
@@ -30,7 +30,7 @@ const fanScale = computed(() => props.artists[0]?.fan_clips || 1);
                 class="sr-only lg:not-sr-only lg:table-header-group"
                 role="rowgroup"
             >
-                <tr class="text-xs text-muted" role="row">
+                <tr role="row">
                     <th
                         scope="col"
                         class="w-[26%] pr-3 pb-2"
@@ -104,40 +104,40 @@ const fanScale = computed(() => props.artists[0]?.fan_clips || 1);
                             {{ artist.name }}
                         </Link>
                     </th>
-                    <td class="min-w-0 tabular-nums" role="cell">
+                    <td class="min-w-0 font-semibold tabular-nums" role="cell">
                         <span
-                            class="block text-xs text-muted lg:hidden"
+                            class="studio-text-secondary block font-normal lg:hidden"
                             aria-hidden="true"
                             >Piese</span
                         >
                         {{ count(artist.songs_count) }}
                     </td>
-                    <td class="min-w-0 tabular-nums" role="cell">
+                    <td class="min-w-0 font-semibold tabular-nums" role="cell">
                         <span
-                            class="block text-xs text-muted lg:hidden"
+                            class="studio-text-secondary block font-normal lg:hidden"
                             aria-hidden="true"
                             >Kituri</span
                         >
                         {{ count(artist.kits_count) }}
                     </td>
-                    <td class="min-w-0 tabular-nums" role="cell">
+                    <td class="min-w-0 font-semibold tabular-nums" role="cell">
                         <span
-                            class="block text-xs text-muted lg:hidden"
+                            class="studio-text-secondary block font-normal lg:hidden"
                             aria-hidden="true"
                             >Deschideri</span
                         >
                         {{ count(artist.kit_opens) }}
                     </td>
-                    <td class="min-w-0 tabular-nums" role="cell">
+                    <td class="min-w-0 font-semibold tabular-nums" role="cell">
                         <span
-                            class="block text-xs text-muted lg:hidden"
+                            class="studio-text-secondary block font-normal lg:hidden"
                             aria-hidden="true"
                             >Clipuri de la fani</span
                         >
                         <span class="flex items-center gap-1.5">
                             <span
                                 v-if="artist.fan_clips"
-                                class="h-1 rounded-full bg-chart-fan"
+                                class="h-2 rounded-sm bg-chart-fan"
                                 aria-hidden="true"
                                 :style="{
                                     width: `calc((100% - 2.25rem) * ${artist.fan_clips / fanScale})`,
@@ -146,17 +146,17 @@ const fanScale = computed(() => props.artists[0]?.fan_clips || 1);
                             {{ count(artist.fan_clips) }}
                         </span>
                     </td>
-                    <td class="min-w-0 tabular-nums" role="cell">
+                    <td class="min-w-0 font-semibold tabular-nums" role="cell">
                         <span
-                            class="block text-xs text-muted lg:hidden"
+                            class="studio-text-secondary block font-normal lg:hidden"
                             aria-hidden="true"
                             >Campanii</span
                         >
                         {{ count(artist.campaigns_count) }}
                     </td>
-                    <td class="min-w-0 tabular-nums" role="cell">
+                    <td class="min-w-0 font-semibold tabular-nums" role="cell">
                         <span
-                            class="block text-xs text-muted lg:hidden"
+                            class="studio-text-secondary block font-normal lg:hidden"
                             aria-hidden="true"
                             >Vizualizări măsurate</span
                         >
@@ -164,14 +164,14 @@ const fanScale = computed(() => props.artists[0]?.fan_clips || 1);
                         <time
                             v-if="artist.metrics_at"
                             :datetime="artist.metrics_at"
-                            class="block text-xs text-muted"
+                            class="studio-text-secondary block font-normal"
                             >{{ localTime(artist.metrics_at) }}</time
                         >
                     </td>
                 </tr>
             </tbody>
         </table>
-        <p v-else class="text-sm text-muted">
+        <p v-else class="studio-text-secondary">
             Niciun artist în repertoriu încă.
         </p>
     </section>

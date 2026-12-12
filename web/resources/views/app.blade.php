@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-@php($festivalPages = ['Dashboard', 'Studio', 'songs/Show', 'artists/Index', 'artists/Show', 'campaigns/Index', 'campaigns/Show', 'kit/Live'])
+@php($studioPages = ['Dashboard', 'Studio', 'songs/Show', 'artists/Index', 'artists/Show', 'campaigns/Index', 'campaigns/Show'])
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-    data-festival-pages="{{ implode(' ', $festivalPages) }}"
+    data-studio-pages="{{ implode(' ', $studioPages) }}"
     @class([
         'palette-festival' => $page['component'] === 'Welcome',
-        'theme-festival' => in_array($page['component'], $festivalPages, true),
+        'theme-festival' => $page['component'] === 'kit/Live',
+        'theme-studio' => in_array($page['component'], $studioPages, true),
     ])>
     <head>
         <meta charset="utf-8">
@@ -12,7 +13,12 @@
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
-        @fonts
+        @if(in_array($page['component'], $studioPages, true))
+            {{-- Keep public font preloads out of the studio response's Link header. --}}
+            <script type="application/json" id="seed-public-fonts">@json((clone app(\Illuminate\Foundation\Vite::class))->fonts()->toHtml())</script>
+        @else
+            @fonts
+        @endif
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>

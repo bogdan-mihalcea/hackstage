@@ -31,17 +31,10 @@ const activeCampaigns = computed(
 const kpis = computed(() => {
     const { totals, tiktok } = props.overview;
     const tiles = [
-        { label: 'Artiști', dot: 'bg-artist', value: props.artists.length },
-        { label: 'Piese', dot: 'bg-artist', value: totals.songs },
         { label: 'Clipuri montate', dot: 'bg-ai', value: totals.engine_clips },
         { label: 'Kituri active', dot: 'bg-artist', value: totals.kits },
         { label: 'Deschideri de kit', dot: 'bg-fan', value: totals.kit_opens },
         { label: 'Clipuri de la fani', dot: 'bg-fan', value: totals.fan_clips },
-        {
-            label: 'Campanii active',
-            dot: 'bg-artist',
-            value: activeCampaigns.value,
-        },
     ];
 
     return tiktok && tiktok.views !== null
@@ -82,12 +75,11 @@ onUnmounted(() => window.clearInterval(refresh));
     <StudioHeader />
     <main class="studio-shell grid gap-5 pt-6 pb-16 sm:gap-6 sm:pt-9">
         <header
-            class="studio-ring relative isolate grid min-w-0 gap-4 overflow-hidden studio-panel p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
+            class="grid min-w-0 gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_auto] min-[900px]:items-end"
         >
             <div class="min-w-0">
-                <p class="studio-overline mb-2">Panou</p>
-                <h1 class="lg:text-left">{{ label.name }}</h1>
-                <p class="mt-2 text-sm text-muted sm:text-base">
+                <h1>{{ label.name }}</h1>
+                <p class="studio-text-secondary mt-1">
                     {{ count(artists.length) }}
                     {{ artists.length === 1 ? 'artist' : 'artiști' }} ·
                     {{ count(overview.totals.songs) }}
@@ -110,36 +102,32 @@ onUnmounted(() => window.clearInterval(refresh));
         </header>
 
         <dl
-            class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
+            class="dashboard-stats grid grid-cols-2 studio-panel px-4 sm:px-2"
             :class="
-                kpis.length === 8
-                    ? 'xl:grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.55fr)]'
-                    : 'xl:grid-cols-7'
+                kpis.length === 5
+                    ? 'sm:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]'
+                    : 'sm:grid-cols-4'
             "
         >
             <div
                 v-for="item in kpis"
                 :key="item.label"
-                class="flex min-w-0 flex-col gap-1 studio-panel px-3 py-2.5 sm:px-4 sm:py-3"
+                class="flex min-w-0 flex-col gap-1 py-3.5 sm:px-3 sm:py-0"
             >
-                <dt
-                    class="flex items-baseline gap-1.5 text-sm leading-tight wrap-anywhere text-muted"
-                >
+                <dt class="flex items-start gap-1.5 wrap-anywhere">
                     <span
-                        class="size-2 shrink-0 rounded-full"
+                        class="mt-1.5 size-1.5 shrink-0 rounded-full"
                         :class="item.dot"
                         aria-hidden="true"
                     ></span>
                     {{ item.label }}
                 </dt>
-                <dd
-                    class="studio-value order-first text-2xl leading-tight tabular-nums sm:text-3xl"
-                >
+                <dd class="studio-value order-first text-[28px] leading-[34px]">
                     {{ count(item.value) }}
                 </dd>
                 <dd
                     v-if="'measuredAt' in item && item.measuredAt"
-                    class="text-xs text-muted"
+                    class="studio-text-secondary pl-3"
                 >
                     măsurat la
                     <time :datetime="item.measuredAt">{{
@@ -157,11 +145,11 @@ onUnmounted(() => window.clearInterval(refresh));
             aria-labelledby="dashboard-attention-heading"
         >
             <h2 id="dashboard-attention-heading" class="mb-3">De făcut</h2>
-            <ul class="divide-y divide-line border-t border-line">
+            <ul class="divide-y divide-line">
                 <li v-for="item in attention" :key="item.key">
                     <Link
                         :href="item.href"
-                        class="group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg py-2 text-sm hover:bg-raised/50"
+                        class="group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg py-2"
                     >
                         <span
                             class="flex min-w-0 flex-col gap-x-3 wrap-anywhere sm:flex-row sm:items-baseline"
@@ -170,10 +158,12 @@ onUnmounted(() => window.clearInterval(refresh));
                                 class="font-semibold group-hover:text-artist"
                                 >{{ item.title }}</span
                             >
-                            <span class="text-muted">{{ item.label }}</span>
+                            <span class="studio-text-secondary">{{
+                                item.label
+                            }}</span>
                         </span>
-                        <span aria-hidden="true" class="text-lg text-artist"
-                            >→</span
+                        <span aria-hidden="true" class="text-lg text-muted"
+                            >›</span
                         >
                     </Link>
                 </li>
@@ -185,3 +175,37 @@ onUnmounted(() => window.clearInterval(refresh));
         <StudioOverview :overview="overview" />
     </main>
 </template>
+
+<style scoped>
+.dashboard-stats > div + div {
+    border-left: 1px solid var(--color-line);
+}
+
+@media (width >= 640px) {
+    .dashboard-stats {
+        padding-block: 1rem;
+    }
+}
+
+@media (width < 640px) {
+    .dashboard-stats > div + div {
+        border-left: 0;
+    }
+
+    .dashboard-stats > div:nth-child(n + 3) {
+        border-top: 1px solid var(--color-line);
+    }
+
+    .dashboard-stats > div:nth-child(even) {
+        padding-inline-start: 0.75rem;
+    }
+
+    .dashboard-stats > div:nth-child(odd) {
+        padding-inline-end: 0.75rem;
+    }
+
+    .dashboard-stats > div:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+</style>

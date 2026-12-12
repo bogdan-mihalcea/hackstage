@@ -71,22 +71,20 @@ function destroy() {
     <Head :title="artist.name" />
     <StudioHeader />
     <main class="studio-shell grid gap-6 pt-6 pb-16 sm:gap-8 sm:pt-9">
-        <header
-            class="studio-ring relative isolate grid min-w-0 gap-4 overflow-hidden studio-panel p-4 sm:p-7"
-        >
+        <header class="grid min-w-0 gap-4">
             <div
                 class="flex min-w-0 flex-wrap items-start justify-between gap-4"
             >
                 <div class="flex min-w-0 flex-1 items-start gap-3 sm:gap-5">
                     <ArtistAvatar
                         :name="artist.name"
-                        class="size-14 text-base sm:size-20 sm:text-xl"
+                        class="size-14 text-base sm:size-16 sm:text-xl"
                     />
                     <div class="min-w-0">
                         <h1>{{ artist.name }}</h1>
                         <p
                             v-if="artist.genre"
-                            class="mt-1 text-sm wrap-anywhere text-artist"
+                            class="studio-text-secondary mt-1 wrap-anywhere"
                         >
                             {{ artist.genre }}
                         </p>
@@ -107,7 +105,7 @@ function destroy() {
                     <button
                         v-if="can_delete_artists && !artist.songs_count"
                         type="button"
-                        class="studio-secondary text-red-200 hover:border-red-200"
+                        class="studio-secondary"
                         @click="
                             deletion.clearErrors();
                             deleteDialog?.showModal();
@@ -119,11 +117,11 @@ function destroy() {
             </div>
             <p
                 v-if="artist.note"
-                class="max-w-prose text-sm wrap-anywhere whitespace-pre-wrap text-ink"
+                class="max-w-prose wrap-anywhere whitespace-pre-wrap text-ink"
             >
                 {{ artist.note }}
             </p>
-            <p v-if="artist.latest_activity_at" class="text-xs text-muted">
+            <p v-if="artist.latest_activity_at" class="studio-text-secondary">
                 Ultima activitate
                 <time :datetime="artist.latest_activity_at">{{
                     localTime(artist.latest_activity_at, true)
@@ -133,7 +131,7 @@ function destroy() {
                 v-show="editing"
                 id="edit-artist-form"
                 ref="editForm"
-                class="grid max-w-lg gap-4 border-t border-line pt-4"
+                class="grid w-full max-w-lg gap-4 studio-panel p-4 sm:p-5"
                 @submit.prevent="update"
             >
                 <fieldset
@@ -166,15 +164,17 @@ function destroy() {
             </form>
             <dialog
                 ref="deleteDialog"
-                class="m-auto w-[calc(100%-2rem)] max-w-sm studio-panel p-4 text-ink backdrop:bg-black/70"
+                class="m-auto w-[calc(100%-2rem)] max-w-sm studio-panel p-4 text-ink backdrop:bg-ink/35"
                 aria-labelledby="delete-artist-heading"
                 @cancel="deletion.processing && $event.preventDefault()"
             >
                 <h2 id="delete-artist-heading">Ștergi „{{ artist.name }}”?</h2>
-                <p class="mt-2 text-sm text-muted">Acțiunea este definitivă.</p>
+                <p class="studio-text-secondary mt-2">
+                    Acțiunea este definitivă.
+                </p>
                 <p
                     v-if="deletion.errors.delete_artist"
-                    class="mt-2 text-sm text-red-200"
+                    class="mt-2 text-(--color-danger)"
                     role="alert"
                 >
                     {{ deletion.errors.delete_artist }}
@@ -191,7 +191,7 @@ function destroy() {
                     </button>
                     <button
                         type="button"
-                        class="studio-pill min-h-11 bg-red-200 px-4 text-night hover:bg-red-100"
+                        class="studio-secondary"
                         :disabled="deletion.processing"
                         @click="destroy"
                     >
@@ -222,15 +222,14 @@ function destroy() {
                     Piesă nouă pentru {{ artist.name }}
                 </Link>
             </div>
-            <ul v-if="songs.length" class="grid gap-2">
-                <li
-                    v-for="song in songs"
-                    :key="song.id"
-                    class="studio-song-row min-w-0 studio-panel transition-colors"
-                >
+            <ul
+                v-if="songs.length"
+                class="divide-y divide-line studio-panel px-4 sm:px-5"
+            >
+                <li v-for="song in songs" :key="song.id" class="min-w-0">
                     <Link
                         :href="`/songs/${song.id}`"
-                        class="flex min-w-0 items-center gap-3 rounded-2xl p-3 focus-visible:-outline-offset-2 sm:gap-4 sm:p-4"
+                        class="group flex min-h-11 min-w-0 items-center gap-3 rounded-xl py-3 focus-visible:-outline-offset-2 sm:gap-4"
                     >
                         <SongCover
                             :title="song.title"
@@ -238,10 +237,12 @@ function destroy() {
                             class="w-14 text-2xl sm:w-16"
                         />
                         <div class="min-w-0 flex-1">
-                            <h3>{{ song.title }}</h3>
+                            <h3 class="group-hover:underline">
+                                {{ song.title }}
+                            </h3>
                             <p
                                 v-if="song.batch || song.duration > 0"
-                                class="mt-1 text-sm text-muted"
+                                class="studio-text-secondary mt-1"
                             >
                                 <template v-if="song.duration > 0">{{
                                     clockTime(song.duration)
@@ -269,20 +270,20 @@ function destroy() {
                                 />
                                 <span
                                     v-if="song.has_kit"
-                                    class="studio-tag border border-artist/45 text-artist"
+                                    class="studio-tag studio-tag--artist"
                                     >Kit emis</span
                                 >
                             </div>
                         </div>
                         <span
                             aria-hidden="true"
-                            class="shrink-0 text-lg text-artist"
-                            >→</span
+                            class="shrink-0 text-lg text-muted"
+                            >›</span
                         >
                     </Link>
                 </li>
             </ul>
-            <p v-else class="studio-panel p-4 text-sm text-muted">
+            <p v-else class="studio-text-secondary studio-panel p-4">
                 Artistul nu are încă piese în studio.
             </p>
         </section>
@@ -297,24 +298,23 @@ function destroy() {
                     >Toate campaniile</Link
                 >
             </div>
-            <ul v-if="campaigns.length" class="grid gap-2">
+            <ul
+                v-if="campaigns.length"
+                class="divide-y divide-line studio-panel px-4 sm:px-5"
+            >
                 <li
                     v-for="campaign in campaigns"
                     :key="campaign.id"
-                    class="studio-song-row min-w-0 studio-panel transition-colors"
+                    class="min-w-0"
                 >
                     <Link
                         :href="`/campaigns/${campaign.id}`"
-                        class="grid gap-3 rounded-2xl p-4 focus-visible:-outline-offset-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center"
+                        class="group grid min-h-11 gap-3 rounded-xl py-4 focus-visible:-outline-offset-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center"
                     >
                         <div class="grid min-w-0 gap-1">
                             <span
-                                class="studio-tag w-fit border"
-                                :class="
-                                    campaign.is_active
-                                        ? 'border-fan/35 bg-fan/10 text-fan'
-                                        : 'border-line text-muted'
-                                "
+                                class="studio-tag w-fit"
+                                :class="campaign.is_active && 'studio-tag--fan'"
                             >
                                 {{
                                     campaign.is_active
@@ -324,13 +324,15 @@ function destroy() {
                                           : 'Încheiată'
                                 }}
                             </span>
-                            <h3>{{ campaign.title }}</h3>
-                            <p class="text-sm wrap-anywhere text-muted">
+                            <h3 class="group-hover:underline">
+                                {{ campaign.title }}
+                            </h3>
+                            <p class="studio-text-secondary wrap-anywhere">
                                 {{ campaign.partner_name }}
                             </p>
                         </div>
                         <dl
-                            class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm"
+                            class="grid min-w-0 grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1"
                         >
                             <dt class="text-muted">Premiu</dt>
                             <dd class="wrap-anywhere">{{ campaign.reward }}</dd>
@@ -346,7 +348,9 @@ function destroy() {
                                 <span v-else>Fără termen</span>
                             </dd>
                             <dt class="text-muted">Înscrieri</dt>
-                            <dd>{{ count(campaign.entries_count) }}</dd>
+                            <dd class="font-semibold tabular-nums">
+                                {{ count(campaign.entries_count) }}
+                            </dd>
                             <template
                                 v-if="
                                     campaign.measured_views !== null &&
@@ -354,9 +358,11 @@ function destroy() {
                                 "
                             >
                                 <dt class="text-muted">Vizualizări măsurate</dt>
-                                <dd class="text-fan">
-                                    {{ count(campaign.measured_views) }}
-                                    <span class="text-xs text-muted">
+                                <dd class="min-w-0 wrap-anywhere tabular-nums">
+                                    <span class="font-semibold">{{
+                                        count(campaign.measured_views)
+                                    }}</span>
+                                    <span class="studio-text-secondary">
                                         · ultima măsurare
                                         <time :datetime="campaign.metrics_at">{{
                                             localTime(campaign.metrics_at, true)
@@ -367,13 +373,13 @@ function destroy() {
                         </dl>
                         <span
                             aria-hidden="true"
-                            class="hidden text-lg text-artist sm:inline"
-                            >→</span
+                            class="hidden text-lg text-muted sm:inline"
+                            >›</span
                         >
                     </Link>
                 </li>
             </ul>
-            <p v-else class="studio-panel p-4 text-sm text-muted">
+            <p v-else class="studio-text-secondary studio-panel p-4">
                 Nicio campanie încă. Aprobă un clip și pornește o campanie de pe
                 kitul lui.
             </p>
@@ -381,7 +387,7 @@ function destroy() {
 
         <section
             v-if="posts.length"
-            class="min-w-0"
+            class="min-w-0 studio-panel p-4 sm:p-5"
             aria-labelledby="artist-posts-heading"
         >
             <h2 id="artist-posts-heading" class="mb-3">

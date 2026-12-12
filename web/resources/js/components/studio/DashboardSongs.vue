@@ -91,27 +91,24 @@ const filteredSongs = computed(() => {
             >
         </div>
         <template v-if="songs.length">
-            <label
-                for="dashboard-song-filter"
-                class="studio-label mb-1 block text-sm"
-            >
+            <label for="dashboard-song-filter" class="studio-label mb-1 block">
                 Caută piesă sau artist
             </label>
             <input
                 id="dashboard-song-filter"
                 v-model="filter"
                 type="search"
-                class="mb-3 min-h-11 w-full rounded-xl border border-(--color-green-line) bg-night px-3 text-base sm:max-w-xs sm:text-sm"
+                class="mb-3 w-full sm:max-w-xs"
             />
-            <p class="mb-1 text-xs text-muted lg:hidden">Sortează după</p>
+            <p class="studio-text-secondary mb-1 lg:hidden">Sortează după</p>
             <table
-                class="block w-full text-left text-sm lg:table lg:table-fixed"
+                class="block w-full text-left lg:table lg:table-fixed"
                 aria-labelledby="dashboard-songs-heading"
                 role="table"
             >
                 <thead class="block lg:table-header-group" role="rowgroup">
                     <tr
-                        class="flex flex-wrap gap-1 pb-2 text-xs lg:table-row"
+                        class="flex flex-wrap gap-1 pb-2 lg:table-row"
                         role="row"
                     >
                         <th
@@ -131,9 +128,10 @@ const filteredSongs = computed(() => {
                             <button
                                 v-if="column.sortable"
                                 type="button"
-                                class="flex min-h-9 cursor-pointer items-center gap-1 rounded-full border border-line px-2.5 py-1 text-left hover:text-artist lg:rounded-md lg:border-0 lg:px-0"
+                                class="flex min-h-11 cursor-pointer items-center gap-1 rounded-lg bg-(--fill) px-2.5 py-1 text-left text-ink hover:opacity-88 lg:min-h-9 lg:bg-transparent lg:px-0 lg:text-muted"
                                 :class="{
-                                    'text-artist': sortKey === column.key,
+                                    'font-semibold lg:text-ink':
+                                        sortKey === column.key,
                                 }"
                                 @click="sortBy(column.key)"
                             >
@@ -179,7 +177,7 @@ const filteredSongs = computed(() => {
                         </th>
                         <td class="min-w-0 wrap-anywhere" role="cell">
                             <span
-                                class="block text-xs text-muted lg:hidden"
+                                class="studio-text-secondary block font-normal lg:hidden"
                                 aria-hidden="true"
                                 >Artist</span
                             >
@@ -193,7 +191,7 @@ const filteredSongs = computed(() => {
                         </td>
                         <td class="min-w-0" role="cell">
                             <span
-                                class="mb-0.5 block text-xs text-muted lg:hidden"
+                                class="studio-text-secondary mb-0.5 block lg:hidden"
                                 aria-hidden="true"
                                 >Stare</span
                             >
@@ -202,9 +200,12 @@ const filteredSongs = computed(() => {
                                 :batch="song.batch"
                             />
                         </td>
-                        <td class="min-w-0 tabular-nums" role="cell">
+                        <td
+                            class="min-w-0 font-semibold tabular-nums"
+                            role="cell"
+                        >
                             <span
-                                class="block text-xs text-muted lg:hidden"
+                                class="studio-text-secondary block font-normal lg:hidden"
                                 aria-hidden="true"
                                 >Lot</span
                             >
@@ -212,7 +213,8 @@ const filteredSongs = computed(() => {
                                 <span class="block"
                                     >Lot {{ count(song.batch.number) }}</span
                                 >
-                                <span class="block text-xs text-muted"
+                                <span
+                                    class="studio-text-secondary block font-normal"
                                     >{{ count(song.batch.rendered) }} /
                                     {{ count(song.batch.total) }} clipuri</span
                                 >
@@ -221,33 +223,35 @@ const filteredSongs = computed(() => {
                         </td>
                         <td class="min-w-0" role="cell">
                             <span
-                                class="mb-0.5 block text-xs text-muted lg:hidden"
+                                class="studio-text-secondary mb-0.5 block lg:hidden"
                                 aria-hidden="true"
                                 >Kit</span
                             >
                             <span
-                                class="studio-tag border"
-                                :class="
-                                    song.has_kit
-                                        ? 'border-fan/35 bg-fan/10 text-fan'
-                                        : 'border-line text-muted'
-                                "
+                                class="studio-tag"
+                                :class="song.has_kit && 'studio-tag--fan'"
                                 >{{
                                     song.has_kit ? 'Kit activ' : 'Fără kit'
                                 }}</span
                             >
                         </td>
-                        <td class="min-w-0 tabular-nums" role="cell">
+                        <td
+                            class="min-w-0 font-semibold tabular-nums"
+                            role="cell"
+                        >
                             <span
-                                class="block text-xs text-muted lg:hidden"
+                                class="studio-text-secondary block font-normal lg:hidden"
                                 aria-hidden="true"
                                 >Deschideri</span
                             >
                             {{ count(song.kit_opens) }}
                         </td>
-                        <td class="min-w-0 tabular-nums" role="cell">
+                        <td
+                            class="min-w-0 font-semibold tabular-nums"
+                            role="cell"
+                        >
                             <span
-                                class="block text-xs text-muted lg:hidden"
+                                class="studio-text-secondary block font-normal lg:hidden"
                                 aria-hidden="true"
                                 >Clipuri de la fani</span
                             >
@@ -258,12 +262,12 @@ const filteredSongs = computed(() => {
             </table>
             <p
                 v-if="!filteredSongs.length"
-                class="mt-3 text-sm text-muted"
+                class="studio-text-secondary mt-3"
                 role="status"
             >
                 Nicio piesă nu corespunde căutării.
             </p>
         </template>
-        <p v-else class="text-sm text-muted">Nicio piesă în studio încă.</p>
+        <p v-else class="studio-text-secondary">Nicio piesă în studio încă.</p>
     </section>
 </template>

@@ -119,7 +119,7 @@ function lyricDetails(lyric: InsightLyric) {
                     class="relative h-6 md:h-12"
                 >
                     <p
-                        class="absolute hidden w-56 -translate-x-1/2 text-center text-xs text-muted md:block"
+                        class="studio-text-secondary absolute hidden w-56 -translate-x-1/2 text-center md:block"
                         :style="{
                             left: `clamp(7rem, ${percentage((fragment.start + fragment.end) / 2)}%, calc(100% - 7rem))`,
                         }"
@@ -128,7 +128,7 @@ function lyricDetails(lyric: InsightLyric) {
                         <span class="font-semibold text-ink">{{
                             fragmentLabel(fragment)
                         }}</span>
-                        <span class="ml-1 font-mono">{{
+                        <span class="ml-1 tabular-nums">{{
                             timeRange(fragment)
                         }}</span>
                     </p>
@@ -202,7 +202,7 @@ function lyricDetails(lyric: InsightLyric) {
                         :style="{ left: `${percentage(tick)}%` }"
                     >
                         <span
-                            class="absolute -translate-x-1/2 font-mono text-[11px] leading-4 text-muted tabular-nums"
+                            class="absolute -translate-x-1/2 text-[11px] leading-4 text-muted tabular-nums"
                             :style="{ top: `${0.5 + (index % labelRows)}rem` }"
                             >{{ clockTime(tick) }}</span
                         >
@@ -210,13 +210,13 @@ function lyricDetails(lyric: InsightLyric) {
                 </div>
             </div>
         </div>
-        <p v-else class="text-sm text-muted">
+        <p v-else class="studio-text-secondary">
             Durata piesei nu este disponibilă.
         </p>
 
         <ul
             v-if="map.fragments.length"
-            class="mt-3 grid gap-2 text-sm text-muted"
+            class="studio-text-secondary mt-3 grid gap-2"
             :class="{ 'md:hidden': map.duration > 0 }"
         >
             <li
@@ -225,7 +225,7 @@ function lyricDetails(lyric: InsightLyric) {
                 class="flex flex-wrap items-center gap-x-2 gap-y-1"
             >
                 <span
-                    class="size-2 shrink-0 rounded-xs"
+                    class="size-1.5 shrink-0 rounded-full"
                     :class="
                         fragment.author === 'artist'
                             ? 'bg-chart-artist'
@@ -236,15 +236,17 @@ function lyricDetails(lyric: InsightLyric) {
                 <span class="font-semibold text-ink">{{
                     fragmentLabel(fragment)
                 }}</span>
-                <span class="font-mono text-xs">{{ timeRange(fragment) }}</span>
+                <span class="studio-text-secondary tabular-nums">{{
+                    timeRange(fragment)
+                }}</span>
             </li>
         </ul>
-        <p v-else class="mt-3 text-sm text-muted">
+        <p v-else class="studio-text-secondary mt-3">
             Încă nu au fost alese fragmente.
         </p>
 
         <figcaption
-            class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-xs text-muted"
+            class="studio-text-secondary mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3"
         >
             <span
                 v-for="item in legend"
@@ -252,7 +254,7 @@ function lyricDetails(lyric: InsightLyric) {
                 class="inline-flex items-center gap-1.5"
             >
                 <span
-                    class="size-2 shrink-0 rounded-xs"
+                    class="size-1.5 shrink-0 rounded-full"
                     :class="item.color"
                     aria-hidden="true"
                 ></span>
@@ -282,7 +284,7 @@ function lyricDetails(lyric: InsightLyric) {
     position: absolute;
     inset-inline: 0;
     top: 50%;
-    height: 0.625rem;
+    height: 0.5rem;
     transform: translateY(-50%);
     border-radius: 4px;
 }

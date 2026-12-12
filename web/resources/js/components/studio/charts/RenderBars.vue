@@ -19,16 +19,13 @@ function timing(ms: number | null) {
         <li
             v-for="(row, index) in rows"
             :key="index"
-            class="grid items-center sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-2"
+            class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-2 sm:grid-cols-[8rem_minmax(0,1fr)]"
         >
             <span
-                class="flex flex-wrap items-center gap-x-2 text-sm text-muted"
+                class="studio-text-secondary flex flex-wrap items-center gap-x-2"
             >
                 {{ row.label }}
-                <span
-                    v-if="row.approved"
-                    class="studio-tag bg-artist text-on-artist"
-                >
+                <span v-if="row.approved" class="studio-tag studio-tag--artist">
                     Aprobat
                 </span>
             </span>
@@ -48,7 +45,7 @@ function timing(ms: number | null) {
             >
                 <div
                     v-if="row.render_ms !== null"
-                    class="h-3 border-l border-line"
+                    class="h-2"
                     aria-hidden="true"
                 >
                     <div
@@ -58,17 +55,17 @@ function timing(ms: number | null) {
                         }"
                     >
                         <span
-                            class="absolute top-1/2 left-full ml-2 -translate-y-1/2 text-sm font-bold whitespace-nowrap text-ink tabular-nums"
+                            class="absolute top-1/2 left-full ml-2 -translate-y-1/2 text-[13px] leading-[18px] font-semibold whitespace-nowrap text-ink tabular-nums"
                         >
                             {{ timing(row.render_ms) }}
                         </span>
                     </div>
                 </div>
-                <span v-else class="text-sm text-muted" aria-hidden="true">{{
+                <span v-else class="studio-text-secondary" aria-hidden="true">{{
                     timing(null)
                 }}</span>
                 <span
-                    class="invisible text-sm font-bold whitespace-nowrap tabular-nums"
+                    class="invisible text-[13px] leading-[18px] font-semibold whitespace-nowrap tabular-nums"
                     aria-hidden="true"
                     >{{ timing(maximum) }}</span
                 >
@@ -82,7 +79,7 @@ function timing(ms: number | null) {
             </div>
         </li>
     </ul>
-    <p v-else class="text-sm text-muted">
+    <p v-else class="studio-text-secondary">
         Încă nu sunt clipuri montate în lot.
     </p>
 </template>

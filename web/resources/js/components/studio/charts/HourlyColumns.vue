@@ -8,18 +8,17 @@ const props = defineProps<{
     maximum: number;
 }>();
 
-const plotHeight = 76;
 const localTime = useLocalTime();
 const hasActivity = computed(() =>
     props.points.some((point) => point.value > 0),
 );
-const step = computed(() => Math.max(1, Math.ceil(props.maximum / 4)));
+const step = computed(() => Math.max(1, Math.ceil(props.maximum / 2)));
 const ticks = computed(() =>
-    [4, 3, 2, 1, 0].map((multiple) => multiple * step.value),
+    [2, 1, 0].map((multiple) => multiple * step.value),
 );
 
 function barHeight(value: number) {
-    return (value / (step.value * 4)) * plotHeight;
+    return (value / (step.value * 2)) * 100;
 }
 
 function hourRange(at: string) {
@@ -38,7 +37,7 @@ function hourRange(at: string) {
             class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2"
         >
             <div
-                class="relative col-start-1 row-start-1 flex h-[76px] flex-col justify-between text-right text-[10px] leading-none text-muted tabular-nums"
+                class="relative col-start-1 row-start-1 flex h-[76px] flex-col justify-between text-right text-[11px] leading-none text-muted tabular-nums"
                 aria-hidden="true"
             >
                 <span
@@ -48,9 +47,7 @@ function hourRange(at: string) {
                     >{{ count(tick) }}</span
                 >
             </div>
-            <div
-                class="relative col-start-2 row-start-1 h-[76px] border-l border-line"
-            >
+            <div class="relative col-start-2 row-start-1 h-[76px]">
                 <div
                     class="pointer-events-none absolute inset-0 flex flex-col justify-between"
                     aria-hidden="true"
@@ -65,34 +62,22 @@ function hourRange(at: string) {
                     <div
                         v-for="(point, index) in points"
                         :key="point.at"
-                        class="group relative grid min-w-0 items-end justify-items-center rounded-sm outline-offset-0"
+                        class="group grid min-w-0 items-end justify-items-center rounded-sm outline-offset-0"
                         tabindex="0"
                         role="img"
                         :aria-label="`${label}, ${hourRange(point.at)}: ${count(point.value)}`"
                     >
-                        <svg
+                        <span
                             v-if="point.value"
                             aria-hidden="true"
-                            class="block h-full w-[75%] max-w-[18px] fill-chart-fan"
-                            viewBox="0 0 18 76"
-                            preserveAspectRatio="none"
-                        >
-                            <rect
-                                :y="plotHeight - barHeight(point.value)"
-                                width="18"
-                                :height="barHeight(point.value) + 4"
-                                rx="4"
-                            />
-                        </svg>
+                            class="w-3/4 max-w-[18px] rounded-t-[3px] bg-chart-fan"
+                            :style="{ height: `${barHeight(point.value)}%` }"
+                        ></span>
                         <span
-                            class="studio-chart-tooltip bottom-full"
-                            :class="
-                                index < 3
-                                    ? 'left-0'
-                                    : index > 8
-                                      ? 'right-0'
-                                      : 'left-1/2 -translate-x-1/2'
-                            "
+                            class="hourly-tooltip studio-chart-tooltip bottom-full"
+                            :style="{
+                                '--column-center': `${((index + 0.5) / 12) * 100}%`,
+                            }"
                             aria-hidden="true"
                         >
                             {{ hourRange(point.at) }} ·
@@ -102,20 +87,27 @@ function hourRange(at: string) {
                 </div>
             </div>
             <div
-                class="col-start-2 row-start-2 mt-1.5 grid grid-cols-12 text-center text-[10px] text-muted tabular-nums"
+                class="col-start-2 row-start-2 mt-1.5 grid grid-cols-12 text-center text-[11px] text-muted tabular-nums"
                 aria-hidden="true"
             >
                 <span
                     v-for="(point, index) in points"
                     :key="point.at"
-                    class="flex min-w-0 justify-center whitespace-nowrap"
+                    class="flex min-w-0 justify-center whitespace-nowrap first:justify-start"
                     :class="index % 3 === 0 ? '' : 'invisible'"
                     >{{ localTime(point.at) }}</span
                 >
             </div>
         </div>
-        <p v-else class="text-sm text-muted">
+        <p v-else class="studio-text-secondary">
             Nicio activitate în acest interval.
         </p>
     </figure>
 </template>
+
+<style scoped>
+.hourly-tooltip {
+    left: clamp(0px, var(--column-center) - 7rem, 100% - min(14rem, 100%));
+    width: min(14rem, 100%);
+}
+</style>
