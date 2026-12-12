@@ -2,6 +2,7 @@
 
 namespace App\Kits;
 
+use App\Campaigns\Campaign;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,6 +34,12 @@ class Kit extends Model
     public function fanClips(): HasMany
     {
         return $this->hasMany(FanClip::class);
+    }
+
+    /** @return HasMany<Campaign, $this> */
+    public function campaigns(): HasMany
+    {
+        return $this->hasMany(Campaign::class);
     }
 
     /** @return array<string, string> */

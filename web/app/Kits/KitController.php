@@ -33,7 +33,6 @@ class KitController
 
         $campaign = Campaign::query()
             ->where('kit_id', $kit->id)
-            ->where('status', 'activa')
             ->latest('id')
             ->first();
 
@@ -67,7 +66,8 @@ class KitController
                 'rules' => $campaign->rules,
                 'hashtag' => $campaign->hashtag,
                 'ends_at' => $campaign->ends_at?->toIso8601String(),
-                'entry_open' => $campaign->ends_at === null || $campaign->ends_at->greaterThanOrEqualTo(now()),
+                'entry_open' => $campaign->status === 'activa'
+                    && ($campaign->ends_at === null || $campaign->ends_at->greaterThanOrEqualTo(now())),
             ],
         ]);
     }

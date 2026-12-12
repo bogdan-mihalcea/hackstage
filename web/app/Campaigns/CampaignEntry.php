@@ -12,9 +12,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'fan_clip_id',
     'post_url',
     'platform',
+    'video_id',
     'code',
     'status',
-    'reviewed_at',
+    'post_author',
+    'post_title',
+    'post_thumbnail_url',
+    'tiktok_account_id',
+    'views',
+    'likes',
+    'comments',
+    'shares',
+    'metrics_at',
+    'note',
 ])]
 class CampaignEntry extends Model
 {
@@ -30,12 +40,43 @@ class CampaignEntry extends Model
         return $this->belongsTo(FanClip::class);
     }
 
-    /** @return array{code: string, status: string} */
+    /** @return BelongsTo<TikTokAccount, $this> */
+    public function tiktokAccount(): BelongsTo
+    {
+        return $this->belongsTo(TikTokAccount::class);
+    }
+
+    /**
+     * Payload shared by the entry endpoint and the fan-clip status presenter.
+     *
+     * @return array{
+     *     code: string,
+     *     status: string,
+     *     post_url: string,
+     *     post: array{author: ?string, title: ?string, thumbnail_url: ?string},
+     *     metrics: ?array{views: ?int, likes: ?int, comments: ?int, shares: ?int, measured_at: string},
+     *     tiktok_connected: bool
+     * }
+     */
     public function forApi(): array
     {
         return [
             'code' => $this->code,
             'status' => $this->status,
+            'post_url' => $this->post_url,
+            'post' => [
+                'author' => $this->post_author,
+                'title' => $this->post_title,
+                'thumbnail_url' => $this->post_thumbnail_url,
+            ],
+            'metrics' => $this->metrics_at === null ? null : [
+                'views' => $this->views,
+                'likes' => $this->likes,
+                'comments' => $this->comments,
+                'shares' => $this->shares,
+                'measured_at' => $this->metrics_at->toIso8601String(),
+            ],
+            'tiktok_connected' => $this->tiktok_account_id !== null,
         ];
     }
 
@@ -68,7 +109,11 @@ class CampaignEntry extends Model
     protected function casts(): array
     {
         return [
-            'reviewed_at' => 'datetime',
+            'views' => 'integer',
+            'likes' => 'integer',
+            'comments' => 'integer',
+            'shares' => 'integer',
+            'metrics_at' => 'datetime',
         ];
     }
 }
