@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3";
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
-import { KitApiError, kitApi, type Kit, type Upload } from "./api";
+import { Head } from '@inertiajs/vue3';
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { KitApiError, kitApi, type Kit, type Upload } from './api';
 
 const props = defineProps<{ token: string; fromQr: boolean }>();
 
 type State =
-    | { step: "opening" }
-    | { step: "invite"; notice?: string }
-    | { step: "reading" }
-    | { step: "uploading"; percent: number }
-    | { step: "waiting"; id: number }
+    | { step: 'opening' }
+    | { step: 'invite'; notice?: string }
+    | { step: 'reading' }
+    | { step: 'uploading'; percent: number }
+    | { step: 'waiting'; id: number }
     | {
-          step: "ready";
+          step: 'ready';
           id: number;
           url: string;
           file: File;
@@ -20,19 +20,19 @@ type State =
           consent: boolean;
       }
     | {
-          step: "error";
+          step: 'error';
           message: string;
-          retry: "open" | "upload" | "render" | { clipId: number };
+          retry: 'open' | 'upload' | 'render' | { clipId: number };
       };
 
-const state = shallowRef<State>({ step: "opening" });
+const state = shallowRef<State>({ step: 'opening' });
 const kit = ref<Kit>();
 const flow = ref<HTMLElement>();
-const resultNotice = ref("");
+const resultNotice = ref('');
 const savingConsent = ref(false);
 const exporting = ref(false);
-const fanKeyStorage = "seed.fanKey";
-const clipStorage = "seed.fanClip." + props.token;
+const fanKeyStorage = 'seed.fanKey';
+const clipStorage = 'seed.fanClip.' + props.token;
 const lifetime = new AbortController();
 let api: ReturnType<typeof kitApi>;
 let draft: Upload | undefined;
@@ -70,21 +70,21 @@ function visibilityChanged() {
 }
 
 async function openKit() {
-    state.value = { step: "opening" };
+    state.value = { step: 'opening' };
     try {
         kit.value = await api.open(props.fromQr);
         const id = Number(readLocal(clipStorage));
         if (Number.isSafeInteger(id) && id > 0) {
-            state.value = { step: "waiting", id };
+            state.value = { step: 'waiting', id };
             void checkClip();
         } else {
-            state.value = { step: "invite" };
+            state.value = { step: 'invite' };
         }
     } catch (error) {
         state.value = {
-            step: "error",
-            message: message(error, "Kitul nu s-a încărcat."),
-            retry: "open",
+            step: 'error',
+            message: message(error, 'Kitul nu s-a încărcat.'),
+            retry: 'open',
         };
     }
 }
@@ -93,41 +93,41 @@ onMounted(() => {
     const key = readLocal(fanKeyStorage) || crypto.randomUUID();
     writeLocal(fanKeyStorage, key);
     api = kitApi(props.token, key, lifetime.signal);
-    document.addEventListener("visibilitychange", visibilityChanged);
+    document.addEventListener('visibilitychange', visibilityChanged);
     void openKit();
 });
 
 onBeforeUnmount(() => {
     lifetime.abort();
     stopPolling();
-    document.removeEventListener("visibilitychange", visibilityChanged);
-    if (state.value.step === "ready") URL.revokeObjectURL(state.value.url);
+    document.removeEventListener('visibilitychange', visibilityChanged);
+    if (state.value.step === 'ready') URL.revokeObjectURL(state.value.url);
 });
 
 function readDuration(file: File): Promise<number> {
     return new Promise((resolve, reject) => {
-        const video = document.createElement("video");
+        const video = document.createElement('video');
         const url = URL.createObjectURL(file);
-        video.preload = "metadata";
+        video.preload = 'metadata';
         video.playsInline = true;
 
         function cleanup() {
             window.clearTimeout(timeout);
-            lifetime.signal.removeEventListener("abort", fail);
+            lifetime.signal.removeEventListener('abort', fail);
             video.onloadedmetadata = null;
             video.onerror = null;
-            video.removeAttribute("src");
+            video.removeAttribute('src');
             video.load();
             URL.revokeObjectURL(url);
         }
 
         function fail() {
             cleanup();
-            reject(new Error("Nu am putut citi durata filmării."));
+            reject(new Error('Nu am putut citi durata filmării.'));
         }
 
         const timeout = window.setTimeout(fail, 15000);
-        lifetime.signal.addEventListener("abort", fail, { once: true });
+        lifetime.signal.addEventListener('abort', fail, { once: true });
         video.onloadedmetadata = () => {
             const duration = video.duration;
             if (!Number.isFinite(duration)) {
@@ -145,24 +145,24 @@ function readDuration(file: File): Promise<number> {
 async function chooseFile(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
-    input.value = "";
-    if (!file || !kit.value || state.value.step !== "invite") return;
+    input.value = '';
+    if (!file || !kit.value || state.value.step !== 'invite') return;
 
-    state.value = { step: "reading" };
+    state.value = { step: 'reading' };
     let duration: number;
     try {
         duration = await readDuration(file);
     } catch {
         state.value = {
-            step: "invite",
-            notice: "Nu am putut citi filmarea. Alege un clip MP4 sau MOV.",
+            step: 'invite',
+            notice: 'Nu am putut citi filmarea. Alege un clip MP4 sau MOV.',
         };
         return;
     }
     const min = kit.value.limits.min_seconds;
     if (duration < min) {
         state.value = {
-            step: "invite",
+            step: 'invite',
             notice: `Filmarea are sub ${min} secunde. Filmează puțin mai mult.`,
         };
         return;
@@ -178,45 +178,45 @@ async function chooseFile(event: Event) {
 
 async function sendUpload() {
     if (!draft) return;
-    state.value = { step: "uploading", percent: 0 };
+    state.value = { step: 'uploading', percent: 0 };
     try {
         const { fan_clip_id: id } = await api.upload(draft, (percent) => {
-            state.value = { step: "uploading", percent };
+            state.value = { step: 'uploading', percent };
         });
         writeLocal(clipStorage, String(id));
-        state.value = { step: "waiting", id };
+        state.value = { step: 'waiting', id };
         void checkClip();
     } catch (error) {
         state.value = {
-            step: "error",
-            message: message(error, "Trimiterea s-a întrerupt."),
-            retry: "upload",
+            step: 'error',
+            message: message(error, 'Trimiterea s-a întrerupt.'),
+            retry: 'upload',
         };
     }
 }
 
 async function checkClip() {
-    if (checking || document.hidden || state.value.step !== "waiting") return;
+    if (checking || document.hidden || state.value.step !== 'waiting') return;
     const { id } = state.value;
     checking = true;
 
     try {
         const clip = await api.status(id);
-        if (clip.status === "eroare") {
+        if (clip.status === 'eroare') {
             state.value = {
-                step: "error",
-                message: clip.message || "Nu am putut monta clipul.",
-                retry: "render",
+                step: 'error',
+                message: clip.message || 'Nu am putut monta clipul.',
+                retry: 'render',
             };
-        } else if (clip.status === "gata" && !document.hidden) {
+        } else if (clip.status === 'gata' && !document.hidden) {
             const blob = clip.video_url
                 ? await api.video(clip.video_url).catch(() => null)
                 : null;
             if (lifetime.signal.aborted) return;
             if (!blob) {
                 state.value = {
-                    step: "error",
-                    message: "Clipul e gata, dar nu s-a încărcat.",
+                    step: 'error',
+                    message: 'Clipul e gata, dar nu s-a încărcat.',
                     retry: { clipId: id },
                 };
                 return;
@@ -224,10 +224,10 @@ async function checkClip() {
 
             draft = undefined;
             state.value = {
-                step: "ready",
+                step: 'ready',
                 id,
                 url: URL.createObjectURL(blob),
-                file: new File([blob], "seed-clip.mp4", { type: "video/mp4" }),
+                file: new File([blob], 'seed-clip.mp4', { type: 'video/mp4' }),
                 warning: clip.warning,
                 consent: clip.display_consent,
             };
@@ -237,7 +237,7 @@ async function checkClip() {
     } catch (error) {
         if (error instanceof KitApiError && error.status === 404) {
             writeLocal(clipStorage, null);
-            state.value = { step: "invite", notice: error.message };
+            state.value = { step: 'invite', notice: error.message };
         }
         // Keep waiting after a connection loss.
     } finally {
@@ -245,7 +245,7 @@ async function checkClip() {
         if (
             !lifetime.signal.aborted &&
             !document.hidden &&
-            state.value.step === "waiting"
+            state.value.step === 'waiting'
         ) {
             pollTimer = window.setTimeout(() => void checkClip(), 2000);
         }
@@ -253,19 +253,19 @@ async function checkClip() {
 }
 
 function retry() {
-    if (state.value.step !== "error") return;
-    if (state.value.retry === "open") {
+    if (state.value.step !== 'error') return;
+    if (state.value.retry === 'open') {
         void openKit();
         return;
     }
-    if (typeof state.value.retry === "object") {
-        state.value = { step: "waiting", id: state.value.retry.clipId };
+    if (typeof state.value.retry === 'object') {
+        state.value = { step: 'waiting', id: state.value.retry.clipId };
         void checkClip();
         return;
     }
-    if (state.value.retry === "render") {
+    if (state.value.retry === 'render') {
         if (!draft) {
-            startOver("Alege din nou filmarea ca să reiei montajul.");
+            startOver('Alege din nou filmarea ca să reiei montajul.');
             return;
         }
         draft.requestId = crypto.randomUUID();
@@ -274,59 +274,59 @@ function retry() {
 }
 
 function startOver(notice?: string) {
-    if (state.value.step === "ready") URL.revokeObjectURL(state.value.url);
+    if (state.value.step === 'ready') URL.revokeObjectURL(state.value.url);
     draft = undefined;
-    resultNotice.value = "";
+    resultNotice.value = '';
     writeLocal(clipStorage, null);
-    state.value = { step: "invite", notice };
+    state.value = { step: 'invite', notice };
 }
 
 async function changeConsent(event: Event) {
-    if (state.value.step !== "ready") return;
+    if (state.value.step !== 'ready') return;
     const current = state.value;
     const input = event.currentTarget as HTMLInputElement;
     savingConsent.value = true;
-    resultNotice.value = "";
+    resultNotice.value = '';
     try {
         const result = await api.consent(current.id, input.checked);
         state.value = { ...current, consent: result.display_consent };
     } catch (error) {
         input.checked = current.consent;
-        resultNotice.value = message(error, "Acordul nu s-a salvat.");
+        resultNotice.value = message(error, 'Acordul nu s-a salvat.');
     } finally {
         savingConsent.value = false;
     }
 }
 
-async function exportClip(action: "save" | "share") {
-    if (state.value.step !== "ready" || exporting.value) return;
+async function exportClip(action: 'save' | 'share') {
+    if (state.value.step !== 'ready' || exporting.value) return;
     const { id, file, url } = state.value;
     exporting.value = true;
-    resultNotice.value = "";
+    resultNotice.value = '';
 
     try {
         const share = { files: [file] };
         if (navigator.share && navigator.canShare?.(share)) {
             await navigator.share(share);
-            if (action === "share") await api.shared(id).catch(() => undefined);
-        } else if (action === "save") {
-            const link = document.createElement("a");
+            if (action === 'share') await api.shared(id).catch(() => undefined);
+        } else if (action === 'save') {
+            const link = document.createElement('a');
             link.href = url;
             link.download = file.name;
             document.body.append(link);
             link.click();
             link.remove();
         } else {
-            resultNotice.value = "Salvează clipul ca să-l poți distribui.";
+            resultNotice.value = 'Salvează clipul ca să-l poți distribui.';
         }
 
-        if (action === "save") await api.saved(id).catch(() => undefined);
+        if (action === 'save') await api.saved(id).catch(() => undefined);
     } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) {
             resultNotice.value =
-                action === "save"
-                    ? "Nu am putut salva clipul. Încearcă din nou."
-                    : "Nu am putut distribui clipul. Încearcă din nou.";
+                action === 'save'
+                    ? 'Nu am putut salva clipul. Încearcă din nou.'
+                    : 'Nu am putut distribui clipul. Încearcă din nou.';
         }
     } finally {
         exporting.value = false;
@@ -376,13 +376,13 @@ async function exportClip(action: "save" | "share") {
                     >
                         {{
                             kit.fan_prompt ||
-                            "Filmează un obiect care îți amintește de piesă."
+                            'Filmează un obiect care îți amintește de piesă.'
                         }}
                     </h2>
                     <p class="mt-3 leading-relaxed text-muted">
                         Ascultă fragmentul, apoi filmează pe verticală, între
                         {{ kit.limits.min_seconds }} și
-                        {{ kit.limits.max_seconds.toLocaleString("ro-RO") }} s.
+                        {{ kit.limits.max_seconds.toLocaleString('ro-RO') }} s.
                     </p>
 
                     <div v-if="kit.audio_url" class="mt-5">
