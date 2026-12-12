@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 01:13
+Actualizat: dum. 13 dec., 01:21
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -111,10 +111,13 @@ Actualizat: dum. 13 dec., 01:13
 - A25 · Concurs vizibil direct pe ecranul rezultatului (141a168, pe main). Titlul apare o singură dată în bara iOS. Rândul cu trofeu și premiu deschide concursul înainte și după salvare. După salvare devine magenta, iar după înscriere arată codul și starea. Acordul opțional și refilmarea rămân accesibile prin derulare.
 - 01:11 · Reprodus înainte și verificat după pe iPhone 17e simulat în Release cu date de probă și un clip nou de 4 s. Pe iPhone 18 Pro simulat, clip din istoric la 0:00 → concurs fără salvare → revenire pe pauză → salvat în Poze → concurs din nou. Sol a probat înscrierea fictivă și textul maxim pe iPhone 17 Pro simulat. La mărimea maximă, premiul și durata pot fi scurtate vizual. Premiul întreg rămâne în eticheta accesibilă. Am verificat local 29 de combinații cu interfața simulată, inclusiv concurs închis, absent sau cu înscriere. TypeScript, git diff --check, ambele build-uri Release, semnătura și instalarea pe iPhone-ul lui Bogdan au trecut. Nicio postare reală. Metro local de test oprit.
 
+- A26 · Player cu slider SwiftUI, comenzi Liquid Glass, gest de închidere și etichetă AI pe tot ecranul (904c640, d633353). Pe iPhone 17e simulat, Release cu date de probă, am deschis un clip din istoric la 0:00, am tras de slider și am oprit sunetul. După închiderea prin glisare, clipul a rămas pe pauză la 0:01, cu sunetul oprit. Au trecut cele 29 de verificări locale ale ecranului de rezultat.
+- A27 · Concurs cu mâner, înălțime la jumătate sau pe tot ecranul, închidere prin gest și buton (6db4ce0). Impuls la primul progres confirmat de cameră și la sfârșitul capturii valide. Sol a probat extinderea, închiderea și înscrierea fictivă pe iPhone 17 Pro simulat. Haptica se verifică fizic.
+
 ## În lucru
-- A26 · Player, slider, ecran complet și Liquid Glass (Sol, taskId …c67a256e-acd2-4017-a53b-bff8b7759e81).
-- A27 · Sheet pentru concurs, gesturi și haptică la filmare (Sol, taskId …460c6da2-9af2-4b44-984c-a7a31f85f47d).
-- Urmează miniaturile, acțiunile din istoric, tranziția de zoom, setările native, apoi README-ul proiectului.
+- A28 · Miniaturi, meniu, acțiuni la glisare și zoom în „Clipurile mele” (Sol, taskId …218a0355-1c3f-4d7c-a96f-8f6843b420c0). Verificare de confidențialitate (Astra, taskId …a4861f0f-c51b-49e4-afd1-81de3dd6e50f).
+- A29 · Setări și selector server SwiftUI (Sol, taskId …4c7472f6-6c02-421a-ac69-76c6ac9104e4).
+- Urmează verificarea integrată în Release și README-ul repository-ului.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -150,6 +153,7 @@ Actualizat: dum. 13 dec., 01:13
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 01:21 · Păstrăm playerul și poziția la intrarea pe tot ecranul. Concursul se deschide la jumătate pentru ca fanul să vadă clipul în spate.
 - 01:13 · M a aprobat cele șase îmbunătățiri native și documentația repository-ului. Păstrăm playerul integrat, identitatea Festival și rutele existente.
 - 01:02 · Fanul poate ajunge la concurs fără derulare și înaintea salvării. Un singur rând pentru premiu și acțiune, lângă comenzile de salvare și distribuire. Păstrăm playerul integrat și culorile Festival.
 - 00:57 · Resursele native ale lansării au nume separate pentru a evita vechea imagine la actualizare. Păstrăm identificatorul, versiunea și datele aplicației.
