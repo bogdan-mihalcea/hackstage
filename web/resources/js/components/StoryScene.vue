@@ -319,10 +319,10 @@ onBeforeUnmount(() => mm?.revert());
     <section
         id="ce-iese"
         ref="root"
-        class="flex min-h-svh items-center py-7 sm:py-10 lg:py-16"
+        class="flex min-h-svh items-center py-2 sm:py-10 lg:py-16"
     >
         <div
-            class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-4 sm:px-5 lg:grid-cols-[5fr_7fr] lg:gap-10"
+            class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-2 px-4 sm:gap-5 sm:px-5 lg:grid-cols-[5fr_7fr] lg:gap-10"
         >
             <div>
                 <h2
@@ -330,11 +330,13 @@ onBeforeUnmount(() => mm?.revert());
                 >
                     Ce iese dintr-o piesă
                 </h2>
-                <ol class="grid grid-cols-2 gap-2 lg:grid-cols-1 lg:gap-4">
+                <ol
+                    class="grid grid-cols-2 gap-1 sm:gap-2 lg:grid-cols-1 lg:gap-4"
+                >
                     <li
                         v-for="step in steps"
                         :key="step.number"
-                        class="step flex gap-2.5 rounded-xl border border-line bg-surface/60 p-2.5 sm:p-3"
+                        class="step flex gap-2.5 rounded-xl border border-line bg-surface/60 p-2 sm:p-3"
                         :data-step="step.number"
                     >
                         <span
@@ -356,7 +358,7 @@ onBeforeUnmount(() => mm?.revert());
             </div>
 
             <div
-                class="story-stage relative rounded-2xl border border-line bg-surface p-3 sm:p-4"
+                class="story-stage relative overflow-hidden rounded-2xl border border-line bg-surface p-2 sm:p-4"
                 aria-hidden="true"
             >
                 <div class="mb-2 flex items-center justify-end">
@@ -365,9 +367,7 @@ onBeforeUnmount(() => mm?.revert());
                         >piesa ta</span
                     >
                 </div>
-                <div
-                    class="relative flex h-10 items-end gap-[2px] px-1 sm:h-12"
-                >
+                <div class="relative flex h-8 items-end gap-[2px] px-1 sm:h-12">
                     <span
                         v-for="(height, index) in bars"
                         :key="index"
@@ -385,7 +385,7 @@ onBeforeUnmount(() => mm?.revert());
                     </div>
                 </div>
                 <div
-                    class="correction mt-3 flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-2"
+                    class="correction mt-2 flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-2 sm:mt-3"
                 >
                     <span
                         class="correction-text min-w-0 flex-1 truncate text-[0.6rem] text-ink sm:text-xs"
@@ -397,7 +397,7 @@ onBeforeUnmount(() => mm?.revert());
                 </div>
 
                 <div
-                    class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-6 sm:gap-1.5"
+                    class="mt-2 grid grid-cols-2 gap-2 sm:mt-3 sm:grid-cols-6 sm:gap-1.5"
                 >
                     <div
                         v-for="group in [0, 1]"
@@ -477,7 +477,7 @@ onBeforeUnmount(() => mm?.revert());
                 </div>
 
                 <div
-                    class="fans mt-3 flex items-end gap-2 border-t border-line pt-3"
+                    class="fans mt-2 flex items-end gap-2 border-t border-line pt-2 sm:mt-3 sm:pt-3"
                 >
                     <div class="shrink-0 text-center">
                         <div
@@ -503,7 +503,7 @@ onBeforeUnmount(() => mm?.revert());
                             loading="lazy"
                             decoding="async"
                         /><span
-                            class="fans-label ml-1 max-w-12 text-[0.55rem] leading-tight font-semibold text-fan"
+                            class="fans-label ml-1 w-12 shrink-0 text-[0.55rem] leading-tight font-semibold break-words text-fan"
                             >Versiunile fanilor</span
                         >
                     </div>
