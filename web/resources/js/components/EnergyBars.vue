@@ -10,7 +10,8 @@ const bars = Array.from({ length: 96 }, (_, index) => {
               ? 'bg-fan'
               : 'bg-ai/35';
 
-    return { height: String(height) + '%', tone };
+    // Rounded so the server and the browser print the same value.
+    return { height: `${height.toFixed(2)}%`, tone };
 });
 </script>
 

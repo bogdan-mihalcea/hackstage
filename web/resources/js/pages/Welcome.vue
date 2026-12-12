@@ -395,7 +395,7 @@ onBeforeUnmount(() => mm?.revert());
                         >
                             <div
                                 data-phone="left"
-                                class="hero-phone-wrap absolute top-[20%] left-[3%] z-0 w-[clamp(5.5rem,16vw,14rem)] -rotate-9"
+                                class="hero-phone-wrap absolute top-[20%] left-[3%] z-0 w-[40%] -rotate-9"
                             >
                                 <PhoneMock
                                     variant="mesaj"
@@ -405,7 +405,7 @@ onBeforeUnmount(() => mm?.revert());
                             </div>
                             <div
                                 data-phone="center"
-                                class="hero-phone-wrap absolute top-[5%] left-1/2 z-20 w-[clamp(6.5rem,18vw,15rem)] -translate-x-1/2"
+                                class="hero-phone-wrap absolute top-[5%] left-1/2 z-20 w-[44%] -translate-x-1/2"
                             >
                                 <PhoneMock
                                     variant="pov"
@@ -415,7 +415,7 @@ onBeforeUnmount(() => mm?.revert());
                             </div>
                             <div
                                 data-phone="right"
-                                class="hero-phone-wrap absolute top-[20%] right-[3%] z-10 w-[clamp(5.5rem,16vw,14rem)] rotate-9"
+                                class="hero-phone-wrap absolute top-[20%] right-[3%] z-10 w-[40%] rotate-9"
                             >
                                 <PhoneMock
                                     variant="tranzitie"
