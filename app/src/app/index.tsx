@@ -1,98 +1,226 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { api } from "@/api";
+import { clearAccess } from "@/api/access";
+import { ApiRequestError } from "@/api/http";
+import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
+import { Button } from "@/components/Button";
+import { Screen } from "@/components/Screen";
+import { theme } from "@/theme";
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+type PingState =
+  | { kind: "loading" }
+  | { kind: "success"; time: string }
+  | { kind: "error"; message: string };
+
+function displayTime(value: string): string {
+  const timePart = value.match(/(?:T|\s)(\d{2}:\d{2}:\d{2})/);
+  if (timePart) return timePart[1];
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+
+  return parsed.toLocaleTimeString("ro-RO", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
-export default function HomeScreen() {
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return "Serverul a răspuns cu o eroare.";
+}
+
+export default function RoleScreen() {
+  const router = useRouter();
+  const [source, setSourceValue] = useState<DataSource | null>(null);
+  const [pingState, setPingState] = useState<PingState>({ kind: "loading" });
+  const [pingAttempt, setPingAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = subscribe((nextSource) => setSourceValue(nextSource));
+
+    void getSource().then((nextSource) => {
+      if (active) setSourceValue(nextSource);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (source === null) return;
+
+    let active = true;
+    setPingState({ kind: "loading" });
+
+    void api
+      .ping()
+      .then((response) => {
+        if (active) setPingState({ kind: "success", time: response.time });
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        if (error instanceof ApiRequestError && error.kind === "access") {
+          router.replace("/acces");
+          return;
+        }
+        setPingState({ kind: "error", message: getErrorMessage(error) });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pingAttempt, router, source]);
+
+  const retryPing = useCallback(() => setPingAttempt((current) => current + 1), []);
+
+  const toggleSource = useCallback(async () => {
+    if (source === null) return;
+    const nextSource = source === "fixtures" ? "server" : "fixtures";
+
+    try {
+      await setSource(nextSource);
+    } catch (error) {
+      setPingState({ kind: "error", message: getErrorMessage(error) });
+    }
+  }, [source]);
+
+  const changeAccessCode = useCallback(async () => {
+    try {
+      await clearAccess();
+      router.replace("/acces");
+    } catch (error) {
+      setPingState({ kind: "error", message: getErrorMessage(error) });
+    }
+  }, [router]);
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <Screen contentStyle={styles.screen}>
+      <View style={styles.main}>
+        <Text style={styles.title}>Seed</Text>
+        <Text style={styles.slogan}>Seed‑ul nostru, feed‑ul vostru.</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        <View style={styles.actions}>
+          <Button
+            label="Sunt artist"
+            color="lime"
+            variant="filled"
+            onPress={() => router.push("/artist")}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
+          <Button
+            label="Am un kit"
+            color="pink"
+            variant="toned"
+            onPress={() => router.push("/fan")}
           />
-        </ThemedView>
+        </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <Text style={styles.disclosure}>
+          Fără cont · Fiecare clip e marcat «Montaj asistat de AI»
+        </Text>
+      </View>
+
+      <View style={styles.footer}>
+        {__DEV__ && source !== null ? (
+          <View style={styles.devActions}>
+            <Button
+              label={`Date de probă / Server · ${source === "fixtures" ? "Date de probă" : "Server"}`}
+              color="neutral"
+              variant="toned"
+              onPress={() => void toggleSource()}
+            />
+            <Button
+              label="Schimbă codul de acces"
+              color="neutral"
+              variant="toned"
+              onPress={() => void changeAccessCode()}
+            />
+          </View>
+        ) : null}
+
+        {pingState.kind === "loading" ? (
+          <Text style={styles.status}>Verific serverul…</Text>
+        ) : pingState.kind === "error" ? (
+          <View style={styles.errorRow}>
+            <Text accessibilityRole="alert" style={styles.errorText}>
+              {pingState.message}
+            </Text>
+            <Button label="Reîncearcă" color="neutral" onPress={retryPing} />
+          </View>
+        ) : source === "fixtures" ? (
+          <Text style={styles.status}>Date de probă</Text>
+        ) : (
+          <Text style={styles.status}>Server: conectat · {displayTime(pingState.time)}</Text>
+        )}
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+  screen: {
+    justifyContent: "space-between",
   },
-  safeArea: {
+  main: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    justifyContent: "center",
+    gap: theme.spacing.lg,
   },
   title: {
-    textAlign: 'center',
+    color: theme.colors.text,
+    fontFamily: theme.fonts.title,
+    fontSize: 46,
+    fontWeight: "800",
+    textAlign: "center",
   },
-  code: {
-    textTransform: 'uppercase',
+  slogan: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.title,
+    fontSize: 23,
+    fontWeight: "700",
+    textAlign: "center",
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  actions: {
+    gap: theme.spacing.md,
+    marginTop: theme.spacing.md,
+  },
+  disclosure: {
+    alignSelf: "center",
+    maxWidth: 300,
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: "center",
+  },
+  footer: {
+    gap: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+  },
+  devActions: {
+    gap: theme.spacing.sm,
+  },
+  status: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  errorRow: {
+    alignItems: "center",
+    gap: theme.spacing.sm,
+  },
+  errorText: {
+    color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    textAlign: "center",
   },
 });

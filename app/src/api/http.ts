@@ -1,0 +1,124 @@
+import { API_ORIGIN } from "@/config";
+import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
+
+export type ApiErrorKind = "access" | "network" | "server";
+
+const ACCESS_ERROR = "Cod de acces greșit";
+const NETWORK_ERROR = "Nu ajung la server. Verifică rețeaua și încearcă din nou.";
+const REQUEST_TIMEOUT_MS = 15_000;
+
+export class ApiRequestError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status?: number;
+
+  constructor(message: string, kind: ApiErrorKind, status?: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PUT";
+  body?: unknown;
+  access?: DemoAccess;
+  fanKey?: string;
+}
+
+function resolveApiUrl(path: string): string {
+  const base = new URL(API_ORIGIN);
+  let candidate: URL;
+
+  try {
+    candidate = new URL(path, base);
+  } catch {
+    throw new TypeError("Invalid API path.");
+  }
+
+  if (
+    candidate.origin !== base.origin ||
+    candidate.username.length > 0 ||
+    candidate.password.length > 0 ||
+    !(candidate.pathname === "/api" || candidate.pathname.startsWith("/api/"))
+  ) {
+    throw new TypeError("API requests must use the configured origin.");
+  }
+
+  return new URL(`${candidate.pathname}${candidate.search}`, base).toString();
+}
+
+function messageFromJson(body: string): string | undefined {
+  try {
+    const payload: unknown = JSON.parse(body);
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "message" in payload &&
+      typeof payload.message === "string" &&
+      payload.message.trim().length > 0
+    ) {
+      return payload.message;
+    }
+  } catch {
+    return undefined;
+  }
+
+  return undefined;
+}
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const url = resolveApiUrl(path);
+  const access = options.access ?? (await getAccess());
+
+  if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
+
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    Authorization: basicAuthHeader(access),
+  };
+
+  if (options.fanKey !== undefined) headers["X-Fan-Key"] = options.fanKey;
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response: Response;
+  let body = "";
+
+  try {
+    response = await fetch(url, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
+      redirect: "error",
+    });
+    if (response.status !== 401) body = await response.text();
+  } catch {
+    throw new ApiRequestError(NETWORK_ERROR, "network");
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (response.status === 401) {
+    throw new ApiRequestError(ACCESS_ERROR, "access", response.status);
+  }
+
+  if (!response.ok) {
+    const message = messageFromJson(body) ?? `Serverul a răspuns cu o eroare (${response.status}).`;
+    throw new ApiRequestError(message, "server", response.status);
+  }
+
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new ApiRequestError("Răspunsul serverului nu este valid.", "server", response.status);
+  }
+}
+
+export async function mediaHeaders(): Promise<{ Authorization: string }> {
+  const access = await getAccess();
+  if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
+  return { Authorization: basicAuthHeader(access) };
+}

@@ -1,0 +1,187 @@
+import { useState } from "react";
+import { useRouter } from "expo-router";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import { api } from "@/api";
+import { ApiRequestError } from "@/api/http";
+import { saveAccess, type DemoAccess } from "@/api/access";
+import { Button } from "@/components/Button";
+import { Screen } from "@/components/Screen";
+import { theme } from "@/theme";
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError && error.kind === "access") {
+    return "Cod de acces greșit";
+  }
+  if (error instanceof Error) return error.message;
+  return "Serverul a răspuns cu o eroare.";
+}
+
+export default function AccessScreen() {
+  const router = useRouter();
+  const [user, setUser] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const submit = async () => {
+    if (isSubmitting) return;
+    const access: DemoAccess = { user: user.trim(), password };
+    if (!access.user || !access.password) {
+      setError("Introdu utilizatorul și parola.");
+      return;
+    }
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      await api.ping(access);
+      await saveAccess(access);
+      router.replace("/");
+    } catch (submitError: unknown) {
+      setError(getErrorMessage(submitError));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Screen contentStyle={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoidingView}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>Cod de acces la demo</Text>
+          <Text style={styles.explanation}>
+            Utilizatorul și parola primite în privat. Se cer o singură dată.
+          </Text>
+
+          <View style={styles.form}>
+            <View style={styles.field}>
+              <Text style={styles.label}>Utilizator</Text>
+              <TextInput
+                accessibilityLabel="Utilizator"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                onChangeText={setUser}
+                placeholder="Utilizator"
+                placeholderTextColor={theme.colors.muted}
+                returnKeyType="next"
+                style={styles.input}
+                textContentType="username"
+                value={user}
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Parolă</Text>
+              <TextInput
+                accessibilityLabel="Parolă"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                onChangeText={setPassword}
+                onSubmitEditing={() => void submit()}
+                placeholder="Parolă"
+                placeholderTextColor={theme.colors.muted}
+                returnKeyType="done"
+                secureTextEntry
+                style={styles.input}
+                textContentType="password"
+                value={password}
+              />
+            </View>
+
+            {error ? (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {error}
+              </Text>
+            ) : null}
+
+            <Button
+              label="Continuă"
+              color="lime"
+              variant="filled"
+              disabled={isSubmitting}
+              onPress={() => void submit()}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.xl,
+    gap: theme.spacing.md,
+  },
+  title: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.title,
+    fontSize: 28,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  explanation: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
+  },
+  form: {
+    gap: theme.spacing.md,
+    marginTop: theme.spacing.lg,
+  },
+  field: {
+    gap: theme.spacing.xs,
+  },
+  label: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  input: {
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.md,
+    color: theme.colors.text,
+    fontFamily: theme.fonts.body,
+    fontSize: 16,
+  },
+  error: {
+    color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    textAlign: "center",
+  },
+});

@@ -1,0 +1,88 @@
+import { Pressable, StyleSheet, Text } from "react-native";
+
+import { theme } from "@/theme";
+
+export type ButtonColor = "lime" | "violet" | "pink" | "neutral";
+export type ButtonVariant = "filled" | "toned";
+
+interface ButtonProps {
+  label: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  color?: ButtonColor;
+  disabled?: boolean;
+}
+
+const buttonColors: Record<ButtonColor, string> = {
+  lime: theme.colors.lime,
+  violet: theme.colors.violet,
+  pink: theme.colors.pink,
+  neutral: theme.colors.muted,
+};
+
+const tonedBackgrounds: Record<ButtonColor, string> = {
+  lime: "#C6F4321A",
+  violet: "#8B5CF61A",
+  pink: "#FF5FA21A",
+  neutral: "#A89CC81A",
+};
+
+export function Button({
+  label,
+  onPress,
+  variant = "toned",
+  color = "neutral",
+  disabled = false,
+}: ButtonProps) {
+  const accent = buttonColors[color];
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        variant === "filled"
+          ? { backgroundColor: accent, borderColor: accent }
+          : { backgroundColor: tonedBackgrounds[color], borderColor: accent },
+        pressed && !disabled && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+    >
+      <Text
+        style={[
+          styles.label,
+          { color: variant === "filled" ? theme.colors.background : accent },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    borderWidth: 1,
+    borderRadius: theme.radii.pill,
+  },
+  label: {
+    fontFamily: theme.fonts.body,
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  pressed: {
+    opacity: 0.78,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+});
