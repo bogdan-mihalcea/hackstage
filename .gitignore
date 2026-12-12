@@ -15,3 +15,6 @@
 *.apk
 *.aab
 *.ipa
+
+# Skill de design instalat local (conține textul ghidurilor Apple, care nu e sub MIT): nu intră în Git
+.claude/skills/apple-design/

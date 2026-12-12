@@ -85,7 +85,8 @@
       ],
       "expo-video",
       "expo-sharing",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withoutDevNetworkInspector"
     ],
     "experiments": {
       "typedRoutes": true,
