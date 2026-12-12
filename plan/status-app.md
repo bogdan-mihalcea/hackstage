@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 00:12
+Actualizat: dum. 13 dec., 00:21
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -97,19 +97,22 @@ Actualizat: dum. 13 dec., 00:12
 - 00:09 · Proba A19 pe simulator, cu erori simulate doar în copia locală. 503 la citirea stării → reîncercare → montaj eșuat → reîncercare cu aceeași filmare → versuri în așteptare → redare automată până la final → salvat în Poze → concurs → revenire fără repornirea redării. Pe invitație am pus temporar un MP4 local în playerul artistului. Redarea s-a oprit la trecerea pe Filmare. Am scos ambele modificări de test și am verificat că diferența față de commit e goală.
 - 00:12 · Afișarea timpului rămas folosește singularul și arată minutele când mai e între o oră și două. Verificat cu 11 cazuri la limite.
 
+- A22 · „Clipurile mele” pe `origin/main` la `b39c5bf`. Pe Home, „MY CLIPS” lângă setări. Istoric cu titlu, artist, data locală și eticheta AI. Aplicația verifică accesul la redeschidere, reîncarcă invitația pentru concurs și ține clipul pe pauză. După consultul Astra am corectat refolosirea unui MP4 vechi pentru un upload nou și reluarea filmării înainte de cameră la refilmarea din istoric. Am corectat alinierea rândurilor și am mutat bannerul sub comenzile Home.
+- A22 · Verificat de mine în simulator cu date de probă — clip nou → „Gata” → „Ieși fără să salvezi” → „MY CLIPS” → repornire → clip la 0:00 → concurs. Setările sunt accesibile și în timpul bannerului. Sol a probat resetarea și linkul vechi pe un al doilea simulator. Teste locale cu stocare simulată pentru înlocuirea ID-urilor repetate, separarea fanilor, surselor și serverelor, limita de 20, resetare și scrieri întârziate.
+- 00:20 · Release `b39c5bf` cu toate cele șapte idei instalat pe iPhone-ul lui Bogdan. TypeScript, `git diff --check`, build-ul Xcode, semnătura și prezența „MY CLIPS” în pachet au trecut. Nu am văzut ecranul telefonului. Metro de test de pe 8095 și 8097 oprite.
+
 ## În lucru
-- A22 · „Clipurile mele” (Sol, `taskId` …2fe09e05-00cb-4a4f-b23f-72c391c14997). Istoric local al clipurilor gata, cu redeschiderea clipului și acces la concurs. La resetarea demo-ului se șterge istoricul.
-- Verificări A22 pe simulator și verificarea accesului la clipuri private cu Astra. Metro local de test pe 8095, cel din worktree-ul de build pe 8097.
+- Nicio sarcină activă. Paleta rămâne cea din direcția A până la decizia lui M.
 
 ## Urmează (în ordine)
-1. Verificarea istoricului, a izolării clipurilor între surse și a resetării, apoi Release actualizat pe „Bogdan's iPhone”.
-2. Proba pe telefon cu serverul Principal, în special oprirea redării artistului când pornește camera, evidențierea cuvintelor, reluarea, sunetul și salvarea în Poze.
-3. Auditul drumului de demo înainte de 06:00. Partea de server a lui M e urmărită în `plan/status-kit.md`.
+1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
+2. Auditul drumului de demo înainte de 06:00. Partea de server a lui M e urmărită în `plan/status-kit.md`.
 
 ## Ce aștept de la oameni
 - Confirmarea probei direct pe iPhone, inclusiv înscrierea în concurs cu o postare reală, dacă M decide să o facă.
 
 ## Buguri și riscuri cunoscute
+- 00:20 · Istoricul are nevoie de server pentru clipurile reale. Dacă după reconstruirea bazei se refolosesc împreună tokenul kitului, cheia aceluiași fan și ID-ul clipului, API-ul nu poate distinge sigur între înregistrări. La o bază nouă, resetarea demo-ului pe telefon elimină istoricul local și cheia de fan, deci se face doar când M acceptă pierderea accesului la clipurile vechi.
 - 19:10 · **Clipul vechi în locul celui nou**, semnalat de M pe telefon: fișierul MP4 al clipului de fan era păstrat sub numele serverului și al id-ului și refolosit dacă exista. Baza lui W a fost golită la 18:21 și la 18:59, id-urile au pornit din nou de la 1, deci clipul nou deschidea fișierul unui clip mai vechi (ar fi fost salvat sau distribuit tot cel vechi). Reparat (`117f685`): numele fișierului ține și de tokenul kitului, iar un fișier rămas dintr-o pornire anterioară a aplicației nu se mai refolosește. Verificat: `tsc`; pe simulator, pe date de probă, ecranul „Clipul tău e gata” merge (datele de probă nu trec prin descărcare). **Neverificat pe server real** (tunelul lui M e oprit, pe „Principal” nu am cont de echipă). Build-ul Release de pe „Bogdan's iPhone” refăcut la `117f685` și reinstalat.
 - 18:38 · O campanie fără dată de sfârșit (`ends_at: null`, permis de formularul din studio) dispărea din lista aplicației, iar în invitație ar fi apărut o dată din 1970. Reparat (`1cb04c6`): campania apare fără rândul „Până pe …”; butonul „Copiază #…” apare doar dacă există hashtag. Verificat pe simulator pe date de probă (lista și invitația); pe server real neverificat. Build-ul Release de pe „Bogdan's iPhone” a fost refăcut la `1cb04c6` și reinstalat. Tot dispare din listă o campanie cu `reward`, `title`, `partner_name`, `kit.title` sau `kit.artist` gol (formularul le cere, deci nu ar trebui să apară). Pe „Principal”, la 18:35, accesul demo vedea 0 campanii și 0 piese: campania piesei de scenă se vede doar cu un cont de echipă.
 - 18:12 · Tunelul de pe Mac-ul lui M s-a oprit pe la 18:10, la limita de două ore a sarcinilor orchestratorului de server; M îl pornește din terminalul lui. Cât e oprit, aplicația primește 404 de la ngrok pe „Rezervă”. Ecranul de campanii arăta atunci „Nicio campanie deschisă acum.”, ca și cum n-ar exista campanii; reparat: la 404 arată „Nu pot încărca campaniile acum. Încearcă din nou.” cu „Încearcă din nou” (verificat pe simulator, cu tunelul oprit). Nereparat: un cod QR scanat cu tunelul oprit primește tot mesajul de link nevalid.
@@ -135,6 +138,7 @@ Actualizat: dum. 13 dec., 00:12
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 00:20 · Istoricul păstrează ultimele 20 de intrări pentru fiecare fan, sursă și server. Doar datele de identificare ale clipului, fără adrese media sau copii MP4 suplimentare, pentru a păstra controlul accesului pe server.
 - 00:04 · M a amânat doar paleta până se stabilizează cea de pe web. Dezvoltarea și verificările pe telefon continuă.
 - 22:42 · Direcția de design pentru ecranele Seed: **A** (aceeași paletă mov/roz și Bricolage, doar așezare nouă), decizia lui M, ca aplicația să rămână consistentă cu studioul web. Respinse: B (lime și font lat) și C (culorile partenerului).
 - 22:06 · **M: carcasa de festival copiază exact așezarea, culorile, fontul și textele de interfață ale aplicației reale, dar rămâne fictivă** („Festival demo”, artiști inventați, grafică desenată de noi; fără numele, logoul, pozele artiștilor sau logourile sponsorilor). Ales de M dintre trei variante; regula 4 din `plan/README.md` rămâne neschimbată. Textele de interfață ale carcasei pot fi în engleză, ca în aplicația reală; conținutul campaniilor și ecranele Seed rămân în română.
