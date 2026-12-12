@@ -28,6 +28,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 ## În lucru
 - T15 · bara nativă de navigare pe toate ecranele, simboluri SF în loc de caractere, piese comune (iconiță, vibrații, stări de încărcare/eroare) — Luna, worktree, pornit 13:30 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3A66f76840-b93a-4018-800f-9c707454417b`
 - Consult Astra (cerut de M): textele aplicației rescrise ca de un copywriter senior, ecran cu ecran, cu vocea, glosarul și termenii iOS în română; nu editează fișiere, întoarce lista „text actual → text nou” — pornit 13:38 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3Ac349a90c-af3d-4e72-afc7-961c4a9a1afc`
+- T17 · patru variante de iconiță făcute cu generare de imagini (cerut de M, ca să aleagă între ele și cea vectorială); doar fișiere candidate în `app/assets/brand/candidates/`, iconița actuală rămâne neatinsă — Luna, worktree, pornit 14:00 — `taskId`: `node:delegated-task:command%3Amcp%3Ae09e3dea-3b11-41b6-a813-45a33a9e8a39%3Adelegate-task%3A5469e25c-19c4-41cc-800d-2ac0c476dadb`. Dacă M alege o variantă generată: se trece în descrierea predării ca imagine generată cu AI (`plan/09`).
 
 ## Urmează (în ordine)
 1. După T15: lotul cu carduri mari 9:16 derulate orizontal; clipul cu bara de jos plutitoare și corectura într-un panou nativ.
