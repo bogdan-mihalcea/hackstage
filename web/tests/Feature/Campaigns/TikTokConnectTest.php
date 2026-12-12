@@ -88,6 +88,7 @@ test('signed start redirects to TikTok with the configured client, scope and enc
     expect($state)->toMatchArray([
         'fan_clip_id' => $clip->id,
         'key_hash' => hash('sha256', 'start-owner-key'),
+        'return' => 'aplicatie',
     ])->and($state['nonce'])->toHaveLength(48)
         ->and($state['expires_at'])->toBeGreaterThan(now()->timestamp);
 });
@@ -103,7 +104,11 @@ test('callback exchanges code, stores encrypted tokens and binds TikTok account 
     ]);
     $kit = CampaignFixtures::kit();
     $clip = CampaignFixtures::clip($kit, 'callback-owner-key');
-    $start = $this->get(signedTikTokStartUrl($clip->id))->assertRedirect();
+    $startUrl = $this->withHeader('X-Fan-Key', 'callback-owner-key')
+        ->postJson('/api/fan-clips/'.$clip->id.'/tiktok/connect')
+        ->assertOk()
+        ->json('url');
+    $start = $this->get($startUrl)->assertRedirect();
     parse_str((string) parse_url($start->headers->get('Location'), PHP_URL_QUERY), $authorizeQuery);
 
     $response = $this->get('/tiktok/callback?'.http_build_query([
@@ -119,6 +124,108 @@ test('callback exchanges code, stores encrypted tokens and binds TikTok account 
         ->and($account->refresh_token)->toBe('raw-refresh-token-demo')
         ->and(DB::table('tiktok_accounts')->where('id', $account->id)->value('access_token'))
         ->not->toBe('raw-access-token-demo');
+});
+
+test('browser connect signs the return destination and takes the callback back to its kit', function () {
+    configureTikTok();
+    Http::fake([
+        'https://open.tiktokapis.com/v2/oauth/token/' => Http::response(tikTokTokenPayload()),
+        'https://open.tiktokapis.com/v2/user/info/*' => Http::response([
+            'data' => ['user' => ['open_id' => 'open-id-123', 'display_name' => 'Cont browser']],
+        ]),
+    ]);
+    $kit = CampaignFixtures::kit();
+    $clip = CampaignFixtures::clip($kit, 'browser-return-key');
+
+    $url = $this->withHeader('X-Fan-Key', 'browser-return-key')
+        ->postJson('/api/fan-clips/'.$clip->id.'/tiktok/connect', ['return' => 'browser'])
+        ->assertOk()
+        ->json('url');
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $startQuery);
+    expect($startQuery['return'])->toBe('browser');
+
+    $this->get(str_replace('return=browser', 'return=aplicatie', $url))->assertForbidden();
+    $start = $this->get($url)->assertRedirect();
+    parse_str((string) parse_url($start->headers->get('Location'), PHP_URL_QUERY), $authorizeQuery);
+    $state = json_decode(Crypt::decryptString($authorizeQuery['state']), true, flags: JSON_THROW_ON_ERROR);
+    expect($state['return'])->toBe('browser');
+
+    $this->get('/tiktok/callback?'.http_build_query([
+        'code' => 'authorization-code-demo',
+        'state' => $authorizeQuery['state'],
+        'return' => 'aplicatie',
+        'token' => 'query-token',
+        'tiktok' => 'esec',
+    ]))->assertOk()
+        ->assertSee('Cont browser')
+        ->assertSee('Înapoi la clipul tău')
+        ->assertSee('href="'.url('/k/'.$kit->token).'?tiktok=conectat"', false)
+        ->assertDontSee('seed://');
+});
+
+test('browser callback returns the fan to the kit after a failed connection', function (bool $denied) {
+    configureTikTok();
+    Http::fake([
+        'https://open.tiktokapis.com/v2/oauth/token/' => Http::response(['error' => 'invalid_grant'], 400),
+    ]);
+    $kit = CampaignFixtures::kit();
+    $clip = CampaignFixtures::clip($kit, 'browser-failure-key');
+    $url = URL::temporarySignedRoute('tiktok.start', now()->addMinutes(10), [
+        'fanClip' => $clip->id,
+        'return' => 'browser',
+    ]);
+    $start = $this->get($url)->assertRedirect();
+    parse_str((string) parse_url($start->headers->get('Location'), PHP_URL_QUERY), $authorizeQuery);
+    $query = $denied ? ['error' => 'access_denied'] : ['code' => 'authorization-code-demo'];
+
+    $this->get('/tiktok/callback?'.http_build_query($query + ['state' => $authorizeQuery['state']]))
+        ->assertOk()
+        ->assertSee($denied ? 'Ai anulat conectarea contului TikTok.' : 'TikTok nu a putut confirma accesul (invalid_grant).')
+        ->assertSee('Înapoi la clipul tău')
+        ->assertSee('href="'.url('/k/'.$kit->token).'?tiktok=esec"', false)
+        ->assertDontSee('seed://');
+
+    expect(TikTokAccount::query()->count())->toBe(0);
+    Http::assertSentCount($denied ? 0 : 1);
+})->with([
+    'access denied' => true,
+    'code exchange failed' => false,
+]);
+
+test('connect rejects invalid return destinations', function (mixed $return) {
+    configureTikTok();
+    $kit = CampaignFixtures::kit();
+    $clip = CampaignFixtures::clip($kit, 'invalid-return-key');
+
+    $this->withHeader('X-Fan-Key', 'invalid-return-key')
+        ->postJson('/api/fan-clips/'.$clip->id.'/tiktok/connect', ['return' => $return])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Alege unde te întorci după conectare.');
+})->with([
+    'external URL' => ['https://example.test/'],
+    'null' => [null],
+    'array' => [['browser']],
+]);
+
+test('callback validates the return destination in decrypted state', function () {
+    configureTikTok();
+    Http::fake();
+    $kit = CampaignFixtures::kit();
+    $clip = CampaignFixtures::clip($kit, 'invalid-state-return-key');
+    $state = Crypt::encryptString(json_encode([
+        'fan_clip_id' => $clip->id,
+        'key_hash' => hash('sha256', 'invalid-state-return-key'),
+        'nonce' => str_repeat('a', 48),
+        'expires_at' => now()->addMinutes(10)->timestamp,
+        'return' => 'https://example.test/',
+    ], JSON_THROW_ON_ERROR));
+
+    $this->get('/tiktok/callback?'.http_build_query(['code' => 'code', 'state' => $state]))
+        ->assertOk()
+        ->assertSee('Linkul de conectare a expirat sau nu este valid.')
+        ->assertSee('Înapoi în Seed')
+        ->assertDontSee($kit->token);
+    Http::assertNothingSent();
 });
 
 test('a new login on the same fan key replaces its previous TikTok account binding', function () {
