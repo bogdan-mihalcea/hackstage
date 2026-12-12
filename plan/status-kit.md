@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 17:53
+Actualizat: sâm. 12 dec., 18:11
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -25,11 +25,14 @@ Actualizat: sâm. 12 dec., 17:53
 - MW9 · înscrierea în concurs din pagina de browser a kitului (`/k/{token}`): „Conectează TikTok” cu întoarcere în pagină (`return: "browser"` la `tiktok/connect`, câmp opțional; aplicația rămâne pe `seed://`), lista postărilor, linkul ca rezervă, codul și cifrele — pe `main` la 17:53. Verificat: 299 de teste, tipuri, lint, build; prin tunel, conectarea din browser → 302 spre TikTok, link modificat → 403, `return` greșit → 422. Neverificat: login real și înscrierea din browser după conectare.
 
 ## În lucru
-- M: postează clipul cu „Jackpot” public pe TikTok, cu `#seedfest`, și se înscrie (din aplicație sau din browser); apoi urmărim vizualizările până la demo. La 17:44 contul conectat nu avea nicio postare publică.
+- MW10 · cadrele „Jackpot” refăcute pe verticală (9:16, încadrate pe subiect), în `web/storage/app/private/demo-song/images/` — Sol ultrafast, checkout-ul comun, pornit 18:11 — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3Abe1f5b74-c32f-4d06-949d-b9f61edfb022`. După ea: lot nou și cadre de arătat lui M.
 
 ## Urmează (în ordine)
-1. Reparațiile de server scoase la iveală de traversare.
-2. Hotărârea serverului de demo (al lui W sau al lui M). Pe al lui W lipsesc doar: `git pull`, migrațiile, cele trei linii `TIKTOK_…` în `.env` (cu adresa de întoarcere a tunelului lui, deja înregistrată la TikTok). Pe al lui M lipsesc materialele reale ale piesei și AI-ul prin Codex (acum rulează „AI simulat”).
+1. **Postarea reală:** M postează public un clip „Jackpot” pe TikTok cu `#seedfest` și se înscrie (la 18:09: 8 clipuri făcute pe `KMZLD75UZA`, 2 salvate, nicio postare publică pe contul conectat, nicio înscriere).
+2. **Serverul de demo și de predare** (hotărârea lui M și W): pe Mac-ul lui M tunelul și workerul se opresc la două ore și browserul vede avertismentul ngrok. Apoi o traversare completă pe telefon pe serverul ales.
+3. Clipurile artistului pentru scenă: cadrele verticale + AI real (pe serverul lui W, cu folderul de materiale copiat acolo în afara Git).
+4. Pagina de proiector văzută pe un ecran mare cu clipuri reale.
+5. Fără funcții noi: de aici, doar reparații și pregătirea prezentării.
 
 ## Ce aștept de la oameni
 - De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~15:37.)
