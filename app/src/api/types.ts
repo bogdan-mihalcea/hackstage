@@ -236,7 +236,8 @@ export interface Campaign {
   entry_open: boolean;
 }
 
-export interface CampaignListItem extends Omit<Campaign, "rules"> {
+export interface CampaignListItem extends Omit<Campaign, "rules" | "hashtag"> {
+  hashtag: string | null;
   kit: {
     token: string;
     title: string;

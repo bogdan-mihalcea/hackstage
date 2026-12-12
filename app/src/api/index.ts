@@ -92,14 +92,15 @@ function readCampaign(value: unknown): CampaignListItem | null {
   if (
     typeof id !== "number" || !Number.isSafeInteger(id) ||
     !isNonBlank(partner_name) || !isNonBlank(title) || !isNonBlank(reward) ||
-    !isNonBlank(hashtag) || typeof ends_at !== "string" || !Number.isFinite(Date.parse(ends_at)) ||
+    (hashtag != null && typeof hashtag !== "string") ||
+    typeof ends_at !== "string" || !Number.isFinite(Date.parse(ends_at)) ||
     typeof entry_open !== "boolean" ||
     !isNonBlank(token) || !isNonBlank(songTitle) || !isNonBlank(artist) ||
     (poster_url != null && typeof poster_url !== "string")
   ) return null;
 
   return {
-    id, partner_name, title, reward, hashtag, ends_at, entry_open,
+    id, partner_name, title, reward, hashtag: hashtag ?? null, ends_at, entry_open,
     kit: { token, title: songTitle, artist, poster_url: poster_url || null },
   };
 }
