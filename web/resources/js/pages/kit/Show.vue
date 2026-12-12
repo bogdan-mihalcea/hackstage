@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import CampaignCard from './CampaignCard.vue';
 import {
@@ -104,7 +104,11 @@ onMounted(() => {
     if (result === 'conectat' || result === 'esec') {
         tiktokReturn.value = result;
         url.searchParams.delete('tiktok');
-        window.history.replaceState(window.history.state, '', url);
+        router.replace({
+            url: url.pathname + url.search + url.hash,
+            preserveState: true,
+            preserveScroll: true,
+        });
     }
 
     const key = readLocal(fanKeyStorage) || crypto.randomUUID();
