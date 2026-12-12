@@ -47,6 +47,7 @@
     "plugins": [
       "expo-router",
       "./plugins/withoutDevNetworkInspector",
+      "./plugins/withFestivalLaunch",
       [
         "expo-splash-screen",
         {
