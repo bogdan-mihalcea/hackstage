@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 18:20
+Actualizat: sâm. 12 dec., 18:35
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -27,7 +27,10 @@ Actualizat: sâm. 12 dec., 18:20
 - 18:10 · Tunelul de pe Mac-ul lui M s-a oprit la limita de două ore a sarcinilor de fundal ale orchestratorului; nu se repornește de aici. M îl pornește din terminalul lui: `ngrok http 80 --host-header=seed.test --traffic-policy-file "$HOME/.config/seed-tunnel/policy.yml"`. La fel workerul (se oprește ~20:07): `cd web && php artisan queue:listen --queue=priority,default --timeout=200`.
 
 ## În lucru
-- Nimic delegat acum. Tunelul e oprit până îl pornește M.
+- **Prejurizarea de diseară (20:00–22:00):** regulile și propunerea de prezentare sunt în `plan/11-prejurizare.md`. M vrea un videoclip web → telefon → web; propunerea mea e videoclipul ca bază (~2:20, fără voce, cu texte), cu partea fanului pe viu la masă. Montajul îl fac eu din fișierele puse de M și W în `~/Desktop/seed-video/` (FFmpeg-ul local nu are `drawtext`: textele se pun ca PNG-uri suprapuse).
+- **Aștept hotărârea lui M: pe ce server se filmează.** Recomandarea mea e serverul lui W („Principal”). La 18:26 acolo lipseau: o campanie pe kitul „Jackpot” (`GET /api/campaigns` întoarce o listă goală), adresa de întoarcere a tunelului lui W în portalul TikTok, contul TikTok al lui M conectat acolo și un cont de echipă tastat pe telefon (kitul unei piese de scenă se vede doar cu el). Rezerva e serverul nostru, cu „AI simulat”.
+- Raportul orchestratorului aplicației (18:28): pe telefon e build-ul Release de la `c7dc368`, neprobat de M. Neprobate pe telefon: tăierea și previzualizarea, „Salvează în Poze”; neprobate nicăieri pe server real: lista cu o postare reală, „Înscrie postarea”, codul. Pagina ngrok „Visit Site” poate intra în cadru la login-ul TikTok. Înainte de filmare trebuie o trecere de probă completă pe telefon, pe serverul ales.
+- Nimic delegat acum. Tunelul nostru e oprit până îl pornește M.
 
 ## Urmează (în ordine)
 1. **Postarea reală:** M postează public un clip „Jackpot” pe TikTok cu `#seedfest` și se înscrie (la 18:09: 8 clipuri făcute pe `KMZLD75UZA`, 2 salvate, nicio postare publică pe contul conectat, nicio înscriere).
