@@ -83,25 +83,19 @@ async function copy() {
 </script>
 
 <template>
-    <div
-        class="mt-4 min-w-0 space-y-3 rounded-[18px] border border-fan/35 bg-surface p-3 text-sm sm:p-4"
-    >
-        <h4
-            class="flex flex-wrap items-center gap-2 font-display text-xl font-extrabold tracking-tight text-fan"
-        >
-            <span aria-hidden="true">♥</span> Kit de fan
-            <span class="studio-tag border border-fan/35 bg-night text-fan"
-                >v{{ versionNumber }}</span
-            >
+    <div class="studio-tile mt-4 min-w-0 space-y-3 p-3 sm:p-4">
+        <h4 class="flex flex-wrap items-center gap-2">
+            Kit de fan
+            <span class="studio-tag">v{{ versionNumber }}</span>
         </h4>
-        <div class="grid min-h-44 place-items-center rounded-xl bg-night py-2">
+        <div class="grid grid-cols-[minmax(0,11rem)] justify-center">
             <img
                 v-if="qr"
                 :src="qr"
                 :alt="url"
                 width="176"
                 height="176"
-                class="aspect-square h-auto w-44 max-w-full rounded-lg bg-white"
+                class="aspect-square h-auto w-full rounded-xl bg-white"
             />
             <p v-else-if="qrError" class="text-red-200" aria-live="polite">
                 {{ qrError }}
@@ -110,7 +104,7 @@ async function copy() {
         <a
             ref="link"
             :href="url"
-            class="block min-h-11 max-w-full content-center rounded-lg border border-fan/20 bg-night/75 px-2.5 py-2 font-mono text-xs leading-relaxed wrap-anywhere text-ink underline decoration-fan/70 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist"
+            class="studio-control block max-w-full content-center rounded-[10px] bg-(--fill) px-3 py-1 text-[13px] wrap-anywhere text-ink underline underline-offset-2"
             >{{ url }}</a
         >
         <div
@@ -122,9 +116,11 @@ async function copy() {
             <Link href="/campaigns" class="studio-primary">
                 Creează o campanie
             </Link>
-            <span class="text-muted" aria-live="polite">{{ copyStatus }}</span>
+            <span class="studio-text-secondary" aria-live="polite">{{
+                copyStatus
+            }}</span>
         </div>
-        <p class="text-sm leading-relaxed text-muted">
+        <p class="studio-text-secondary">
             Campania leagă un premiu de kitul acestui clip. O pornești din
             pagina de campanii, la „Pornește pe un kit”.
         </p>

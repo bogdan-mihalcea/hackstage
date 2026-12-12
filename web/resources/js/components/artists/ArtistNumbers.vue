@@ -4,53 +4,76 @@ import { count } from '@/components/studio/charts/format';
 import { useMeasurementTime } from '@/components/studio/postGrowth';
 import type { Artist } from './roster';
 
+type Stat = {
+    label: string;
+    value: number;
+    tone?: string;
+    measuredAt?: string;
+};
+
 const props = defineProps<{ artist: Artist; detailed?: boolean }>();
 const localTime = useMeasurementTime();
 const numbers = computed(() => {
     const artist = props.artist;
+    const songs = { label: 'Piese', value: artist.songs_count };
+    const clips = { label: 'Clipuri montate', value: artist.engine_clips };
+    const kits = { label: 'Kituri', value: artist.approved_versions };
+    const opens = { label: 'Deschideri', value: artist.kit_opens };
+    const fanClips = {
+        label: 'Clipuri de la fani',
+        value: artist.fan_clips,
+        tone: 'bg-fan',
+    };
+    const campaigns = { label: 'Campanii', value: artist.campaigns_count };
+    const stats: Stat[] = props.detailed
+        ? [songs, clips, kits, opens]
+        : [songs, clips, kits, opens, fanClips, campaigns];
 
-    return [
-        { label: 'Piese', value: artist.songs_count },
-        ...(props.detailed
-            ? [
-                  {
-                      label: 'Piese cu lot gata',
-                      value: artist.songs_with_ready_lot,
-                  },
-              ]
-            : []),
-        { label: 'Clipuri montate', value: artist.engine_clips },
-        { label: 'Kituri', value: artist.approved_versions },
-        { label: 'Deschideri', value: artist.kit_opens },
-        {
-            label: 'Clipuri de la fani',
-            value: artist.fan_clips,
+    if (artist.measured_views !== null && artist.metrics_at) {
+        stats.push({
+            label: 'Vizualizări măsurate pe TikTok',
+            value: artist.measured_views,
             tone: 'bg-fan',
-        },
-        ...(props.detailed
-            ? [{ label: 'Înscrieri în concurs', value: artist.contest_entries }]
-            : []),
-        { label: 'Campanii', value: artist.campaigns_count },
-        ...(props.detailed
-            ? [{ label: 'Campanii active', value: artist.active_campaigns }]
-            : []),
-    ];
+            measuredAt: artist.metrics_at,
+        });
+    }
+
+    return {
+        stats,
+        rows: [
+            { label: 'Piese cu lot gata', value: artist.songs_with_ready_lot },
+            fanClips,
+            { label: 'Înscrieri în concurs', value: artist.contest_entries },
+            campaigns,
+            { label: 'Campanii active', value: artist.active_campaigns },
+        ],
+    };
 });
 </script>
 
 <template>
     <dl
-        class="grid gap-x-4 gap-y-3"
+        class="grid"
         :class="
             detailed
-                ? 'grid-cols-2 studio-panel p-4 min-[900px]:grid-cols-5 sm:grid-cols-3 sm:p-5'
-                : 'grid-cols-3'
+                ? [
+                      'studio-stat-strip grid-cols-2 studio-panel px-4 sm:px-2',
+                      numbers.stats.length === 5
+                          ? 'sm:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]'
+                          : 'sm:grid-cols-4',
+                  ]
+                : 'grid-cols-3 gap-x-4 gap-y-3'
         "
     >
         <div
-            v-for="item in numbers"
+            v-for="item in numbers.stats"
             :key="item.label"
-            class="flex min-w-0 flex-col gap-0.5"
+            class="flex min-w-0 flex-col"
+            :class="
+                detailed
+                    ? 'gap-1 py-3.5 sm:px-3 sm:py-0'
+                    : ['gap-0.5', item.measuredAt && 'col-span-full']
+            "
         >
             <dt class="flex items-start gap-1.5 wrap-anywhere">
                 <span
@@ -63,34 +86,30 @@ const numbers = computed(() => {
             </dt>
             <dd
                 class="studio-value order-first"
-                :class="detailed ? 'text-2xl' : 'text-base'"
+                :class="detailed ? 'text-[28px] leading-[34px]' : 'text-base'"
             >
                 {{ count(item.value) }}
             </dd>
-        </div>
-        <div
-            v-if="artist.measured_views !== null && artist.metrics_at"
-            class="col-span-full flex min-w-0 flex-col gap-0.5"
-            :class="{ 'min-[900px]:col-span-1': detailed }"
-        >
-            <dt class="flex items-start gap-1.5">
-                <span
-                    class="mt-1.5 size-1.5 shrink-0 rounded-full bg-fan"
-                    aria-hidden="true"
-                ></span>
-                Vizualizări măsurate pe TikTok
-            </dt>
-            <dd
-                class="studio-value order-first"
-                :class="detailed ? 'text-2xl' : 'text-base'"
-            >
-                {{ count(artist.measured_views) }}
-            </dd>
-            <dd class="studio-text-secondary pl-3">
+            <dd v-if="item.measuredAt" class="studio-text-secondary pl-3">
                 Ultima măsurare
-                <time :datetime="artist.metrics_at">{{
-                    localTime(artist.metrics_at, true)
+                <time :datetime="item.measuredAt">{{
+                    localTime(item.measuredAt, true)
                 }}</time>
+            </dd>
+        </div>
+    </dl>
+    <dl
+        v-if="detailed"
+        class="grid studio-panel px-4 min-[900px]:grid-cols-2 min-[900px]:gap-x-5 sm:px-5"
+    >
+        <div
+            v-for="item in numbers.rows"
+            :key="item.label"
+            class="studio-metric-row flex min-h-11 items-center justify-between gap-3 py-2"
+        >
+            <dt>{{ item.label }}</dt>
+            <dd class="text-right font-semibold tabular-nums">
+                {{ count(item.value) }}
             </dd>
         </div>
     </dl>

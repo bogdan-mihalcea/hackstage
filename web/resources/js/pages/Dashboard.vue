@@ -94,15 +94,15 @@ onUnmounted(() => window.clearInterval(refresh));
             </div>
             <div class="flex min-w-0 flex-wrap gap-2">
                 <Link href="/artists" class="studio-secondary">Artist nou</Link>
-                <Link href="/studio" class="studio-primary">Piesă nouă</Link>
                 <Link href="/campaigns" class="studio-secondary"
                     >Campanie nouă</Link
                 >
+                <Link href="/studio" class="studio-primary">Piesă nouă</Link>
             </div>
         </header>
 
         <dl
-            class="dashboard-stats grid grid-cols-2 studio-panel px-4 sm:px-2"
+            class="studio-stat-strip grid grid-cols-2 studio-panel px-4 sm:px-2"
             :class="
                 kpis.length === 5
                     ? 'sm:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.35fr)]'
@@ -175,37 +175,3 @@ onUnmounted(() => window.clearInterval(refresh));
         <StudioOverview :overview="overview" />
     </main>
 </template>
-
-<style scoped>
-.dashboard-stats > div + div {
-    border-left: 1px solid var(--color-line);
-}
-
-@media (width >= 640px) {
-    .dashboard-stats {
-        padding-block: 1rem;
-    }
-}
-
-@media (width < 640px) {
-    .dashboard-stats > div + div {
-        border-left: 0;
-    }
-
-    .dashboard-stats > div:nth-child(n + 3) {
-        border-top: 1px solid var(--color-line);
-    }
-
-    .dashboard-stats > div:nth-child(even) {
-        padding-inline-start: 0.75rem;
-    }
-
-    .dashboard-stats > div:nth-child(odd) {
-        padding-inline-end: 0.75rem;
-    }
-
-    .dashboard-stats > div:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-    }
-}
-</style>

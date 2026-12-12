@@ -62,25 +62,14 @@ const form = useForm({
 const demo = useForm({});
 const previews = ref<(string | null)[]>([]);
 const materialLimitMessage = ref('');
-const inputClass =
-    'block min-h-11 w-full min-w-0 rounded-xl border border-(--color-green-line) bg-night px-3 py-2 text-base text-ink transition-colors placeholder:text-muted hover:border-artist/60 sm:text-sm';
+const inputClass = 'block w-full min-w-0 py-2';
 const fieldLabel = 'mb-1 block text-sm font-semibold';
-const fieldHint = 'mt-1 text-[13px] leading-snug text-muted';
+const fieldHint = 'mt-1 studio-text-secondary';
 const workflow = ['Pregătire', 'Versuri', 'Lot', 'Kit'];
-const stepBadge =
-    'mr-1 inline-grid size-6 place-items-center rounded-full bg-artist/12 align-middle text-xs font-extrabold text-artist ring-1 ring-artist/30';
 const readyLots = computed(
     () => props.songs.filter((song) => lotReady(song)).length,
 );
-const ticker = computed(() => {
-    const songs = props.songs.length;
-    const lots = readyLots.value;
-
-    return [
-        `${songs} ${songs === 1 ? 'PIESĂ' : 'PIESE'}`,
-        `${lots} ${lots === 1 ? 'LOT GATA' : 'LOTURI GATA'}`,
-    ];
-});
+const audioModes = { link: 'Link', file: 'Fișier audio' } as const;
 
 function lotReady(song: StudioSong): boolean {
     return (
@@ -213,55 +202,44 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Studioul tău" />
     <StudioHeader />
-    <main class="studio-shell pt-9 pb-16 sm:pt-10">
-        <div class="studio-ring relative isolate overflow-hidden pb-7 sm:pb-8">
-            <h1 class="studio-title">
-                Studioul <span class="text-artist">tău</span>
-            </h1>
+    <main class="studio-shell pt-6 pb-16 sm:pt-9">
+        <header
+            class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2"
+        >
+            <div class="min-w-0">
+                <h1>Studioul tău</h1>
+                <p class="mt-1 text-[15px] text-muted">
+                    {{ songs.length }}
+                    {{
+                        songs.length === 1
+                            ? 'piesă în studio'
+                            : 'piese în studio'
+                    }}
+                    <template v-if="songs.length">
+                        · {{ readyLots }}
+                        {{ readyLots === 1 ? 'lot gata' : 'loturi gata' }}
+                    </template>
+                </p>
+            </div>
             <Link
                 href="/dashboard"
-                class="mt-2 inline-block text-sm font-semibold text-artist underline underline-offset-4"
+                class="studio-text-secondary studio-control inline-flex items-center font-semibold underline underline-offset-4 transition-colors hover:text-ink"
             >
                 Vezi cifrele în Panou
             </Link>
-            <p class="mt-3 text-sm text-muted sm:mt-4 sm:text-base">
-                {{ songs.length }}
-                {{ songs.length === 1 ? 'piesă în studio' : 'piese în studio' }}
-                <span v-if="songs.length" class="text-artist">
-                    · {{ readyLots }}
-                    {{ readyLots === 1 ? 'lot gata' : 'loturi gata' }}
-                </span>
-            </p>
-        </div>
-
-        <div class="studio-ticker" aria-hidden="true">
-            <div class="studio-ticker-track">
-                <div v-for="copy in 4" :key="copy" class="studio-ticker-set">
-                    <template v-for="(label, index) in ticker" :key="index">
-                        <span v-if="index">▼</span>
-                        <span>{{ label }}</span>
-                    </template>
-                    <span class="studio-ticker-divider">▼</span>
-                </div>
-            </div>
-        </div>
+        </header>
 
         <div
-            class="mt-5 grid items-start gap-7 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-9"
+            class="mt-5 grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] sm:mt-6"
         >
             <section
-                class="min-w-0 lg:sticky lg:top-20 lg:order-last lg:max-h-[calc(100dvh-6rem)] lg:scroll-py-3 lg:overflow-y-auto lg:rounded-2xl"
+                class="min-w-0 min-[900px]:order-last"
                 aria-labelledby="upload-heading"
             >
                 <button
                     v-if="songs.length"
                     type="button"
-                    class="studio-pill flex min-h-12 w-full items-center justify-between gap-2 border border-(--color-green-line) px-4 text-left transition-colors lg:hidden"
-                    :class="
-                        mobileFormOpen
-                            ? 'bg-surface text-artist'
-                            : 'bg-artist text-on-artist'
-                    "
+                    class="studio-secondary w-full justify-between gap-2 min-[900px]:hidden"
                     aria-controls="new-song-form"
                     :aria-expanded="mobileFormOpen"
                     :disabled="form.processing"
@@ -274,17 +252,18 @@ onBeforeUnmount(() => {
                 </button>
                 <div
                     id="new-song-form"
-                    class="min-w-0 scroll-mt-20 studio-panel p-4 sm:p-5 lg:block"
+                    class="min-w-0 scroll-mt-20 studio-panel p-4 min-[900px]:block sm:p-5"
                     :class="[
                         songs.length && !mobileFormOpen ? 'hidden' : 'block',
-                        mobileFormOpen ? 'mt-2 lg:mt-0' : undefined,
+                        mobileFormOpen ? 'mt-2 min-[900px]:mt-0' : undefined,
                     ]"
                 >
                     <h2
                         id="upload-heading"
-                        class="text-2xl font-extrabold tracking-tight"
                         :class="
-                            songs.length ? 'sr-only lg:not-sr-only' : undefined
+                            songs.length
+                                ? 'sr-only min-[900px]:not-sr-only'
+                                : undefined
                         "
                     >
                         Piesă nouă
@@ -298,38 +277,23 @@ onBeforeUnmount(() => {
                                 class="grid min-w-0 gap-2"
                                 aria-labelledby="source-heading"
                             >
-                                <h3
-                                    id="source-heading"
-                                    class="text-base font-bold"
-                                >
-                                    <span :class="stepBadge">1</span> Sursa
-                                </h3>
+                                <h3 id="source-heading">Sursa</h3>
                                 <div
                                     v-if="link_import"
                                     role="group"
                                     aria-label="Sursa audio"
-                                    class="grid grid-cols-2 gap-1 rounded-full border border-(--color-green-line) bg-night p-1"
+                                    class="studio-segments w-full [&>button]:flex-1"
                                 >
-                                    <label
-                                        v-for="(label, mode) in {
-                                            link: 'Link',
-                                            file: 'Fișier audio',
-                                        }"
+                                    <button
+                                        v-for="(label, mode) in audioModes"
                                         :key="mode"
-                                        class="relative cursor-pointer"
+                                        type="button"
+                                        class="studio-pill"
+                                        :aria-pressed="audioMode === mode"
+                                        @click="audioMode = mode"
                                     >
-                                        <input
-                                            v-model="audioMode"
-                                            name="song-audio-mode"
-                                            type="radio"
-                                            :value="mode"
-                                            class="peer sr-only"
-                                        />
-                                        <span
-                                            class="studio-pill grid min-h-11 place-items-center px-2 text-center text-muted uppercase transition-colors peer-checked:bg-artist peer-checked:text-on-artist peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-artist"
-                                            >{{ label }}</span
-                                        >
-                                    </label>
+                                        {{ label }}
+                                    </button>
                                 </div>
                                 <div v-show="!importing" class="min-w-0">
                                     <label for="song-audio" :class="fieldLabel"
@@ -391,12 +355,12 @@ onBeforeUnmount(() => {
                                     </div>
                                     <div>
                                         <label
-                                            class="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border border-line bg-night/40 px-2.5 py-2 text-[13px] leading-snug text-ink"
+                                            class="studio-control flex cursor-pointer items-start gap-2 py-2"
                                         >
                                             <input
                                                 v-model="form.rights"
                                                 type="checkbox"
-                                                class="mt-px size-4 shrink-0 accent-artist"
+                                                class="mt-px size-4 shrink-0 accent-ink"
                                                 required
                                             />
                                             Confirm că am dreptul să folosesc
@@ -418,24 +382,14 @@ onBeforeUnmount(() => {
                                 class="min-w-0 border-t border-line pt-3"
                                 aria-labelledby="details-heading"
                             >
-                                <h3
-                                    id="details-heading"
-                                    class="text-base font-bold"
-                                >
-                                    <span :class="stepBadge">2</span> Titlu și
-                                    artist
-                                    <span
-                                        v-if="importing"
-                                        class="ml-1 font-sans text-[13px] font-normal text-muted"
-                                        >Opțional</span
-                                    >
-                                </h3>
+                                <h3 id="details-heading">Titlu și artist</h3>
                                 <p
                                     v-if="importing"
                                     id="song-import-details"
                                     :class="fieldHint"
                                 >
-                                    Le completăm din link dacă le lași goale.
+                                    Opțional. Le completăm din link dacă le lași
+                                    goale.
                                 </p>
                                 <div class="mt-2 grid grid-cols-2 gap-2">
                                     <div class="min-w-0">
@@ -499,17 +453,13 @@ onBeforeUnmount(() => {
                                 class="min-w-0 border-t border-line pt-3"
                                 aria-labelledby="materials-heading"
                             >
-                                <h3
-                                    id="materials-heading"
-                                    class="text-base font-bold"
-                                >
-                                    <span :class="stepBadge">3</span> Versuri și
-                                    imagini
+                                <h3 id="materials-heading">
+                                    Versuri și imagini
                                 </h3>
                                 <button
                                     v-if="importing"
                                     type="button"
-                                    class="studio-pill mt-1 flex min-h-11 w-full items-center justify-between gap-2 border border-(--color-green-line) px-3 py-2 text-left text-artist hover:bg-raised"
+                                    class="studio-control flex w-full items-center justify-between gap-2 py-1 text-left text-[13px] font-semibold text-muted transition-colors hover:text-ink"
                                     aria-controls="custom-materials"
                                     :aria-expanded="customMaterialsOpen"
                                     @click="
@@ -519,13 +469,21 @@ onBeforeUnmount(() => {
                                 >
                                     Adaugă versuri sau imagini proprii
                                     (opțional)
-                                    <span
-                                        class="text-lg leading-none"
+                                    <svg
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        class="size-4 shrink-0"
+                                        :class="{
+                                            'rotate-180': customMaterialsOpen,
+                                        }"
                                         aria-hidden="true"
-                                        >{{
-                                            customMaterialsOpen ? '−' : '+'
-                                        }}</span
                                     >
+                                        <path d="m4 6 4 4 4-4" />
+                                    </svg>
                                 </button>
                                 <div
                                     v-show="!importing || customMaterialsOpen"
@@ -664,7 +622,7 @@ onBeforeUnmount(() => {
                                                     file, index
                                                 ) in form.footage"
                                                 :key="index"
-                                                class="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)_2.75rem] items-start gap-2 rounded-xl border border-line bg-night/40 p-1.5 transition-colors hover:border-artist/25 hover:bg-raised/60"
+                                                class="studio-tile grid min-w-0 grid-cols-[2rem_minmax(0,1fr)_2.75rem] items-start gap-2 p-1.5"
                                             >
                                                 <img
                                                     v-if="previews[index]"
@@ -718,7 +676,7 @@ onBeforeUnmount(() => {
                                                 </div>
                                                 <button
                                                     type="button"
-                                                    class="grid size-11 place-items-center rounded-lg text-xl text-muted hover:bg-raised hover:text-ink"
+                                                    class="studio-icon-control grid place-items-center rounded-lg text-xl text-muted hover:bg-(--fill) hover:text-ink"
                                                     :aria-label="`Elimină ${file.name}`"
                                                     @click="
                                                         removeMaterial(index)
@@ -771,12 +729,7 @@ onBeforeUnmount(() => {
                 <div
                     class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
                 >
-                    <h2
-                        id="songs-heading"
-                        class="text-2xl font-extrabold tracking-tight sm:text-3xl"
-                    >
-                        Piesele tale
-                    </h2>
+                    <h2 id="songs-heading">Piesele tale</h2>
                     <form
                         @submit.prevent="
                             demo.post('/songs/demo', { preserveScroll: true })
@@ -797,36 +750,39 @@ onBeforeUnmount(() => {
                 </div>
                 <p
                     v-if="song_deleted"
-                    class="mt-3 rounded-lg border border-artist/25 bg-artist/5 px-3 py-2 text-sm text-artist"
+                    class="studio-text-secondary mt-3"
                     role="status"
                 >
                     {{ song_deleted }}
                 </p>
-                <ul v-if="songs.length" class="mt-4 grid gap-4">
+                <ul
+                    v-if="songs.length"
+                    class="mt-3 divide-y divide-line studio-panel px-3 sm:px-4"
+                >
                     <li
                         v-for="song in songs"
                         :key="song.id"
-                        class="studio-song-row grid min-w-0 studio-enter grid-cols-[minmax(0,1fr)_auto] items-start studio-panel transition-[translate,border-color] hover:-translate-y-0.5"
+                        class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start"
                     >
                         <Link
                             :href="`/songs/${song.id}`"
-                            class="block min-w-0 self-stretch rounded-2xl p-3 focus-visible:-outline-offset-2 sm:p-4"
+                            class="group block min-w-0 self-stretch rounded-xl py-4 focus-visible:-outline-offset-2"
                         >
                             <div
-                                class="flex min-w-0 items-center gap-3 sm:gap-5"
+                                class="flex min-w-0 items-start gap-3 sm:gap-4"
                             >
                                 <SongCover
                                     :title="song.title"
                                     :url="song.cover_url"
-                                    class="w-18 text-3xl sm:w-26 sm:text-4xl"
+                                    class="size-14 text-[17px]"
                                 />
                                 <div class="min-w-0 flex-1">
                                     <div class="min-w-0">
-                                        <h3 class="studio-row-title">
+                                        <h3 class="group-hover:underline">
                                             {{ song.title }}
                                         </h3>
                                         <p
-                                            class="mt-0.5 truncate text-sm text-muted"
+                                            class="studio-text-secondary mt-0.5 wrap-anywhere"
                                         >
                                             {{ song.artist }}
                                         </p>
@@ -853,7 +809,7 @@ onBeforeUnmount(() => {
                                             />
                                             <span
                                                 v-if="song.is_demo"
-                                                class="studio-tag border border-line text-muted"
+                                                class="studio-tag"
                                                 >Piesă demo</span
                                             >
                                         </div>
@@ -881,19 +837,17 @@ onBeforeUnmount(() => {
                                     class="min-w-0 text-[11px] font-semibold sm:text-xs"
                                     :class="
                                         index < completedSteps(song)
-                                            ? 'text-artist'
+                                            ? 'text-ink'
                                             : 'text-muted'
                                     "
                                 >
                                     <span
-                                        class="mb-1.5 block h-1 rounded-full"
+                                        class="mb-1.5 block h-[3px] rounded-full"
                                         aria-hidden="true"
                                         :class="
                                             index < completedSteps(song)
-                                                ? 'bg-artist'
-                                                : index === 3
-                                                  ? 'border border-dashed border-fan/50'
-                                                  : 'bg-white/15'
+                                                ? 'bg-ink'
+                                                : 'bg-(--fill)'
                                         "
                                     />
                                     {{ step }}
@@ -918,134 +872,19 @@ onBeforeUnmount(() => {
                         />
                     </li>
                 </ul>
-                <div
-                    v-else
-                    class="mt-4 flex flex-wrap items-center gap-5 studio-panel p-5 sm:p-7"
-                >
-                    <svg
-                        viewBox="0 0 96 96"
-                        fill="none"
-                        class="size-24 shrink-0"
-                        aria-hidden="true"
-                    >
-                        <circle
-                            cx="48"
-                            cy="48"
-                            r="44"
-                            fill="var(--color-raised)"
-                        />
-                        <circle
-                            cx="48"
-                            cy="48"
-                            r="34"
-                            stroke="var(--color-ai)"
-                            stroke-opacity=".5"
-                        />
-                        <circle
-                            cx="48"
-                            cy="48"
-                            r="26"
-                            stroke="var(--color-ai)"
-                            stroke-opacity=".35"
-                        />
-                        <circle
-                            cx="48"
-                            cy="48"
-                            r="13"
-                            fill="var(--color-artist)"
-                        />
-                        <circle
-                            cx="48"
-                            cy="48"
-                            r="3"
-                            fill="var(--color-night)"
-                        />
-                        <path
-                            d="M74 12v16m-8-8h16"
-                            stroke="var(--color-fan)"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                        />
-                    </svg>
-                    <div class="min-w-0 sm:flex-1">
-                        <h3 class="text-xl font-extrabold">
-                            Încă nu ai piese în studio
-                        </h3>
-                        <p class="mt-1 max-w-prose text-sm text-muted">
-                            <a
-                                href="#new-song-form"
-                                class="inline-flex min-h-11 items-center rounded font-semibold text-artist underline underline-offset-4"
-                                >Încarcă prima ta piesă</a
-                            >
-                            sau deschide piesa demo ca să explorezi lotul de
-                            clipuri.
-                        </p>
-                    </div>
+                <div v-else class="mt-3 studio-panel p-4 sm:p-5">
+                    <h3>Încă nu ai piese în studio</h3>
+                    <p class="studio-text-secondary mt-1 max-w-prose">
+                        <a
+                            href="#new-song-form"
+                            class="font-semibold text-ink underline underline-offset-4"
+                            >Încarcă prima ta piesă</a
+                        >
+                        sau deschide piesa demo ca să explorezi lotul de
+                        clipuri.
+                    </p>
                 </div>
             </section>
         </div>
     </main>
 </template>
-
-<style scoped>
-.studio-title {
-    font-size: clamp(2.125rem, 5vw, 4.25rem);
-    text-wrap: initial;
-}
-
-.studio-row-title {
-    font-size: clamp(1.05rem, 1.8vw, 1.5rem);
-}
-
-.studio-ticker {
-    container-type: inline-size;
-    overflow: hidden;
-    border-radius: 0.375rem;
-    background: var(--color-artist);
-    color: var(--color-on-artist);
-    font: 700 0.6875rem/1.5 var(--font-display);
-    letter-spacing: 0.055em;
-}
-
-.studio-ticker-track {
-    display: flex;
-    width: max-content;
-    animation: studio-ticker-scroll 34s linear infinite;
-}
-
-.studio-ticker-set {
-    display: flex;
-    min-width: max(32rem, 50cqw);
-    align-items: center;
-    justify-content: space-around;
-    gap: 0.375rem;
-    padding: 0.625rem 0.5rem;
-}
-
-@keyframes studio-ticker-scroll {
-    to {
-        transform: translateX(-50%);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .studio-ticker-track {
-        width: 100%;
-        animation: none;
-    }
-
-    .studio-ticker-set {
-        width: 100%;
-        min-width: 0;
-        flex-wrap: wrap;
-        justify-content: center;
-        column-gap: 0.5rem;
-        font-size: 0.625rem;
-    }
-
-    .studio-ticker-set:not(:first-child),
-    .studio-ticker-divider {
-        display: none;
-    }
-}
-</style>

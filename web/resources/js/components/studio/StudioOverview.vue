@@ -14,7 +14,7 @@ const card = 'min-w-0 studio-panel p-4 sm:p-5';
 const heading = 'mb-4';
 const metricList = 'grid min-[900px]:grid-cols-2 min-[900px]:gap-x-5';
 const metricRow =
-    'overview-metric flex min-h-11 items-center justify-between gap-3 py-2';
+    'studio-metric-row flex min-h-11 items-center justify-between gap-3 py-2';
 const activity = computed(() => {
     const { activity } = props.overview;
 
@@ -112,7 +112,9 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
 </script>
 
 <template>
-    <div class="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
+    <div
+        class="grid items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"
+    >
         <section :class="card">
             <h2 :class="heading">Drumul fanilor</h2>
             <RankedBars
@@ -232,7 +234,7 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
                         :key="item.label"
                         :class="metricRow"
                     >
-                        <dt class="metric-name">
+                        <dt>
                             {{ item.label }}
                         </dt>
                         <dd class="font-semibold tabular-nums">
@@ -252,7 +254,7 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
                     :key="item.label"
                     :class="metricRow"
                 >
-                    <dt class="metric-name">
+                    <dt>
                         {{ item.label }}
                     </dt>
                     <dd class="font-semibold tabular-nums">
@@ -264,7 +266,7 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
                     :key="item.label"
                     :class="metricRow"
                 >
-                    <dt class="metric-name">
+                    <dt>
                         {{ item.label }}
                     </dt>
                     <dd class="font-semibold tabular-nums">
@@ -283,24 +285,3 @@ const eventDetails: Record<OverviewEvent, { label: string; color: string }> = {
         </div>
     </section>
 </template>
-
-<style scoped>
-.theme-studio .metric-name {
-    color: var(--color-ink);
-    font-size: 0.9375rem;
-    font-weight: 400;
-    line-height: 1.25rem;
-}
-
-@media (width < 900px) {
-    .overview-metric + .overview-metric {
-        border-top: 1px solid var(--color-line);
-    }
-}
-
-@media (width >= 900px) {
-    .overview-metric:nth-child(n + 3) {
-        border-top: 1px solid var(--color-line);
-    }
-}
-</style>

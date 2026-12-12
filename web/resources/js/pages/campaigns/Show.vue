@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted } from 'vue';
+import EntryGrowth from '@/components/studio/EntryGrowth.vue';
+import type { TrackedPost } from '@/components/studio/postGrowth';
 
 type Entry = {
     id: number;
@@ -50,6 +52,7 @@ defineProps<{
     total_views: number | null;
     funnel: Funnel;
     notice: string | null;
+    entry_growth?: Record<string, TrackedPost>;
 }>();
 
 let refreshTimer: number | undefined;
@@ -57,7 +60,14 @@ let refreshTimer: number | undefined;
 onMounted(() => {
     refreshTimer = window.setInterval(() => {
         router.reload({
-            only: ['campaign', 'entries', 'total_views', 'funnel', 'notice'],
+            only: [
+                'campaign',
+                'entries',
+                'total_views',
+                'funnel',
+                'notice',
+                'entry_growth',
+            ],
         });
     }, 3000);
 });
@@ -416,6 +426,10 @@ function closeCampaign(id: number) {
                             Respinge
                         </button>
                     </div>
+                    <EntryGrowth
+                        class="sm:col-span-3"
+                        :post="entry_growth?.[entry.code]"
+                    />
                 </article>
             </div>
             <p class="mt-6 border-t border-line pt-4 text-sm text-muted">

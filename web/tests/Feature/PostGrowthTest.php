@@ -120,3 +120,45 @@ it('shares only visible posts in the overview and only the selected kit in song 
             ->has('overview.posts', 3)
             ->where('overview.posts.0.code', $hidden->code));
 });
+
+it('shares stored growth by entry code on visible campaign pages and their partial reloads', function () {
+    config(['seed.team_users' => 'echipa', 'seed.local_is_team' => false]);
+    $song = Song::query()->create(['title' => 'Test', 'artist' => 'Test', 'audio_path' => 'songs/test.mp3']);
+    $stage = Song::query()->create(['title' => 'Stage', 'artist' => 'Test', 'audio_path' => 'songs/stage.mp3', 'is_stage' => true]);
+    $campaign = growthCampaign($song, 'pov', '2026-12-12 20:00:00');
+    $hiddenCampaign = growthCampaign($stage, 'pov', '2026-12-12 20:00:00');
+    $entry = growthEntry($campaign, ['post_author' => 'Not in growth']);
+    $unmeasured = growthEntry($campaign);
+    $hidden = growthEntry($hiddenCampaign);
+    growthSnapshot($entry, '2026-12-12 21:25:00', 10);
+    growthSnapshot($entry, '2026-12-12 21:40:00', 23, ['likes' => 3]);
+    growthSnapshot($hidden, '2026-12-12 21:40:00', 99);
+
+    $assertGrowth = fn (Assert $page) => $page
+        ->has('entry_growth', 1)
+        ->where("entry_growth.{$entry->code}.measurements", 2)
+        ->where("entry_growth.{$entry->code}.points", [
+            ['at' => '2026-12-12T21:25:00+00:00', 'views' => 10, 'likes' => null, 'comments' => null, 'shares' => null],
+            ['at' => '2026-12-12T21:40:00+00:00', 'views' => 23, 'likes' => 3, 'comments' => null, 'shares' => null],
+        ])
+        ->missing("entry_growth.{$entry->code}.post_author")
+        ->missing("entry_growth.{$unmeasured->code}")
+        ->missing("entry_growth.{$hidden->code}");
+
+    $response = $this->get(route('campaigns.show', $campaign));
+    $response->assertInertia(function (Assert $page) use ($assertGrowth, $entry) {
+        $assertGrowth($page);
+        growthSnapshot($entry, '2026-12-12 21:50:00', 34);
+
+        $page->reloadOnly('entry_growth', fn (Assert $reload) => $reload
+            ->where("entry_growth.{$entry->code}.measurements", 3)
+            ->where("entry_growth.{$entry->code}.points.2.views", 34));
+    });
+
+    $this->get(route('campaigns.show', $hiddenCampaign), [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $response->inertiaPage()['version'],
+        'X-Inertia-Partial-Component' => 'campaigns/Show',
+        'X-Inertia-Partial-Data' => 'entry_growth',
+    ])->assertNotFound()->assertDontSee('entry_growth');
+});

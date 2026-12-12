@@ -78,7 +78,7 @@ function destroy() {
                 <div class="flex min-w-0 flex-1 items-start gap-3 sm:gap-5">
                     <ArtistAvatar
                         :name="artist.name"
-                        class="size-14 text-base sm:size-16 sm:text-xl"
+                        class="size-14 text-[17px]"
                     />
                     <div class="min-w-0">
                         <h1>{{ artist.name }}</h1>
@@ -314,7 +314,9 @@ function destroy() {
                         <div class="grid min-w-0 gap-1">
                             <span
                                 class="studio-tag w-fit"
-                                :class="campaign.is_active && 'studio-tag--fan'"
+                                :class="
+                                    campaign.is_active && 'studio-tag--artist'
+                                "
                             >
                                 {{
                                     campaign.is_active

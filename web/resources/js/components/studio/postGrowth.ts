@@ -24,6 +24,18 @@ export type TrackedPost = {
 export const metricCount = (value: number | null) =>
     value === null ? '—' : count(value);
 
+export function measurementChange(post: TrackedPost, metric: GrowthMetric) {
+    const first = post.first[metric];
+    const latest = post.latest[metric];
+    if (post.measurements < 2 || first === null || latest === null) return null;
+
+    const delta = latest - first;
+
+    return delta === 0
+        ? 'fără schimbare'
+        : `${delta > 0 ? '+' : ''}${count(delta)} ${metricLabels[metric].toLowerCase()}`;
+}
+
 export const spansLocalDays = (first: string, last: string) =>
     new Date(first).toDateString() !== new Date(last).toDateString();
 

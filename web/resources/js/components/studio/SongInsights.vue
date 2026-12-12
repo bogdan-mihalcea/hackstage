@@ -24,7 +24,7 @@ const sources: Record<string, string> = {
 const facts = computed(() => {
     const { facts, map } = props.insights;
     const aiMode = facts.ai_mode === 'simulat' ? 'AI simulat' : 'AI real';
-    const tiles: { label: string; value: string | null; detail?: string }[] = [
+    const rows: { label: string; value: string | null; detail?: string }[] = [
         {
             label: 'Durată',
             value: map.duration > 0 ? clockTime(map.duration) : null,
@@ -68,7 +68,7 @@ const facts = computed(() => {
         { label: 'Versiuni aprobate', value: count(facts.approved_versions) },
     ];
 
-    return tiles.filter((tile) => tile.value !== null);
+    return rows.filter((row) => row.value !== null);
 });
 
 let refresh: number;
@@ -94,31 +94,26 @@ onUnmounted(() => window.clearInterval(refresh));
             <SongTimeline :map="insights.map" />
         </section>
 
-        <div
-            v-if="part === 'numbers'"
-            class="grid items-start gap-3 sm:gap-4 lg:grid-cols-2"
-        >
+        <div v-if="part === 'numbers'" class="grid items-start gap-3 sm:gap-4">
             <section :class="card" aria-labelledby="song-facts-heading">
                 <h2 id="song-facts-heading" :class="heading">Despre piesă</h2>
-                <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <dl class="grid min-[900px]:grid-cols-2 min-[900px]:gap-x-5">
                     <div
                         v-for="fact in facts"
                         :key="fact.label"
-                        class="flex min-w-0 flex-col gap-0.5 rounded-xl border border-line bg-night/45 p-2.5"
+                        class="studio-metric-row flex min-h-11 items-center justify-between gap-3 py-2"
                     >
-                        <dt class="order-2 text-sm leading-tight text-muted">
-                            {{ fact.label }}
-                        </dt>
+                        <dt>{{ fact.label }}</dt>
                         <dd
-                            class="studio-value text-lg leading-tight tabular-nums"
+                            class="min-w-0 text-right font-semibold wrap-anywhere tabular-nums"
                         >
                             {{ fact.value }}
-                        </dd>
-                        <dd
-                            v-if="fact.detail"
-                            class="order-3 text-xs leading-tight text-muted"
-                        >
-                            {{ fact.detail }}
+                            <span
+                                v-if="fact.detail"
+                                class="studio-text-secondary block font-normal"
+                            >
+                                {{ fact.detail }}
+                            </span>
                         </dd>
                     </div>
                 </dl>
@@ -139,7 +134,7 @@ onUnmounted(() => window.clearInterval(refresh));
         >
             <h2 id="song-kit-heading" :class="heading">Kitul în cifre</h2>
             <SongKitInsights v-if="insights.kit" :kit="insights.kit" />
-            <p v-else class="text-sm text-muted">
+            <p v-else class="studio-text-secondary">
                 Aprobă o versiune ca să apară cifrele kitului.
             </p>
         </section>

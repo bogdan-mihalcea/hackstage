@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Access\Viewer;
+use App\Campaigns\Campaign;
 use App\Models\Song;
 use App\Studio\BatchProgress;
+use App\Tracking\PostGrowth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Middleware;
@@ -58,6 +60,21 @@ class HandleInertiaRequests extends Middleware
             $props['transcription_available'] = (bool) config('seed.whisper.enabled');
             $props['link_import'] = config('seed.link_import.enabled') && app(Viewer::class)->isTeam();
             $props['songs'] = fn () => $this->studioSongs(app(Viewer::class));
+        }
+
+        if ($request->routeIs('campaigns.show')) {
+            $props['entry_growth'] = function () use ($request) {
+                $campaign = Campaign::query()->with('kit')->find($request->route('id'));
+                if (! $campaign || ! $campaign->kit->isVisibleTo(app(Viewer::class))) {
+                    return [];
+                }
+
+                return collect(app(PostGrowth::class)->forEntries(
+                    $campaign->entries()->pluck('id'),
+                    maxPosts: 12,
+                    maxPoints: 120,
+                ))->keyBy('code');
+            };
         }
 
         return $props;

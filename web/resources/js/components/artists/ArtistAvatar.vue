@@ -14,7 +14,7 @@ const initials = computed(() =>
 
 <template>
     <span
-        class="grid shrink-0 place-items-center rounded-xl bg-raised font-semibold text-ink"
+        class="grid shrink-0 place-items-center rounded-[14px] bg-(--fill) font-semibold text-ink"
         aria-hidden="true"
         >{{ initials }}</span
     >

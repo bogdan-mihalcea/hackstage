@@ -5,6 +5,7 @@ import GrowthLine from './charts/GrowthLine.vue';
 import {
     type GrowthMetric,
     type TrackedPost,
+    measurementChange,
     metricCount,
     metricLabels,
     spansLocalDays,
@@ -16,25 +17,11 @@ const metric = ref<GrowthMetric>('views');
 const localTime = useMeasurementTime();
 
 const postsWithGrowth = computed(() =>
-    props.posts.map((post) => {
-        const first = post.first[metric.value];
-        const latest = post.latest[metric.value];
-        const delta =
-            post.measurements > 1 && first !== null && latest !== null
-                ? latest - first
-                : null;
-
-        return {
-            ...post,
-            change:
-                delta === null
-                    ? null
-                    : delta === 0
-                      ? 'fără schimbare'
-                      : `${delta > 0 ? '+' : ''}${count(delta)} ${metricLabels[metric.value].toLowerCase()}`,
-            showDate: spansLocalDays(post.first.at, post.latest.at),
-        };
-    }),
+    props.posts.map((post) => ({
+        ...post,
+        change: measurementChange(post, metric.value),
+        showDate: spansLocalDays(post.first.at, post.latest.at),
+    })),
 );
 </script>
 

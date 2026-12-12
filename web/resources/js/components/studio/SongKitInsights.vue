@@ -60,7 +60,7 @@ const metrics = computed(() => {
                     { label: 'Galerie', count: kit.clip_sources.fisier },
                 ]"
             />
-            <p class="text-sm text-muted">
+            <p class="studio-text-secondary">
                 Montaj mediu pentru fani<span v-if="kit.avg_render_ms === null">
                     încă nemăsurat.</span
                 >
@@ -71,24 +71,25 @@ const metrics = computed(() => {
         </div>
     </div>
     <div v-if="kit.tiktok" class="mt-4 border-t border-line pt-4">
-        <p class="font-semibold text-ink">
-            TikTok
-            <span class="ml-1 text-sm font-normal text-muted"
-                >măsurat la {{ localTime(kit.tiktok.metrics_at) }}</span
-            >
-        </p>
-        <dl class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h3>TikTok</h3>
+            <p class="studio-text-secondary">
+                măsurat la
+                <time :datetime="kit.tiktok.metrics_at">{{
+                    localTime(kit.tiktok.metrics_at)
+                }}</time>
+            </p>
+        </div>
+        <dl
+            class="studio-stat-strip studio-tile mt-2 grid grid-cols-2 px-3 sm:grid-cols-4 sm:px-2"
+        >
             <div
                 v-for="metric in metrics"
                 :key="metric.label"
-                class="flex flex-col gap-0.5 rounded-xl border border-line bg-night/45 p-2.5"
+                class="flex min-w-0 flex-col gap-1 py-3.5 sm:px-3 sm:py-0"
             >
-                <dt class="text-sm leading-tight text-muted">
-                    {{ metric.label }}
-                </dt>
-                <dd
-                    class="studio-value order-first text-lg leading-tight tabular-nums"
-                >
+                <dt>{{ metric.label }}</dt>
+                <dd class="studio-value order-first text-[28px] leading-[34px]">
                     {{ metric.value === null ? '—' : count(metric.value) }}
                 </dd>
             </div>

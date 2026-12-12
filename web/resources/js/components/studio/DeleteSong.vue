@@ -12,9 +12,6 @@ const open = ref(false);
 const trigger = ref<HTMLButtonElement>();
 const cancel = ref<HTMLButtonElement>();
 const confirmationId = useId();
-const button =
-    'inline-flex min-h-11 items-center justify-center studio-pill px-3 transition-colors';
-
 async function show() {
     open.value = true;
     await nextTick();
@@ -45,13 +42,12 @@ function destroy() {
         v-if="!open"
         ref="trigger"
         type="button"
-        :class="[
-            button,
+        :class="
             compact
-                ? 'mt-2 mr-2 size-11 self-start px-0'
-                : 'border border-(--color-green-line) px-2 sm:px-3',
-        ]"
-        class="text-muted hover:bg-red-400/10 hover:text-red-200"
+                ? 'mt-2 size-11 rounded-xl text-muted transition-colors hover:bg-(--fill) hover:text-ink'
+                : 'studio-secondary'
+        "
+        class="inline-flex items-center justify-center"
         :aria-label="`Șterge piesa „${title}”`"
         :title="compact ? 'Șterge piesa' : undefined"
         @click="show"
@@ -75,7 +71,7 @@ function destroy() {
         v-else
         role="group"
         :aria-labelledby="confirmationId"
-        class="col-span-full min-w-0 rounded-[18px] border border-red-300/35 bg-surface p-3"
+        class="studio-tile col-span-full min-w-0 p-3"
         :class="compact ? 'mx-3 mb-3' : 'mb-2 w-full max-w-sm justify-self-end'"
         @keydown.esc.stop.prevent="close"
     >
@@ -92,8 +88,7 @@ function destroy() {
         <div class="mt-2 flex flex-wrap gap-2">
             <button
                 type="button"
-                :class="button"
-                class="bg-red-200 text-night hover:bg-red-100"
+                class="studio-secondary"
                 :disabled="form.processing"
                 @click="destroy"
             >

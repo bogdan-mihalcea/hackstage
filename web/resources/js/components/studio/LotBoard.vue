@@ -81,23 +81,18 @@ onBeforeUnmount(() => playing.value?.pause());
                 class="flex min-h-14 flex-wrap items-center justify-between gap-3"
             >
                 <div aria-live="polite">
-                    <h2
-                        id="lot-heading"
-                        class="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl"
-                    >
+                    <h2 id="lot-heading">
                         {{ unavailable ? error : title }}
                     </h2>
                     <template v-if="batch">
                         <div
                             class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
                         >
-                            <p class="text-sm text-muted">
+                            <p class="studio-text-secondary">
                                 Lotul {{ batch.number }} · {{ ready }} din
                                 {{ total }} clipuri randate
                             </p>
-                            <p
-                                class="studio-tag border border-ai/35 bg-ai/10 text-ai"
-                            >
+                            <p class="studio-tag text-ai">
                                 {{ aiModeLabel(batch.ai_mode) }}
                             </p>
                         </div>
@@ -121,7 +116,7 @@ onBeforeUnmount(() => playing.value?.pause());
             <button
                 v-if="error && !unavailable"
                 type="button"
-                class="mt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist"
+                class="mt-3"
                 :class="tonedButton"
                 @click="refresh()"
             >
@@ -132,7 +127,7 @@ onBeforeUnmount(() => playing.value?.pause());
         <div
             v-if="batch && lot"
             :key="batch.batch_id"
-            class="mt-7 space-y-9 sm:mt-8 sm:space-y-12"
+            class="mt-6 space-y-7 sm:mt-8 sm:space-y-9"
         >
             <section
                 v-for="fragment in lot.fragments"
@@ -142,7 +137,7 @@ onBeforeUnmount(() => playing.value?.pause());
                 <div class="mb-4 space-y-3">
                     <h3
                         :id="`fragment-${fragment.id}`"
-                        class="flex min-h-9 flex-wrap items-center gap-3 rounded-sm border-l-4 pl-3 text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl"
+                        class="flex flex-wrap items-baseline gap-2.5 border-l-[3px] pl-2.5"
                         :class="
                             fragment.kind === 'refren'
                                 ? 'border-artist'
@@ -151,7 +146,7 @@ onBeforeUnmount(() => playing.value?.pause());
                     >
                         {{ fragment.kind === 'refren' ? 'Refren' : 'Vers' }}
                         <span
-                            class="rounded-full border border-white/15 bg-night/60 px-2.5 py-0.5 font-mono text-[13px] leading-5 text-ink tabular-nums"
+                            class="studio-text-secondary font-normal tabular-nums"
                         >
                             {{ clockTime(fragment.start) }}–{{
                                 clockTime(fragment.end)
@@ -159,39 +154,29 @@ onBeforeUnmount(() => playing.value?.pause());
                         </span>
                     </h3>
                     <div class="grid gap-2 sm:grid-cols-2 sm:gap-3">
-                        <div
-                            class="min-w-0 rounded-[18px] border border-ai/35 bg-surface p-3.5 sm:p-4"
-                        >
-                            <span class="studio-tag bg-ai text-on-artist">
-                                <span aria-hidden="true">✦</span>
+                        <div class="min-w-0 studio-panel p-4">
+                            <span class="studio-tag text-ai">
                                 {{
                                     batch.ai_mode === 'simulat'
                                         ? 'Ales de AI simulat'
                                         : 'Ales de AI'
                                 }}
                             </span>
-                            <p
-                                class="mt-2 text-sm leading-relaxed wrap-break-word text-ink"
-                            >
+                            <p class="mt-2 wrap-anywhere">
                                 {{ fragment.reason }}
                             </p>
                         </div>
-                        <div
-                            class="min-w-0 rounded-[18px] border border-fan/35 bg-surface p-3.5 sm:p-4"
-                        >
-                            <span class="studio-tag bg-fan text-on-artist">
-                                <span aria-hidden="true">♥</span>
+                        <div class="min-w-0 studio-panel p-4">
+                            <span class="studio-tag studio-tag--fan">
                                 Ce filmează fanul
                             </span>
-                            <p
-                                class="mt-2 text-sm leading-relaxed wrap-break-word text-ink"
-                            >
+                            <p class="mt-2 wrap-anywhere">
                                 {{ fragment.fan_prompt }}
                             </p>
                         </div>
                     </div>
                 </div>
-                <div class="grid items-start gap-4 md:grid-cols-3">
+                <div class="grid items-start gap-4 min-[900px]:grid-cols-3">
                     <VariantCard
                         v-for="variant in lot.variants.filter(
                             (item) => item.fragment_id === fragment.id,

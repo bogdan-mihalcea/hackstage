@@ -1,8 +1,5 @@
 <template>
-    <span
-        title="Vizibilă doar echipei"
-        class="studio-tag border border-(--color-green-line) bg-night text-muted"
-    >
+    <span title="Vizibilă doar echipei" class="studio-tag">
         <svg
             viewBox="0 0 16 16"
             class="size-3.5 shrink-0"

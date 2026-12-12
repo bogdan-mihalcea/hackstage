@@ -29,15 +29,9 @@ const formats = {
     tranzitie: 'Tranziție',
 };
 const variantStatuses = {
-    propus: { label: 'Propus', tone: 'border-ai/25 bg-ai/15 text-ai' },
-    aprobat: {
-        label: 'Aprobat',
-        tone: 'border-artist bg-artist text-on-artist',
-    },
-    exclus: {
-        label: 'Exclus',
-        tone: 'border-red-300/30 bg-red-400/10 text-red-200',
-    },
+    propus: 'Propus',
+    aprobat: 'Aprobat',
+    exclus: 'Exclus',
 };
 const renderStatuses = {
     in_coada: 'În coadă',
@@ -45,9 +39,6 @@ const renderStatuses = {
     gata: 'Clipul video nu este disponibil.',
     eroare: 'Randarea a eșuat',
 };
-const focus =
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist';
-const button = computed(() => `${props.tonedButton} ${focus}`);
 const latestReady = computed(() =>
     props.variant.versions.findLast((item) => item.render_status === 'gata'),
 );
@@ -285,29 +276,26 @@ function play(event: Event) {
 <template>
     <article
         v-if="version"
-        class="min-w-0 studio-enter studio-panel p-4"
+        class="min-w-0 studio-panel p-4"
         :class="variant.status === 'aprobat' ? 'studio-approved' : undefined"
         :aria-labelledby="`variant-${variant.id}`"
     >
         <div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
-            <h4
-                :id="`variant-${variant.id}`"
-                class="studio-tag bg-ai text-on-artist"
-            >
+            <h4 :id="`variant-${variant.id}`" class="studio-tag">
                 {{ formats[variant.format] }}
             </h4>
             <span
-                class="studio-tag border"
-                :class="variantStatuses[variant.status].tone"
+                class="studio-tag"
+                :class="{ 'studio-tag--artist': variant.status === 'aprobat' }"
                 aria-live="polite"
             >
-                {{ variantStatuses[variant.status].label }}
+                {{ variantStatuses[variant.status] }}
             </span>
         </div>
 
         <div
             v-if="variant.versions.length > 1"
-            class="mt-3 flex flex-wrap gap-1.5"
+            class="studio-segments mt-3 flex-wrap"
             role="group"
             aria-label="Versiunile clipului"
         >
@@ -315,13 +303,7 @@ function play(event: Event) {
                 v-for="item in variant.versions"
                 :key="item.id"
                 type="button"
-                class="studio-pill min-h-11 min-w-11 border border-(--color-green-line) px-2 uppercase"
-                :class="[
-                    focus,
-                    item.id === version.id
-                        ? 'bg-artist text-on-artist'
-                        : 'bg-raised text-muted hover:text-ink',
-                ]"
+                class="studio-pill"
                 :aria-pressed="item.id === version.id"
                 :disabled="correctionPending || approving"
                 @click="selectVersion(item)"
@@ -330,9 +312,9 @@ function play(event: Event) {
             </button>
         </div>
 
-        <div class="mt-4 rounded-2xl bg-raised px-2 py-3">
+        <div class="studio-tile mt-4 px-2 py-3">
             <div
-                class="mx-auto aspect-[9/16] w-full max-w-[14rem] overflow-hidden rounded-xl border border-(--color-green-line) bg-night"
+                class="mx-auto aspect-[9/16] w-full max-w-[14rem] overflow-hidden rounded-xl bg-night"
             >
                 <video
                     v-if="version.render_status === 'gata' && version.video_url"
@@ -341,7 +323,7 @@ function play(event: Event) {
                     :src="version.video_url"
                     :poster="version.poster_url ?? undefined"
                     :aria-label="`${formats[variant.format]} · v${version.number}`"
-                    class="h-full w-full object-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-artist"
+                    class="h-full w-full object-contain focus-visible:-outline-offset-2"
                     controls
                     playsinline
                     preload="none"
@@ -361,8 +343,7 @@ function play(event: Event) {
             </div>
         </div>
 
-        <p class="studio-tag mt-3 w-fit border border-ai/35 bg-ai/10 text-ai">
-            <span aria-hidden="true">✦</span>
+        <p class="studio-tag mt-3 w-fit text-ai">
             {{ version.plan.ai_label || 'Montaj asistat de AI' }}
         </p>
         <p
@@ -374,9 +355,9 @@ function play(event: Event) {
 
         <div
             v-if="version.changes"
-            class="mt-4 space-y-2 rounded-[18px] border border-ai/35 bg-ai/8 p-3 text-sm wrap-anywhere"
+            class="studio-tile mt-4 space-y-2 p-3 wrap-anywhere"
         >
-            <h4 class="studio-tag bg-ai text-on-artist">Ce am înțeles</h4>
+            <h4 class="studio-tag text-ai">Ce am înțeles</h4>
             <p>{{ version.changes.summary }}</p>
             <ul
                 v-if="version.changes.changed.length"
@@ -391,8 +372,7 @@ function play(event: Event) {
             </ul>
             <details v-if="version.changes.kept.length" class="text-muted">
                 <summary
-                    class="min-h-11 cursor-pointer content-center rounded font-semibold"
-                    :class="focus"
+                    class="studio-control cursor-pointer content-center rounded font-semibold"
                 >
                     Am păstrat {{ version.changes.kept.length }}
                     {{
@@ -421,7 +401,7 @@ function play(event: Event) {
                     </li>
                 </ul>
             </div>
-            <p class="text-xs font-semibold text-ai">
+            <p class="studio-overline">
                 {{ aiModeLabel(version.changes.mode) }}
             </p>
         </div>
@@ -432,7 +412,7 @@ function play(event: Event) {
         >
             <button
                 type="button"
-                :class="button"
+                :class="tonedButton"
                 :aria-expanded="correctionOpen"
                 :aria-controls="
                     correctionOpen ? `correction-${variant.id}` : undefined
@@ -443,10 +423,13 @@ function play(event: Event) {
                 Corectează
             </button>
             <button
-                v-if="version.id !== variant.approved_version_id && !confirming"
+                v-if="
+                    version.id !== variant.approved_version_id &&
+                    !confirming &&
+                    !correctionOpen
+                "
                 type="button"
                 class="studio-primary"
-                :class="focus"
                 :disabled="correctionPending || approving"
                 @click="confirmApproval(version)"
             >
@@ -472,8 +455,7 @@ function play(event: Event) {
                         :id="`instruction-${variant.id}`"
                         ref="correctionField"
                         v-model="instruction"
-                        class="mt-1 block min-h-24 w-full min-w-0 rounded-xl border border-(--color-green-line) bg-night p-3 text-base text-ink sm:text-sm"
-                        :class="focus"
+                        class="mt-1 block min-h-24 w-full min-w-0 rounded-xl bg-night p-3 text-base text-ink sm:text-sm"
                         maxlength="500"
                         required
                     ></textarea>
@@ -487,7 +469,7 @@ function play(event: Event) {
                         v-for="(suggestion, index) in version.suggestions"
                         :key="index"
                         type="button"
-                        :class="button"
+                        :class="tonedButton"
                         class="max-w-full px-3 text-left"
                         @click="instruction = suggestion"
                     >
@@ -514,7 +496,7 @@ function play(event: Event) {
                             {{ reason }}
                         </li>
                     </ul>
-                    <p class="text-xs font-semibold text-ai">
+                    <p class="studio-overline">
                         {{ aiModeLabel(refusal.mode) }}
                     </p>
                 </div>
@@ -528,10 +510,7 @@ function play(event: Event) {
             </p>
         </div>
 
-        <div
-            v-if="confirming"
-            class="mt-4 space-y-2 rounded-xl border border-artist/25 bg-artist/8 p-3 text-sm"
-        >
+        <div v-if="confirming" class="studio-tile mt-4 space-y-2 p-3">
             <p>
                 Aprobi v{{ confirming.number }}? Fanii primesc kitul acestui
                 clip.
@@ -541,7 +520,6 @@ function play(event: Event) {
                     ref="confirmButton"
                     type="button"
                     class="studio-primary"
-                    :class="focus"
                     :disabled="approving"
                     @click="approve"
                 >
@@ -549,7 +527,7 @@ function play(event: Event) {
                 </button>
                 <button
                     type="button"
-                    :class="button"
+                    :class="tonedButton"
                     :disabled="approving"
                     @click="confirming = undefined"
                 >
@@ -568,7 +546,7 @@ function play(event: Event) {
             v-if="variant.kit && approvedVersion"
             :url="variant.kit.url"
             :version-number="approvedVersion.number"
-            :toned-button="button"
+            :toned-button="tonedButton"
         />
         <p v-if="variant.corrections_count > 0" class="mt-3 text-xs text-muted">
             {{ variant.corrections_count }}

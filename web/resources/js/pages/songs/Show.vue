@@ -278,8 +278,7 @@ function deleteRow(index: number, row: EditableLyric) {
 
 onUnmounted(clearRowPlayback);
 
-const fieldClass =
-    'min-h-11 w-full min-w-0 rounded-lg border border-(--color-green-line) bg-night px-2.5 text-base text-ink sm:text-sm';
+const fieldClass = 'w-full min-w-0';
 const tonedButton = 'studio-secondary';
 const lyricGrid =
     'lg:grid-cols-[2.75rem_minmax(0,1fr)_4.75rem_4.75rem_9rem_2.75rem]';
@@ -296,48 +295,44 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
         />
     </StudioHeader>
 
-    <main class="studio-shell pt-5 pb-16 sm:pt-8">
-        <div
-            class="studio-ring relative isolate flex min-w-0 items-center gap-3 overflow-hidden studio-panel p-4 sm:min-h-60 sm:gap-7 sm:p-8"
-        >
+    <main class="studio-shell pt-6 pb-16 sm:pt-9">
+        <header class="flex min-w-0 items-start gap-3 sm:gap-5">
             <SongCover
                 :title="song.title"
                 :url="cover"
-                class="w-18 text-3xl sm:w-32 sm:text-5xl"
+                class="size-16 text-2xl sm:size-24 sm:text-3xl"
             />
             <div class="min-w-0">
-                <h1 class="studio-song-title">
+                <h1>
                     {{ song.title }}
                 </h1>
                 <p
-                    class="mt-1.5 text-base wrap-break-word text-muted sm:text-xl"
+                    class="mt-1 text-[17px] leading-[22px] wrap-anywhere text-muted"
                 >
                     {{ song.artist }}
                 </p>
                 <div class="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <SongStatus :status="song.status" :batch="batch" />
                     <SongStageBadge v-if="song.is_stage" />
-                    <span
-                        v-if="song.is_demo"
-                        class="studio-tag border border-line text-muted"
+                    <span v-if="song.is_demo" class="studio-tag"
                         >Piesă demo</span
                     >
                     <span
                         v-if="song.duration > 0"
-                        class="rounded-full border border-white/15 bg-night/55 px-2.5 py-0.5 font-mono text-[13px] leading-5 text-ink tabular-nums"
+                        class="studio-tag tabular-nums"
                         >{{ clockTime(song.duration) }}</span
                     >
                 </div>
                 <p
                     v-if="song.import_source"
-                    class="mt-2 max-w-3xl text-[13px] wrap-break-word text-muted"
+                    class="studio-text-secondary mt-2 max-w-3xl wrap-anywhere"
                 >
                     Sunet luat de pe YouTube:
                     <a
                         :href="`https://www.youtube.com/watch?v=${song.import_source.youtube_id}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-block min-h-11 content-center rounded font-semibold text-artist underline underline-offset-4"
+                        class="font-semibold text-inherit underline underline-offset-4 transition-colors hover:text-ink"
                         >{{
                             song.import_source.youtube_title ??
                             song.import_source.youtube_id
@@ -351,37 +346,40 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                     </template>
                 </p>
             </div>
-        </div>
+        </header>
 
         <ol
-            class="mt-4 grid grid-cols-4 studio-panel px-2 py-4 sm:mt-5 sm:px-7 sm:py-5"
+            class="mt-5 grid grid-cols-4 studio-panel px-2 py-4 sm:mt-6 sm:px-5 sm:py-5"
             aria-label="Etapele piesei"
         >
             <li
                 v-for="(step, index) in workflow"
                 :key="step"
                 :aria-current="index === currentStep ? 'step' : undefined"
-                class="relative flex min-w-0 flex-col items-center gap-2 text-center font-display text-[9px] font-bold uppercase sm:text-[11px]"
-                :class="index <= currentStep ? 'text-ink' : 'text-muted'"
+                class="relative flex min-w-0 flex-col items-center gap-2 text-center text-[13px]"
+                :class="
+                    index <= currentStep
+                        ? 'font-semibold text-ink'
+                        : 'text-muted'
+                "
             >
                 <span
                     v-if="index < workflow.length - 1"
-                    class="absolute top-[15px] left-1/2 h-0.5 w-full sm:top-[17px]"
-                    :class="index < currentStep ? 'bg-artist' : 'bg-line'"
+                    class="absolute top-[13px] left-1/2 h-0.5 w-full bg-line"
                     aria-hidden="true"
                 ></span>
                 <span
                     aria-hidden="true"
-                    class="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border text-xs leading-none sm:size-9"
+                    class="relative z-10 grid size-7 shrink-0 place-items-center rounded-full text-[13px] leading-none"
                     :class="
                         index === currentStep
-                            ? 'studio-current-step border-2 border-artist bg-night text-artist'
+                            ? 'bg-surface ring-2 ring-ink ring-inset'
                             : index < currentStep
-                              ? 'border-artist bg-artist text-on-artist'
-                              : 'border-(--color-green-line) bg-night'
+                              ? 'bg-artist text-on-artist'
+                              : 'bg-raised ring-2 ring-line ring-inset'
                     "
                 >
-                    {{ index < currentStep ? '✓' : index + 1 }}
+                    {{ index < currentStep ? '✓' : '' }}
                 </span>
                 {{ step }}
                 <span v-if="index < currentStep" class="sr-only"
@@ -396,15 +394,8 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
             aria-labelledby="preparation-heading"
         >
             <div class="flex items-center justify-between gap-2">
-                <h2
-                    id="preparation-heading"
-                    class="text-2xl font-extrabold tracking-tight"
-                >
-                    Pregătirea piesei
-                </h2>
-                <span
-                    v-if="!song.prep_step"
-                    class="shrink-0 rounded-full bg-raised px-2.5 py-0.5 text-[13px] text-muted"
+                <h2 id="preparation-heading">Pregătirea piesei</h2>
+                <span v-if="!song.prep_step" class="studio-tag shrink-0"
                     >În coadă</span
                 >
             </div>
@@ -424,7 +415,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                     class="flex min-h-9 items-center gap-2 text-sm"
                     :class="
                         song.prep_step === step
-                            ? 'font-semibold text-artist'
+                            ? 'font-semibold text-ink'
                             : 'text-muted'
                     "
                     :aria-current="song.prep_step === step ? 'step' : undefined"
@@ -435,7 +426,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                     >
                         <span
                             v-if="song.prep_step === step"
-                            class="size-2 rounded-full bg-artist motion-safe:animate-pulse"
+                            class="size-1.5 rounded-full bg-artist"
                         />
                         <span v-else>{{
                             observedSteps.has(step) ? '✓' : '·'
@@ -455,11 +446,9 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
 
         <section
             v-else-if="song.status === 'eroare'"
-            class="mt-6 max-w-2xl rounded-2xl border border-red-300/25 bg-surface p-4 sm:p-6"
+            class="mt-6 max-w-2xl studio-panel p-4 sm:p-6"
         >
-            <h2 class="text-2xl font-extrabold tracking-tight">
-                Piesa are nevoie de atenție
-            </h2>
+            <h2>Piesa are nevoie de atenție</h2>
             <p
                 class="mt-1 max-w-prose text-[15px] wrap-break-word text-red-200"
                 role="alert"
@@ -479,12 +468,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
             class="mt-6 sm:mt-8"
             aria-labelledby="lyrics-heading"
         >
-            <h2
-                id="lyrics-heading"
-                class="text-2xl font-extrabold tracking-tight sm:text-3xl"
-            >
-                Verifică versurile
-            </h2>
+            <h2 id="lyrics-heading">Verifică versurile</h2>
             <p class="mt-1 max-w-prose text-[15px] leading-relaxed text-muted">
                 <template v-if="song.lyrics_source === 'transcriere'"
                     >Versurile au fost transcrise din piesă.
@@ -500,9 +484,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                 Verifică textul și timpii.
             </p>
 
-            <div
-                class="sticky top-16 z-20 mt-3 bg-night/85 py-2 backdrop-blur-xl"
-            >
+            <div class="sticky top-16 z-20 mt-3 bg-night py-2">
                 <div
                     class="flex min-w-0 flex-wrap items-center justify-between gap-2 studio-panel p-2.5 sm:px-3"
                 >
@@ -510,7 +492,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         ref="audio"
                         :src="audio_url"
                         aria-label="Piesa audio"
-                        class="h-11 w-full min-w-0 sm:max-w-sm"
+                        class="studio-control h-(--studio-control-height) w-full min-w-0 sm:max-w-sm"
                         controls
                         preload="metadata"
                         @pause="clearRowPlayback"
@@ -521,18 +503,16 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         class="flex flex-wrap gap-1.5 text-[13px] font-semibold"
                         aria-live="polite"
                     >
-                        <span class="studio-tag bg-raised text-muted"
+                        <span class="studio-tag"
                             >{{ form.lyrics.length }}
                             {{
                                 form.lyrics.length === 1 ? 'rând' : 'rânduri'
                             }}</span
                         >
-                        <span class="studio-tag bg-artist text-on-artist"
+                        <span class="studio-tag"
                             >{{ chorusCount }} în refren</span
                         >
-                        <span
-                            v-if="form.isDirty"
-                            class="studio-tag bg-raised text-muted"
+                        <span v-if="form.isDirty" class="studio-tag"
                             >Corecturi nesalvate</span
                         >
                     </div>
@@ -562,17 +542,12 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         <li
                             v-for="(row, index) in form.lyrics"
                             :key="row.id"
-                            class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2 rounded-xl border p-2 transition-colors hover:border-artist/30 lg:items-center lg:py-1.5"
-                            :class="[
-                                lyricGrid,
-                                rowPlayback?.id === row.id
-                                    ? 'border-artist/50 bg-artist/5'
-                                    : 'border-line bg-surface',
-                            ]"
+                            class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2 studio-panel p-2 lg:items-center lg:py-1.5"
+                            :class="lyricGrid"
                         >
                             <button
                                 type="button"
-                                class="grid size-11 place-items-center rounded-full border border-(--color-green-line) bg-raised text-artist hover:bg-night"
+                                class="studio-icon-control grid place-items-center rounded-full bg-(--fill) text-ink transition-opacity hover:opacity-80"
                                 :aria-label="
                                     rowPlayback?.id === row.id
                                         ? `Oprește rândul ${index + 1}`
@@ -623,7 +598,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                             <div
                                 role="group"
                                 :aria-label="`Secțiunea rândului ${index + 1}`"
-                                class="col-span-3 col-start-2 row-start-3 inline-flex w-fit rounded-full border border-(--color-green-line) bg-night lg:col-span-1 lg:col-start-auto lg:row-start-auto"
+                                class="studio-segments col-span-3 col-start-2 row-start-3 w-fit lg:col-span-1 lg:col-start-auto lg:row-start-auto"
                             >
                                 <button
                                     v-for="section in [
@@ -633,12 +608,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                                     :key="section"
                                     type="button"
                                     :aria-pressed="row.section === section"
-                                    class="studio-pill min-h-11 px-2.5 uppercase"
-                                    :class="
-                                        row.section === section
-                                            ? 'bg-artist text-on-artist'
-                                            : 'text-muted hover:text-ink'
-                                    "
+                                    class="studio-pill"
                                     @click="row.section = section"
                                 >
                                     {{
@@ -650,7 +620,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                             </div>
                             <button
                                 type="button"
-                                class="col-start-4 row-start-2 grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-red-200 lg:col-start-auto lg:row-start-auto"
+                                class="studio-icon-control col-start-4 row-start-2 grid place-items-center rounded-full text-muted transition-colors hover:bg-(--fill) hover:text-ink lg:col-start-auto lg:row-start-auto"
                                 :aria-label="`Șterge rândul ${index + 1}`"
                                 :disabled="form.lyrics.length < 2"
                                 @click="deleteRow(index, row)"
@@ -681,9 +651,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                     </ol>
                 </fieldset>
 
-                <div
-                    class="sticky bottom-0 z-20 bg-night/85 py-2 backdrop-blur-xl"
-                >
+                <div class="sticky bottom-0 z-20 bg-night py-2">
                     <div class="studio-panel p-2.5 sm:px-3">
                         <p
                             v-if="
@@ -728,19 +696,14 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                 class="mt-8"
                 aria-labelledby="footage-heading"
             >
-                <h2
-                    id="footage-heading"
-                    class="text-2xl font-extrabold tracking-tight"
-                >
-                    Imagini și filmări
-                </h2>
+                <h2 id="footage-heading">Imagini și filmări</h2>
                 <ul
                     class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6"
                 >
                     <li
                         v-for="footage in footages"
                         :key="footage.id"
-                        class="min-w-0 overflow-hidden studio-panel transition-colors hover:border-ai/45"
+                        class="min-w-0 overflow-hidden studio-panel"
                     >
                         <img
                             v-if="footage.thumbnail_url"
@@ -760,7 +723,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         </p>
                         <p
                             v-if="footage.origin === 'ai_image'"
-                            class="studio-tag mx-3 mb-3 bg-ai/10 text-ai"
+                            class="studio-tag mx-3 mb-3 text-ai"
                         >
                             Imagine generată cu AI
                         </p>
@@ -819,14 +782,3 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
         />
     </main>
 </template>
-
-<style scoped>
-.studio-song-title {
-    font-size: clamp(1.4rem, 3.8vw, 3.5rem);
-    text-wrap: initial;
-}
-
-.studio-current-step {
-    box-shadow: 0 0 0 4px var(--color-green-line);
-}
-</style>

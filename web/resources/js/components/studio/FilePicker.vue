@@ -22,11 +22,9 @@ function clear() {
 </script>
 
 <template>
-    <div
-        class="flex min-w-0 items-center rounded-xl border border-dashed border-(--color-green-line) bg-night transition-colors hover:border-artist/60"
-    >
+    <div class="flex min-w-0 items-center rounded-xl bg-(--fill)">
         <div
-            class="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-artist"
+            class="studio-control relative flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ink"
         >
             <input
                 :id="id"
@@ -39,10 +37,7 @@ function clear() {
                 class="absolute inset-0 z-10 size-full cursor-pointer opacity-0"
                 @change="emit('change', $event)"
             />
-            <span
-                class="studio-tag shrink-0 bg-artist text-on-artist"
-                aria-hidden="true"
-            >
+            <span class="studio-tag shrink-0" aria-hidden="true">
                 {{ multiple ? 'Alege fișiere' : 'Alege fișier' }}
             </span>
             <span
@@ -59,7 +54,7 @@ function clear() {
         <button
             v-if="selection"
             type="button"
-            class="grid size-11 shrink-0 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-raised hover:text-ink"
+            class="studio-icon-control grid shrink-0 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-raised hover:text-ink"
             :aria-label="
                 multiple
                     ? 'Elimină toate imaginile și filmările'
