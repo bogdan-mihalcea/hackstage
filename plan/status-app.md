@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 14:30
+Actualizat: sâm. 12 dec., 14:20
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -29,8 +29,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T17 · patru variante de iconiță generate cu unealta de imagini din Codex, pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nepuse pe `main`: `app/assets/brand/candidates/ai-{a,b,c,d}.png`, planșa `contact-sheet.png`, `README.md` cu prompturile. Iconița actuală e neschimbată. Aștept alegerea lui M.
 
 ## În lucru
-- T18 · textele din `app/docs/texte.md` aplicate pe toate ecranele în afară de lot și clip, textele de permisiune din `app.json` și localizarea `ro` a proiectului iOS; rândurile SHARED rămân neschimbate — Luna, worktree, pornit 14:28 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A578c09b1-af19-4488-be53-596ecf1ec807`
-- T19 · lotul cu carduri mari 9:16 derulate orizontal (fără „Aprobă”/„Corectează” pe card), clipul cu o bară de jos plutitoare și corectura într-un panou nativ, schelete la încărcare, plus textele din secțiunile 3.4 și 3.5 — Luna, worktree, pornit 14:28 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A64800842-c15c-4e53-a898-cfb27807b1fd`
+- T18 · textele din `app/docs/texte.md` aplicate pe toate ecranele în afară de lot și clip, textele de permisiune din `app.json` și localizarea `ro` a proiectului iOS; rândurile SHARED rămân neschimbate — Luna, worktree, pornit 14:17 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A578c09b1-af19-4488-be53-596ecf1ec807`
+- T19 · lotul cu carduri mari 9:16 derulate orizontal (fără „Aprobă”/„Corectează” pe card), clipul cu o bară de jos plutitoare și corectura într-un panou nativ, schelete la încărcare, plus textele din secțiunile 3.4 și 3.5 — Luna, worktree, pornit 14:17 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A64800842-c15c-4e53-a898-cfb27807b1fd`
 
 ## Urmează (în ordine)
 1. După T18 și T19: verificarea fiecărei stări pe simulator (lot pe jumătate montat, clip v1/v2, corectură acceptată și respinsă, aprobare), apoi rândurile SHARED din lista de texte, după ce răspund M și W.
@@ -62,8 +62,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
-- 14:28 · Textele se aplică în două sarcini pe zone separate (T18: tot în afară de lot și clip; T19: lot și clip, o dată cu refacerea lor), ca să nu se calce pe aceleași fișiere. Rândurile SHARED nu se schimbă până nu hotărăsc M și W.
-- 14:25 · Lista de texte stă în repo (`app/docs/texte.md`), nu doar în conversație: o citesc implementerii și W (secțiunea 4 și rândurile SHARED).
+- 14:17 · Textele se aplică în două sarcini pe zone separate (T18: tot în afară de lot și clip; T19: lot și clip, o dată cu refacerea lor), ca să nu se calce pe aceleași fișiere. Rândurile SHARED nu se schimbă până nu hotărăsc M și W.
+- 14:16 · Lista de texte stă în repo (`app/docs/texte.md`), nu doar în conversație: o citesc implementerii și W (secțiunea 4 și rândurile SHARED).
 - 13:45 · Copywriterul poate propune și alte formulări pentru textele fixe (cererea lui M). Cele folosite și pe web, pe server sau în pitch („Ce am înțeles”, numele formatelor, „AI simulat”, etichetele de AI) vin marcate separat și nu se schimbă doar în aplicație; marcarea AI rămâne explicită și vizibilă.
 - 13:38 · Textele aplicației se rescriu după lista copywriterului (Astra), la cererea lui M. Rămân fixe: „Montaj asistat de AI”, „Conține imagini generate cu AI”, „Ce am înțeles”, numele formatelor, „AI simulat” / „Claude”, și faptele din nota pentru demo. Textele din `plan/02` și cele de pe web nu se schimbă fără W; diferențele i se spun.
 - 13:25 · **Trecerea „nativ iOS” (cererea lui M: „fă aplicația să se simtă cât mai nativ, cu skillul apple”; M a dat mână liberă).** Direcția, după `apple-design`: (1) bara nativă de navigare pe toate ecranele, cu butonul standard de înapoi și titlu scurt, titlu mare pe liste (`toolbars.md`); (2) simboluri SF în loc de caractere; (3) acțiunea principală într-o bară de jos plutitoare, una singură colorată pe ecran (`buttons.md`, `liquid-glass.md`); (4) corectura într-un panou nativ cu trepte (`sheets.md`); (5) lotul ca rânduri de carduri mari 9:16 care se derulează orizontal; (6) schelete la încărcare, vibrații de sistem la aprobare și salvare (`loading.md`, `playing-haptics.md`); (7) iconiță și ecran de pornire proprii. Fontul Bricolage rămâne doar pe titluri; sensul culorilor și eticheta de AI nu se schimbă.
