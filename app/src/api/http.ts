@@ -1,13 +1,15 @@
 import { fetch } from "expo/fetch";
 import { File, UploadType } from "expo-file-system";
 
-import { API_ORIGIN, EXTRA_REQUEST_HEADERS } from "@/config";
+import { EXTRA_REQUEST_HEADERS } from "@/config";
 import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
+import { getApiOrigin } from "@/api/server";
 
 export type ApiErrorKind = "access" | "network" | "server";
 
 const ACCESS_ERROR = "Acces refuzat. Verifică numele de utilizator și parola.";
 const NETWORK_ERROR = "Nu mă pot conecta. Verifică internetul și încearcă din nou.";
+const ORIGIN_ERROR = "Nu mă pot conecta la Seed. Redeschide aplicația.";
 const REQUEST_TIMEOUT_MS = 15_000;
 const UPLOAD_TIMEOUT_MS = 120_000;
 
@@ -40,8 +42,12 @@ export interface UploadFanClipOptions {
   signal?: AbortSignal;
 }
 
-function resolveApiUrl(path: string): string {
-  const base = new URL(API_ORIGIN);
+function requireSelectedOrigin(origin: string): void {
+  if (origin !== getApiOrigin()) throw new ApiRequestError(ORIGIN_ERROR, "server");
+}
+
+function resolveApiUrl(path: string, origin: string): string {
+  const base = new URL(origin);
   let candidate: URL;
 
   try {
@@ -56,7 +62,7 @@ function resolveApiUrl(path: string): string {
     candidate.password.length > 0 ||
     !(candidate.pathname === "/api" || candidate.pathname.startsWith("/api/"))
   ) {
-    throw new ApiRequestError("Nu mă pot conecta la Seed. Redeschide aplicația.", "server");
+    throw new ApiRequestError(ORIGIN_ERROR, "server");
   }
 
   return new URL(`${candidate.pathname}${candidate.search}`, base).toString();
@@ -81,9 +87,15 @@ function messageFromJson(body: string): string | undefined {
   return undefined;
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const url = resolveApiUrl(path);
+export async function request<T>(
+  path: string,
+  options: RequestOptions = {},
+  origin = getApiOrigin(),
+): Promise<T> {
+  requireSelectedOrigin(origin);
+  const url = resolveApiUrl(path, origin);
   const access = options.access ?? (await getAccess());
+  requireSelectedOrigin(origin);
 
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
 
@@ -116,6 +128,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     clearTimeout(timeout);
   }
 
+  // A response from a previous server must not invalidate the current access.
+  requireSelectedOrigin(origin);
   if (response.status === 401) {
     throw new ApiRequestError(ACCESS_ERROR, "access", response.status);
   }
@@ -144,8 +158,10 @@ export async function uploadFanClipFile<T>(
   path: string,
   options: UploadFanClipOptions,
 ): Promise<T> {
-  const url = resolveApiUrl(path);
+  const origin = getApiOrigin();
+  const url = resolveApiUrl(path, origin);
   const access = await getAccess();
+  requireSelectedOrigin(origin);
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
 
   if (fileNameFromUri(options.fileUri) !== options.fileName) {
@@ -186,6 +202,7 @@ export async function uploadFanClipFile<T>(
       },
     }).uploadAsync();
 
+    requireSelectedOrigin(origin);
     if (result.status === 401) {
       throw new ApiRequestError(ACCESS_ERROR, "access", result.status);
     }
@@ -210,6 +227,7 @@ export async function uploadFanClipFile<T>(
 }
 
 export async function mediaHeaders(url: string, fanKey?: string): Promise<Record<string, string>> {
+  const origin = getApiOrigin();
   let mediaUrl: URL;
   try {
     mediaUrl = new URL(url);
@@ -217,7 +235,7 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
     throw new ApiRequestError("Nu pot deschide fișierul. Redeschide clipul.", "server");
   }
 
-  const configuredOrigin = new URL(API_ORIGIN);
+  const configuredOrigin = new URL(origin);
   if (
     mediaUrl.origin !== configuredOrigin.origin ||
     mediaUrl.username.length > 0 ||
@@ -227,6 +245,7 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
   }
 
   const access = await getAccess();
+  requireSelectedOrigin(origin);
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
   return {
     Authorization: basicAuthHeader(access),

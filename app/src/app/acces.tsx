@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,26 +13,27 @@ import {
 
 import { api } from "@/api";
 import { ApiRequestError } from "@/api/http";
-import { saveAccess, type DemoAccess } from "@/api/access";
+import { getAccess, saveAccess, type DemoAccess } from "@/api/access";
+import { getServer, setServer, subscribe as subscribeServer } from "@/api/server";
 import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { SERVERS, type ServerId } from "@/config";
 import { theme } from "@/theme";
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof ApiRequestError) return error.message;
-  return "Ceva nu a mers. Încearcă din nou.";
-}
 
 export default function AccessScreen() {
   const router = useRouter();
   const { motiv } = useLocalSearchParams<{ motiv?: string }>();
+  const server = useSyncExternalStore(subscribeServer, getServer, getServer);
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
+  const [savedServerId, setSavedServerId] = useState<ServerId | null>(null);
   const [error, setError] = useState<string | null>(() =>
     motiv === "respins" ? "Acces refuzat. Verifică numele de utilizator și parola." : null,
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const busy = useRef(false);
+  const [operation, setOperation] = useState<"switching" | "submitting" | null>(null);
+  const useSavedAccess = savedServerId === server.id && !user.trim() && !password;
   // Development only: lets the shell run on fixtures before the server is reachable.
   const [source, setSourceValue] = useState<DataSource | null>(null);
 
@@ -45,26 +47,58 @@ export default function AccessScreen() {
     if (motiv === "respins") setError("Acces refuzat. Verifică numele de utilizator și parola.");
   }, [motiv]);
 
+  useEffect(() => {
+    let active = true;
+    void getAccess().then((access) => {
+      if (active) setSavedServerId(access ? server.id : null);
+    });
+    return () => { active = false; };
+  }, [server]);
+
+  const chooseServer = async (id: ServerId) => {
+    if (busy.current || id === getServer().id) return;
+    busy.current = true;
+    setOperation("switching");
+    setUser("");
+    setPassword("");
+    setError(null);
+    try {
+      await setServer(id);
+    } catch {
+      setError("Nu am putut schimba serverul. Încearcă din nou.");
+    } finally {
+      busy.current = false;
+      setOperation(null);
+    }
+  };
+
   const submit = async () => {
-    if (isSubmitting) return;
+    if (busy.current || server !== getServer()) return;
+    if (useSavedAccess) {
+      router.dismissTo("/");
+      return;
+    }
     const access: DemoAccess = { user: user.trim(), password };
     if (!access.user || !access.password) {
       setError("Completează numele de utilizator și parola.");
       return;
     }
 
+    busy.current = true;
+    setOperation("submitting");
     setError(null);
-    setIsSubmitting(true);
     try {
       await api.ping(access);
+      if (server !== getServer()) return;
       await saveAccess(access);
-      router.replace("/");
+      router.dismissTo("/");
     } catch (submitError: unknown) {
       setError(submitError instanceof ApiRequestError
-        ? getErrorMessage(submitError)
+        ? submitError.message
         : "Nu am putut păstra datele pe telefon. Încearcă din nou.");
     } finally {
-      setIsSubmitting(false);
+      busy.current = false;
+      setOperation(null);
     }
   };
 
@@ -87,12 +121,39 @@ export default function AccessScreen() {
 
           <View style={styles.form}>
             <View style={styles.field}>
+              <Text style={styles.label}>Server</Text>
+              <View accessibilityLabel="Server" accessibilityRole="radiogroup" style={styles.segments}>
+                {SERVERS.map(({ id, label }) => {
+                  const selected = id === server.id;
+                  return (
+                    <Pressable
+                      key={id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected, disabled: operation !== null }}
+                      disabled={operation !== null}
+                      onPress={() => void chooseServer(id)}
+                      style={({ pressed }) => [
+                        styles.segment,
+                        selected && styles.selectedSegment,
+                        pressed && styles.pressedSegment,
+                      ]}
+                    >
+                      <Text style={[styles.segmentLabel, selected && styles.selectedSegmentLabel]}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.hint}>Fiecare server are datele lui de acces.</Text>
+            </View>
+
+            <View style={styles.field}>
               <Text style={styles.label}>Nume de utilizator</Text>
               <TextInput
                 accessibilityLabel="Numele de utilizator pentru demo."
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="off"
+                editable={operation === null}
                 onChangeText={setUser}
                 placeholderTextColor={theme.colors.muted}
                 returnKeyType="next"
@@ -109,6 +170,7 @@ export default function AccessScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="off"
+                editable={operation === null}
                 onChangeText={setPassword}
                 onSubmitEditing={() => void submit()}
                 placeholderTextColor={theme.colors.muted}
@@ -127,11 +189,11 @@ export default function AccessScreen() {
             ) : null}
 
             <Button
-              accessibilityLabel={isSubmitting ? undefined : "Intră în demo cu datele introduse."}
-              label={isSubmitting ? "Verific accesul…" : "Intră în demo"}
+              accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
+              label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
               color="lime"
               variant="filled"
-              disabled={isSubmitting}
+              disabled={operation !== null}
               onPress={() => void submit()}
             />
 
@@ -141,6 +203,7 @@ export default function AccessScreen() {
                 label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
                 color="neutral"
                 variant="toned"
+                disabled={operation !== null}
                 onPress={() => void setSource(source === "fixtures" ? "server" : "fixtures")}
               />
             ) : null}
@@ -192,6 +255,45 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.body,
     fontSize: 14,
     fontWeight: "600",
+  },
+  segments: {
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    padding: theme.spacing.xs,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+  segment: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.sm,
+  },
+  selectedSegment: {
+    backgroundColor: theme.colors.raised,
+  },
+  pressedSegment: {
+    opacity: 0.75,
+  },
+  segmentLabel: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 15,
+    textAlign: "center",
+  },
+  selectedSegmentLabel: {
+    color: theme.colors.text,
+    fontWeight: "600",
+  },
+  hint: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
   },
   input: {
     minHeight: 52,

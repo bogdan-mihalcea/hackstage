@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useIsFocused, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
+import { getServer, subscribe as subscribeServer } from "@/api/server";
 import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
@@ -13,7 +14,7 @@ import { theme } from "@/theme";
 
 type PingState =
   | { kind: "loading" }
-  | { kind: "success"; time: string }
+  | { kind: "success"; time: string; server: ReturnType<typeof getServer> | null }
   | { kind: "error"; message: string };
 
 function displayTime(value: string): string {
@@ -32,10 +33,13 @@ function getErrorMessage(error: unknown): string {
 
 export default function RoleScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const hasAccess = useRequireAccess();
+  const server = useSyncExternalStore(subscribeServer, getServer, getServer);
   const [source, setSourceValue] = useState<DataSource | null>(null);
   const [pingState, setPingState] = useState<PingState>({ kind: "loading" });
   const [pingAttempt, setPingAttempt] = useState(0);
+  const pingServer = source === "server" ? server : null;
 
   useEffect(() => {
     let active = true;
@@ -52,7 +56,7 @@ export default function RoleScreen() {
   }, []);
 
   useEffect(() => {
-    if (!hasAccess || source === null) return;
+    if (!isFocused || !hasAccess || source === null) return;
 
     let active = true;
     setPingState({ kind: "loading" });
@@ -60,10 +64,10 @@ export default function RoleScreen() {
     void api
       .ping()
       .then((response) => {
-        if (active) setPingState({ kind: "success", time: response.time });
+        if (active) setPingState({ kind: "success", time: response.time, server: pingServer });
       })
       .catch((error: unknown) => {
-        if (!active) return;
+        if (!active || (pingServer !== null && pingServer !== getServer())) return;
         if (error instanceof ApiRequestError && error.kind === "access") {
           void clearAccess().catch(() => undefined).then(() => {
             router.replace({ pathname: "/acces", params: { motiv: "respins" } });
@@ -76,7 +80,7 @@ export default function RoleScreen() {
     return () => {
       active = false;
     };
-  }, [hasAccess, pingAttempt, router, source]);
+  }, [hasAccess, isFocused, pingAttempt, pingServer, router, source]);
 
   const retryPing = useCallback(() => setPingAttempt((current) => current + 1), []);
 
@@ -90,15 +94,6 @@ export default function RoleScreen() {
       setPingState({ kind: "error", message: getErrorMessage(error) });
     }
   }, [source]);
-
-  const changeAccessCode = useCallback(async () => {
-    try {
-      await clearAccess();
-      router.replace("/acces");
-    } catch (error) {
-      setPingState({ kind: "error", message: getErrorMessage(error) });
-    }
-  }, [router]);
 
   if (!hasAccess) {
     return (
@@ -137,8 +132,8 @@ export default function RoleScreen() {
       </View>
 
       <View style={styles.footer}>
-        {__DEV__ && source !== null ? (
-          <View style={styles.devActions}>
+        <View style={styles.settings}>
+          {__DEV__ && source !== null ? (
             <Button
               accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
               label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
@@ -146,17 +141,16 @@ export default function RoleScreen() {
               variant="toned"
               onPress={() => void toggleSource()}
             />
-            <Button
-              accessibilityLabel="Schimbă numele de utilizator și parola pentru demo."
-              label="Schimbă datele de acces"
-              color="neutral"
-              variant="toned"
-              onPress={() => void changeAccessCode()}
-            />
-          </View>
-        ) : null}
+          ) : null}
+          <Button
+            label="Server și acces"
+            color="neutral"
+            variant="toned"
+            onPress={() => router.replace("/acces")}
+          />
+        </View>
 
-        {pingState.kind === "loading" ? (
+        {pingState.kind === "loading" || (pingState.kind === "success" && pingState.server !== pingServer) ? (
           <Text style={styles.status}>Verific conexiunea…</Text>
         ) : pingState.kind === "error" ? (
           <View style={styles.errorRow}>
@@ -173,7 +167,7 @@ export default function RoleScreen() {
         ) : source === "fixtures" ? (
           <Text style={styles.status}>Date de probă</Text>
         ) : (
-          <Text style={styles.status}>Conectat · {displayTime(pingState.time)}</Text>
+          <Text style={styles.status}>Conectat · {server.label} · {displayTime(pingState.time)}</Text>
         )}
       </View>
     </Screen>
@@ -218,7 +212,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     paddingTop: theme.spacing.md,
   },
-  devActions: {
+  settings: {
     gap: theme.spacing.sm,
   },
   status: {

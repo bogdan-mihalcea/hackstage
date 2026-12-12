@@ -7,6 +7,7 @@ import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-gro
 import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
 
 import { getAccess } from "@/api/access";
+import { loadServer } from "@/api/server";
 import { theme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -21,7 +22,8 @@ export default function RootLayout() {
   useEffect(() => {
     let active = true;
 
-    void getAccess()
+    void loadServer()
+      .then(getAccess)
       .finally(() => {
         if (active) {
           setAccessRead(true);

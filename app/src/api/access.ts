@@ -1,5 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 
+import { getServer, subscribe } from "@/api/server";
+import { SERVERS, type ServerId } from "@/config";
+
 export interface DemoAccess {
   user: string;
   password: string;
@@ -10,6 +13,23 @@ const ACCESS_KEY = "seed.demo-access";
 let accessCache: DemoAccess | null | undefined;
 let accessPromise: Promise<DemoAccess | null> | undefined;
 let accessGeneration = 0;
+let storage = Promise.resolve();
+
+subscribe(() => {
+  accessGeneration += 1;
+  accessCache = undefined;
+  accessPromise = undefined;
+});
+
+function accessKey(serverId: ServerId): string {
+  return `${ACCESS_KEY}.${serverId}`;
+}
+
+function withStorage<T>(operation: () => Promise<T>): Promise<T> {
+  const pending = storage.then(operation);
+  storage = pending.then(() => undefined, () => undefined);
+  return pending;
+}
 
 function parseAccess(value: string | null): DemoAccess | null {
   if (!value) return null;
@@ -33,22 +53,36 @@ function parseAccess(value: string | null): DemoAccess | null {
   return null;
 }
 
+async function readAccess(serverId: ServerId): Promise<DemoAccess | null> {
+  const key = accessKey(serverId);
+  const value = await SecureStore.getItemAsync(key);
+  if (value || serverId !== SERVERS[0].id) return parseAccess(value);
+
+  const legacyAccess = parseAccess(await SecureStore.getItemAsync(ACCESS_KEY));
+  if (legacyAccess) {
+    try {
+      await SecureStore.setItemAsync(key, JSON.stringify(legacyAccess));
+      await SecureStore.deleteItemAsync(ACCESS_KEY);
+    } catch {
+      // The existing access still works if SecureStore cannot migrate it now.
+    }
+  }
+  return legacyAccess;
+}
+
 export async function getAccess(): Promise<DemoAccess | null> {
   if (accessCache !== undefined) return accessCache;
   if (accessPromise) return accessPromise;
 
   const generation = accessGeneration;
-  const pending = SecureStore.getItemAsync(ACCESS_KEY)
-    .then((value) => {
-      const parsed = parseAccess(value);
+  const server = getServer();
+  const pending = withStorage(() => readAccess(server.id))
+    .catch(() => null)
+    .then((parsed) => {
+      if (server !== getServer()) return null;
       if (generation !== accessGeneration) return accessCache ?? null;
       accessCache = parsed;
       return parsed;
-    })
-    .catch(() => {
-      if (generation !== accessGeneration) return accessCache ?? null;
-      accessCache = null;
-      return null;
     });
 
   accessPromise = pending;
@@ -60,11 +94,12 @@ export async function getAccess(): Promise<DemoAccess | null> {
 }
 
 export async function saveAccess(access: DemoAccess): Promise<void> {
+  const key = accessKey(getServer().id);
   const generation = ++accessGeneration;
   const nextAccess = { user: access.user, password: access.password };
   accessCache = nextAccess;
   try {
-    await SecureStore.setItemAsync(ACCESS_KEY, JSON.stringify(access));
+    await withStorage(() => SecureStore.setItemAsync(key, JSON.stringify(nextAccess)));
   } catch (error) {
     if (generation === accessGeneration) accessCache = null;
     throw error;
@@ -72,14 +107,13 @@ export async function saveAccess(access: DemoAccess): Promise<void> {
 }
 
 export async function clearAccess(): Promise<void> {
-  const generation = ++accessGeneration;
+  const { id } = getServer();
+  accessGeneration += 1;
   accessCache = null;
-  try {
-    await SecureStore.deleteItemAsync(ACCESS_KEY);
-  } catch (error) {
-    if (generation === accessGeneration) accessCache = null;
-    throw error;
-  }
+  await withStorage(async () => {
+    if (id === SERVERS[0].id) await SecureStore.deleteItemAsync(ACCESS_KEY);
+    await SecureStore.deleteItemAsync(accessKey(id));
+  });
 }
 
 function utf8Bytes(value: string): number[] {

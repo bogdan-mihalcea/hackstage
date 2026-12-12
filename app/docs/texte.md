@@ -95,7 +95,7 @@ Aș păstra sloganul și aș schimba cele două butoane în acțiuni. Artistul �
 | `index` · explicație | Fără cont · Fiecare clip e marcat «Montaj asistat de AI» | Fără cont Seed.<br>Fiecare clip arată cum a fost folosit AI-ul. | SHARED · Acoperă ambele etichete posibile. |
 | `index` · verificare acces | Verific codul de acces… | Verific accesul… | |
 | `index` · verificare server | Verific serverul… | Verific conexiunea… | |
-| `index` · conexiune reușită | Server: conectat · {ora} | Conectat · {ora} | Ora locală a telefonului. |
+| `index` · conexiune reușită | Conectat · {ora} | Conectat · {server} · {ora} | Serverul ales și ora locală a telefonului. |
 | `index` · date locale | Date de probă | keep | |
 | `index` · eroare conexiune | {mesaj} | {mesaj} | Vezi erorile comune de mai jos. |
 | `index` · reluare | Reîncearcă | Încearcă din nou | |
@@ -103,11 +103,10 @@ Aș păstra sloganul și aș schimba cele două butoane în acțiuni. Artistul �
 | `index` · comutator DEV, sursă locală | Date de probă / Server · Date de probă | Folosește serverul | Numește acțiunea disponibilă. |
 | `index` · comutator DEV, server | Date de probă / Server · Server | Folosește datele de probă | Buton secundar, doar în dezvoltare. |
 | `index` · VO comutator DEV | Implicit | Folosește datele de pe server. / Folosește datele de probă. | După sursa curentă. |
-| `index` · schimbare acces DEV | Schimbă codul de acces | Schimbă datele de acces | |
-| `index` · VO schimbare acces | Implicit | Schimbă numele de utilizator și parola pentru demo. | |
+| `index` · configurare server și acces | Schimbă datele de acces | Server și acces | Deschide ecranul de acces. |
 | `_layout` · bară de navigare | Ascunsă | Ascunsă | Sloganul și marca țin locul antetului. |
 
-Pe acest ecran, starea serverului și comutatoarele sunt informații de dezvoltare. În build-ul de scenă aș ascunde inclusiv confirmarea „Conectat · {ora}”. Eroarea de conexiune rămâne vizibilă.
+Serverul ales și starea conexiunii sunt vizibile în toate build-urile. Comutatorul pentru datele de probă apare doar în dezvoltare.
 
 ### 3.2. Accesul la demo
 
@@ -119,6 +118,11 @@ La prima pornire, acesta este primul ecran efectiv. Cele două câmpuri cer un n
 |---|---|---|---|
 | `acces` · titlu | Cod de acces la demo | Acces la demo | SHARED · Corespunde celor două câmpuri. |
 | `acces` · explicație | Utilizatorul și parola primite în privat. Se cer o singură dată. | Introdu datele primite în privat. Le păstrăm pe acest telefon. | Explică de ce le introduci o singură dată. |
+| `acces` · etichetă alegere server | Lipsește | Server | |
+| `acces` · opțiuni server | Lipsesc | Principal / Rezervă | VoiceOver anunță opțiunea selectată. |
+| `acces` · explicație server | Lipsește | Fiecare server are datele lui de acces. | |
+| `acces` · continuare cu date păstrate | Lipsește | Folosește accesul salvat | Apare când serverul ales are acces salvat și câmpurile sunt goale. |
+| `acces` · eroare la schimbarea serverului | Lipsește | Nu am putut schimba serverul. Încearcă din nou. | |
 | `acces` · etichetă utilizator | Utilizator | Nume de utilizator | |
 | `acces` · placeholder utilizator | Utilizator | Se elimină | Repetă eticheta câmpului. |
 | `acces` · VO utilizator | Utilizator | Numele de utilizator pentru demo. | |

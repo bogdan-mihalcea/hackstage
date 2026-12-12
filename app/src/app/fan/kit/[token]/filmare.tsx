@@ -9,10 +9,10 @@ import { File } from "expo-file-system";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
-import { API_ORIGIN } from "@/config";
 import { getFanKey } from "@/api/fan-key";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError, mediaHeaders } from "@/api/http";
+import { getApiOrigin } from "@/api/server";
 import type { FanClipSource } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -74,7 +74,7 @@ function isNetworkError(error: unknown): error is ApiRequestError {
 
 function hasConfiguredOrigin(url: string): boolean {
   try {
-    return new URL(url).origin === new URL(API_ORIGIN).origin;
+    return new URL(url).origin === new URL(getApiOrigin()).origin;
   } catch {
     return false;
   }

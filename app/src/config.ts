@@ -1,6 +1,12 @@
-export const API_ORIGIN: string = "https://reboot-antitoxic-tux.ngrok-free.dev";
-export const PLACEHOLDER_ORIGIN = "https://seed.example";
-export const IS_PLACEHOLDER_ORIGIN = API_ORIGIN === PLACEHOLDER_ORIGIN;
+export const SERVERS = [
+  { id: "principal", label: "Principal", origin: "https://reboot-antitoxic-tux.ngrok-free.dev" },
+  { id: "rezerva", label: "Rezervă", origin: "https://rewrite-hedge-pretender.ngrok-free.dev" },
+] as const;
+
+export type ServerId = (typeof SERVERS)[number]["id"];
+
+export const PLACEHOLDER_ORIGIN: string = "https://seed.example";
+export const IS_PLACEHOLDER_ORIGIN = SERVERS[0].origin === PLACEHOLDER_ORIGIN;
 
 // The server is behind an ngrok tunnel during the build; this skips its HTML interstitial and should be removed when stable hosting exists.
 export const EXTRA_REQUEST_HEADERS: Record<string, string> = {

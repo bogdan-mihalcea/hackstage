@@ -2,6 +2,7 @@ import { Asset } from "expo-asset";
 import { File, Paths } from "expo-file-system";
 
 import { ApiRequestError, mediaHeaders } from "@/api/http";
+import { getServer } from "@/api/server";
 import { getSource } from "@/api/source";
 
 const DOWNLOAD_ERROR = "Nu am putut descărca clipul. Încearcă din nou.";
@@ -32,7 +33,8 @@ export async function fetchFanClipFile({
     }
   }
 
-  const destination = new File(Paths.cache, `fan-clip-${id}.mp4`);
+  const { id: serverId } = getServer();
+  const destination = new File(Paths.cache, `fan-clip-${serverId}-${id}.mp4`);
   if (destination.exists) return destination.uri;
 
   try {

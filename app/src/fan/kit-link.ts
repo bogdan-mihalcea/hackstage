@@ -1,6 +1,7 @@
+import { getApiOrigin } from "@/api/server";
 import type { KitEntry } from "@/api/types";
 import type { DataSource } from "@/api/source";
-import { API_ORIGIN, PLACEHOLDER_ORIGIN } from "@/config";
+import { PLACEHOLDER_ORIGIN } from "@/config";
 
 const KIT_TOKEN = /^[A-Za-z0-9_-]{6,64}$/;
 
@@ -41,5 +42,6 @@ export function parseKitLink(
 }
 
 export function allowedKitOrigins(source: DataSource): string[] {
-  return source === "fixtures" ? [API_ORIGIN, PLACEHOLDER_ORIGIN] : [API_ORIGIN];
+  const origin = getApiOrigin();
+  return source === "fixtures" ? [origin, PLACEHOLDER_ORIGIN] : [origin];
 }

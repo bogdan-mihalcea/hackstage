@@ -4,8 +4,8 @@ import { Image } from "expo-image";
 import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 
-import { API_ORIGIN } from "@/config";
 import { mediaHeaders } from "@/api/http";
+import { getApiOrigin } from "@/api/server";
 import { Icon } from "@/components/Icon";
 import { theme } from "@/theme";
 
@@ -28,7 +28,7 @@ function isConfiguredMediaUrl(value: string | null): value is string {
   if (!value) return false;
   try {
     const url = new URL(value);
-    return url.origin === new URL(API_ORIGIN).origin && !url.username && !url.password;
+    return url.origin === new URL(getApiOrigin()).origin && !url.username && !url.password;
   } catch {
     return false;
   }

@@ -2,6 +2,7 @@ import { Asset } from "expo-asset";
 import { File, Paths } from "expo-file-system";
 
 import { ApiRequestError, mediaHeaders } from "@/api/http";
+import { getServer } from "@/api/server";
 import { getSource } from "@/api/source";
 
 const PREPARE_ERROR = "Nu am putut pregăti piesa. Încearcă din nou.";
@@ -34,7 +35,8 @@ export async function fetchKitAudioFile({
     }
   }
 
-  const destination = new File(Paths.cache, `kit-audio-${cacheToken(token)}.m4a`);
+  const { id } = getServer();
+  const destination = new File(Paths.cache, `kit-audio-${id}-${cacheToken(token)}.m4a`);
   if (destination.exists) return destination.uri;
 
   try {

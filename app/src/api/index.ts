@@ -37,6 +37,7 @@ import type {
   TikTokVideosResponse,
 } from "@/api/types";
 import { ApiRequestError, request, uploadFanClipFile } from "@/api/http";
+import { getApiOrigin } from "@/api/server";
 import { getSource } from "@/api/source";
 import type { DemoAccess } from "@/api/access";
 
@@ -73,8 +74,9 @@ function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
 
 export const api = {
   async ping(access?: DemoAccess): Promise<PingResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(pingFixture);
-    const response = await request<unknown>("/api/ping", { access });
+    const response = await request<unknown>("/api/ping", { access }, origin);
     if (
       typeof response !== "object" ||
       response === null ||

@@ -1,7 +1,9 @@
 import * as SecureStore from "expo-secure-store";
 import { File, Paths } from "expo-file-system";
 
+import { getServer } from "@/api/server";
 import type { FanClipSource } from "@/api/types";
+import { SERVERS } from "@/config";
 
 export interface PendingFanClip {
   token: string;
@@ -35,7 +37,9 @@ const ALLOWED_KEYS = [
 ] as const;
 
 function storageKey(token: string): string {
-  return `${KEY_PREFIX}${token}`;
+  const { id } = getServer();
+  // Keep the original key for recordings made before server selection existed.
+  return id === SERVERS[0].id ? `${KEY_PREFIX}${token}` : `${KEY_PREFIX}${id}.${token}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,7 +123,10 @@ export async function savePendingClip(input: NewPendingFanClip): Promise<Pending
 }
 
 export async function readPendingClip(token: string): Promise<PendingFanClip | null> {
-  const key = storageKey(token);
+  return readPendingClipAtKey(storageKey(token), token);
+}
+
+async function readPendingClipAtKey(key: string, token: string): Promise<PendingFanClip | null> {
   const value = await SecureStore.getItemAsync(key);
   const record = parsePendingClip(value, token);
   if (value !== null && record === null) await SecureStore.deleteItemAsync(key);
@@ -128,27 +135,30 @@ export async function readPendingClip(token: string): Promise<PendingFanClip | n
 
 export async function updatePendingClipId(token: string, fanClipId: number): Promise<PendingFanClip | null> {
   if (!Number.isSafeInteger(fanClipId) || fanClipId <= 0) throw new TypeError("Invalid fan clip id.");
-  const record = await readPendingClip(token);
+  const key = storageKey(token);
+  const record = await readPendingClipAtKey(key, token);
   if (!record) return null;
   const updated = { ...record, fanClipId };
-  await SecureStore.setItemAsync(storageKey(token), JSON.stringify(updated));
+  await SecureStore.setItemAsync(key, JSON.stringify(updated));
   return updated;
 }
 
 export async function replacePendingClipRequestId(token: string, requestId: string): Promise<PendingFanClip | null> {
   if (!UUID_PATTERN.test(requestId)) throw new TypeError("Invalid fan clip request id.");
-  const record = await readPendingClip(token);
+  const key = storageKey(token);
+  const record = await readPendingClipAtKey(key, token);
   if (!record) return null;
   const updated = { ...record, requestId, fanClipId: null };
-  await SecureStore.setItemAsync(storageKey(token), JSON.stringify(updated));
+  await SecureStore.setItemAsync(key, JSON.stringify(updated));
   return updated;
 }
 
 export async function clearPendingClip(token: string): Promise<void> {
-  const record = await readPendingClip(token);
+  const key = storageKey(token);
+  const record = await readPendingClipAtKey(key, token);
   if (record) {
     const file = new File(record.fileUri);
     if (file.exists) file.delete();
   }
-  await SecureStore.deleteItemAsync(storageKey(token));
+  await SecureStore.deleteItemAsync(key);
 }
