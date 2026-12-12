@@ -1,6 +1,7 @@
 <?php
 
 use App\Campaigns\CampaignEntryController;
+use App\Campaigns\CampaignListController;
 use App\Campaigns\TikTokConnectController;
 use App\Kits\FanClipController;
 use App\Kits\KitController;
@@ -24,3 +25,4 @@ Route::get('/k/{token}/poster', [KitController::class, 'poster'])->name('kits.po
 Route::post('/fan-clips/{id}/entry', [CampaignEntryController::class, 'store'])->name('campaign-entries.store');
 Route::post('/fan-clips/{fanClip}/tiktok/connect', [TikTokConnectController::class, 'connect'])->name('fan-clips.tiktok.connect');
 Route::get('/fan-clips/{fanClip}/tiktok/videos', [TikTokConnectController::class, 'videos'])->name('fan-clips.tiktok.videos');
+Route::get('/campaigns', CampaignListController::class)->name('api.campaigns.index');

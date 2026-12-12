@@ -21,6 +21,7 @@ Actualizat: sâm. 12 dec., 16:43
 - Reparat 16:42: fragmentul audio al kitului ieșea **mut** pentru fragmente care încep mai târziu în piesă (`IssueKit`, căutarea după `-i` + fade pe ceasul piesei); test de regresie adăugat. **W trebuie să tragă `main`**: kiturile emise la el pentru astfel de fragmente dau clipuri de fan fără sunet și trebuie reemise.
 - Reparat 16:37: testele scriau în `storage/app` real (au stricat fișierele `demoKit001` și au șters fișierele clipului 1). Acum rulează pe un folder temporar (`web/tests/TestCase.php`). `demoKit001` a rămas stricat pe Mac-ul lui M; nu-l mai folosim.
 - Reparat 17:36 (observația lui W, prin orchestratorul aplicației): kiturile și campaniile piesei de scenă (`is_stage`) sunt ascunse conturilor din afara echipei pe `/campaigns`, `/campaigns/{id}`, acțiunile organizatorului și `/kits/{token}/live` (404). Kitul deschis cu tokenul (drumul fanului) nu e atins. Test: `tests/Feature/Campaigns/StageVisibilityTest.php`. De știut: pe kiturile care nu sunt de scenă, orice cont poate în continuare închide campania sau respinge înscrieri.
+- 17:45 · `GET /api/campaigns` pentru ecranul „Aplicația partenerului” din aplicație (cerută de orchestratorul aplicației, aprobată de M în thread-ul lui la 17:39); trecută în `plan/03`. Verificat pe `seed.test`: întoarce campania „Jackpot” (`KMZLD75UZA`) și pe cea de probă.
 
 ## În lucru
 - M filmează pe kitul `KMZLD75UZA`, postează pe TikTok cu `#seedfest` și se înscrie; apoi urmărim vizualizările până la demo.
@@ -36,6 +37,7 @@ Actualizat: sâm. 12 dec., 16:43
 - De la W: aceleași trei linii `TIKTOK_…` în `.env`-ul lui; calea `/tiktok/` fără parolă în politica ngrok; limitele de upload PHP mărite; `IssueKit::run` chemat la aprobare.
 
 ## Buguri și riscuri cunoscute
+- Testele de transcriere ale lui W (`WhisperTranscriberTest`) au picat o dată la rularea completă (4 erori, `file_get_contents` pe un fișier temporar) și au trecut la reluare și rulate singure. De urmărit; de spus lui W dacă se repetă.
 - **Pagina de avertizare ngrok în browser** (`ERR_NGROK_6024`, „Visit Site”): apare la orice pagină deschisă în browser prin tunel (login-ul TikTok din aplicație la `/tiktok/start` și `/tiktok/callback`, pagina kitului `/k/{token}`, pagina de proiector), fiindcă browserul nu trimite antetul `ngrok-skip-browser-warning`. Raportat de orchestratorul aplicației la 16:51; la fel pe tunelul lui W. Dispare doar cu un server stabil fără ngrok gratuit (hotărârea de hosting e a oamenilor). Până atunci: înainte de demo, deschide o dată adresa tunelului în Safari pe fiecare telefon de scenă și apasă „Visit Site” (neverificat că ține și în foaia de login a aplicației).
 - 16:51 · Traversarea din aplicație pe `KMZLD75UZA` (simulator) a ajuns până la pagina de login TikTok fără diferențe față de fixture-uri; restul cere contul lui M.
 - Cadrele din videoclipul „Jackpot” sunt late (1920×800); motorul le taie pe centru la 9:16, deci unele cadre prind prost subiectul. De refăcut cadrele gata tăiate pe verticală, în jurul subiectului.
@@ -47,6 +49,7 @@ Actualizat: sâm. 12 dec., 16:43
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
+- 17:36 · **Seed e un demo de integrare (M, în thread-ul aplicației):** ecranele fanului stau, ca idee, în aplicația altcuiva (de exemplu a unui festival); în campanie se intră cu un buton din acea aplicație sau cu QR-ul. Pe server: `GET /api/campaigns`; înscrierea în concurs trebuie să meargă și din pagina de browser a kitului.
 - 16:31 · **Piesa demo e The Motans – „Jackpot” (M).** M confirmă că avem aprobarea Global Records pentru piesă, versuri și videoclip; sursa e videoclipul oficial de pe YouTube. Prioritatea lui M: un clip real postat în seara asta, ca la demo să arătăm vizualizări reale. Materialele nu intră în Git (`plan/09`).
 - 16:10 · **Tunel propriu pentru partea lui M (M),** ca să nu mai depindem de tunelul lui W la probe: `https://rewrite-hedge-pretender.ngrok-free.dev` → `seed.test` pe Mac-ul lui M (ngrok, `--host-header=seed.test`). Parolă HTTP Basic peste tot, mai puțin `/tiktok/`; utilizatorul și parola stau doar în `~/.config/seed-tunnel/credentials.txt` pe Mac-ul lui M. `TIKTOK_REDIRECT_URI` din `web/.env` local arată spre acest tunel. Serverul pentru demo (al lui W sau al lui M) rămâne de hotărât.
 - 15:50 · **Implementatorii trec pe Sol ultrafast (M),** efort `high`; `xhigh` doar la accesul la clipuri private, login și coadă. MW5b rămâne pe Luna până termină, ca să nu-i pierdem munca.

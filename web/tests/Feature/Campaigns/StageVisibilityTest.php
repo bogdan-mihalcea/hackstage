@@ -79,6 +79,12 @@ it('hides stage kits and their campaigns from an account outside the team', func
 
     $this->get('/campaigns/'.$this->regularCampaign->id)->assertOk();
     $this->get('/campaigns/'.$this->stageCampaign->id)->assertNotFound();
+    $this->getJson('/api/campaigns')->assertOk()
+        ->assertJsonCount(1, 'campaigns')
+        ->assertJsonPath('campaigns.0.id', $this->regularCampaign->id)
+        ->assertJsonPath('campaigns.0.entry_open', true)
+        ->assertJsonPath('campaigns.0.kit.token', 'regularA01')
+        ->assertJsonPath('campaigns.0.kit.poster_url', null);
     $this->get('/kits/regularA01/live')->assertOk();
     $this->get('/kits/stageKitA1/live')->assertNotFound();
 
@@ -117,6 +123,13 @@ it('shows stage kits and campaigns to the team', function () {
         ->has('kits', 2));
     $this->get('/campaigns/'.$this->stageCampaign->id)->assertOk();
     $this->get('/kits/stageKitA1/live')->assertOk();
+
+    $this->regularCampaign->update(['status' => 'inchisa']);
+    $list = $this->getJson('/api/campaigns')->assertOk()->json('campaigns');
+    expect(array_column($list, 'id'))->toBe([$this->stageCampaign->id, $this->regularCampaign->id])
+        ->and($list[1]['entry_open'])->toBeFalse()
+        ->and(array_keys($list[0]))->toBe(['id', 'partner_name', 'title', 'reward', 'hashtag', 'ends_at', 'entry_open', 'kit'])
+        ->and(array_keys($list[0]['kit']))->toBe(['token', 'title', 'artist', 'poster_url']);
 });
 
 it('still opens a stage kit by its token for a fan', function () {
