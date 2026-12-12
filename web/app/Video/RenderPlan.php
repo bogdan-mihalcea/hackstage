@@ -298,15 +298,13 @@ class RenderPlan
         float $start,
         float $end,
         float $duration,
-    ): array
-    {
+    ): array {
         $font = resource_path('fonts/BricolageGrotesque-ExtraBold.ttf');
         $layout = $this->fitText($text, $font, 66, $this->safeTextWidth(), 3);
         $lineHeight = (int) round($layout['font_size'] * 1.5);
         $textHeight = $lineHeight * count($layout['lines']);
         $fadeHeight = 96;
         $canvasHeight = $textHeight + 2 * $fadeHeight;
-        $scale = 2;
         $lines = $this->layoutLyricWords($text, $font, $layout['font_size'], $this->safeTextWidth());
         $textTop = $fadeHeight;
         $centerY = $this->positionCenter($position);
