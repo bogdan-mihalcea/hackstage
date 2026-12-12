@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ApprovePanel from '@/components/story/ApprovePanel.vue';
 import ArrangePanel from '@/components/story/ArrangePanel.vue';
 import FanPanel from '@/components/story/FanPanel.vue';
@@ -11,11 +13,58 @@ const bars = Array.from({ length: 120 }, (_, index) => {
 });
 const labels = ['Încarci', 'AI-ul montează', 'Aprobi', 'Fanii filmează'];
 const activePanel = ref(0);
+const root = ref<HTMLElement | null>(null);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(root.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const section = root.value;
+        const track = section?.querySelector<HTMLElement>('.story-track');
+        const fill = section?.querySelector<HTMLElement>('.timeline-fill');
+        const playhead =
+            section?.querySelector<HTMLElement>('.timeline-playhead');
+        if (!section || !track || !fill || !playhead) return;
+
+        section.classList.add('is-horizontal');
+        const distance = () => track.scrollWidth - window.innerWidth;
+        gsap.to(track, {
+            x: () => -distance(),
+            ease: 'none',
+            scrollTrigger: {
+                trigger: section,
+                pin: true,
+                scrub: 0.6,
+                start: 'top top',
+                end: () => '+=' + distance() * 1.2,
+                invalidateOnRefresh: true,
+                anticipatePin: 1,
+                onUpdate: (self) => {
+                    const progress = self.progress;
+                    fill.style.clipPath = `inset(0 ${(1 - progress) * 100}% 0 0)`;
+                    playhead.style.left = `${progress * 100}%`;
+                    activePanel.value = Math.min(3, Math.floor(progress * 4));
+                },
+            },
+        });
+
+        return () => {
+            section.classList.remove('is-horizontal');
+            activePanel.value = 0;
+            fill.style.clipPath = 'inset(0 87.5% 0 0)';
+            playhead.style.left = '12.5%';
+        };
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
     <section
         id="cum-merge"
+        ref="root"
         class="story-scene relative overflow-hidden bg-night"
     >
         <header
@@ -35,7 +84,10 @@ const activePanel = ref(0);
             </div>
             <span
                 class="shrink-0 font-mono text-sm font-bold text-ink sm:text-base"
-                ><span class="step-counter">01</span> / 04</span
+                ><span class="step-counter">{{
+                    String(activePanel + 1).padStart(2, '0')
+                }}</span>
+                / 04</span
             >
         </header>
 
@@ -127,7 +179,7 @@ const activePanel = ref(0);
     padding-bottom: clamp(5rem, 12svh, 8rem);
 }
 
-.is-horizontal .panel-layout {
+.is-horizontal :deep(.panel-layout) {
     max-height: calc(100svh - 12rem);
     min-height: 0;
 }
