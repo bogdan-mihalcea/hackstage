@@ -3,6 +3,7 @@
 namespace App\Campaigns;
 
 use App\Kits\Kit;
+use App\Kits\KitActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,10 +103,7 @@ class CampaignWebController
             ->orderBy('id')
             ->get();
 
-        $openCount = $kit->opens()->count();
-        $clipCount = $kit->fanClips()->count();
-        $readyCount = $kit->fanClips()->where('status', 'gata')->count();
-        $savedCount = $kit->fanClips()->where('saved_count', '>', 0)->count();
+        $activity = KitActivity::counts($kit);
         $entryCount = (clone $entriesQuery)->count();
         $measuredCount = (clone $entriesQuery)->whereNotNull('metrics_at')->count();
         $totalViews = $measuredCount > 0
@@ -149,11 +147,11 @@ class CampaignWebController
             ]),
             'total_views' => $totalViews,
             'funnel' => [
-                'opens' => $openCount,
-                'scans' => $kit->opens()->where('entry', 'qr')->count(),
-                'clips' => $clipCount,
-                'ready' => $readyCount,
-                'saved' => $savedCount,
+                'opens' => $activity['opens'],
+                'scans' => $activity['qr_opens'],
+                'clips' => $activity['uploads'],
+                'ready' => $activity['ready'],
+                'saved' => $activity['saved'],
                 'entries' => $entryCount,
                 'measured' => $measuredCount,
             ],

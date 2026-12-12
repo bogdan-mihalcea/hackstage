@@ -15,7 +15,8 @@ Route::get('/tiktok/start', [TikTokConnectController::class, 'start'])->middlewa
 Route::get('/tiktok/callback', [TikTokConnectController::class, 'callback'])->name('tiktok.callback');
 Route::get('/k/{token}', KitPageController::class)->name('kits.show');
 
-Route::middleware('signed')->controller('App\Kits\KitLiveController')->group(function (): void {
-    Route::get('/wall/clips/{fanClip}/video', 'video')->name('wall.clips.video');
-    Route::get('/wall/clips/{fanClip}/poster', 'poster')->name('wall.clips.poster');
+Route::controller('App\Kits\KitLiveController')->group(function (): void {
+    Route::get('/kits/{token}/live', 'show')->name('kits.live');
+    Route::get('/wall/clips/{fanClip}/video', 'video')->middleware('signed')->name('wall.clips.video');
+    Route::get('/wall/clips/{fanClip}/poster', 'poster')->middleware('signed')->name('wall.clips.poster');
 });
