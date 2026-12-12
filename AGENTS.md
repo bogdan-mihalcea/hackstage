@@ -32,8 +32,10 @@ Commands (fill in once the projects exist):
 | Role | Model | `delegate_task` target |
 |---|---|---|
 | Orchestrator | Claude Fable 5.2 (thread model) | n/a |
-| Consultant ("Astra") | `gpt-6.3-astra` | `{providerInstanceId: "codex", model: "gpt-6.3-astra", options: {reasoningEffort: "high"}}`. Use `xhigh` only for hard debugging |
-| Implementer ("Luna") | `gpt-6-luna` | `{providerInstanceId: "codex", model: "gpt-6-luna", options: {reasoningEffort: "medium"}}`. Use `high` for delicate tasks (FFmpeg, camera, queue) |
+| Consultant ("Astra") | `gpt-6.3-astra` | `{providerInstanceId: "codex", model: "gpt-6.3-astra", options: {reasoningEffort: "xhigh", serviceTier: "priority"}}` |
+| Implementer ("Luna") | `gpt-6-luna` | `{providerInstanceId: "codex", model: "gpt-6-luna", options: {reasoningEffort: "xhigh", serviceTier: "priority"}}` |
+
+Always pass `serviceTier: "priority"` (Codex fast mode) on every Codex delegation: speed matters more than cost in this window.
 
 ---
 
@@ -84,7 +86,7 @@ Every consult is a new `delegate_task` with `role: "review"`, `"design"` or `"re
 - Run at most **2 implementers in parallel per track**, on disjoint areas (for example the video engine vs Vue pages), each with `isolation: "worktree"`.
   A single active implementer may work in the shared checkout.
 - **Commit before any `isolation: "worktree"` delegation.** Worktrees start from the last commit, so uncommitted edits stay out.
-- Escalation: after 2 failures, the consultant diagnoses. If the problem is genuinely hard, you may hand the task to the consultant model as an implementer (`role: "implementation"`, `reasoningEffort: "high"`).
+- Escalation: after 2 failures, the consultant diagnoses. If the problem is genuinely hard, you may hand the task to the consultant model as an implementer (`role: "implementation"`, `reasoningEffort: "xhigh"`, `serviceTier: "priority"`).
 
 ### Implementer brief template
 ```
