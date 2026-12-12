@@ -37,7 +37,8 @@ export const theme = {
     pill: 999,
   },
   fonts: {
-    title: systemFont,
+    title: "BricolageGrotesque_800ExtraBold",
+    titleSemi: "BricolageGrotesque_600SemiBold",
     body: systemFont,
   },
 } as const;

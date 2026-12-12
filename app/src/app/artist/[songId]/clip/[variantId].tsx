@@ -614,7 +614,6 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.title,
     fontSize: 27,
     lineHeight: 34,
-    fontWeight: "800",
   },
   formatBadge: {
     minHeight: 38,

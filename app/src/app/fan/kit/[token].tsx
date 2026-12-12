@@ -262,7 +262,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 27,
-    fontWeight: "800",
     lineHeight: 34,
   },
   kitMeta: {

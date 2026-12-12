@@ -537,7 +537,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 27,
-    fontWeight: "800",
     flexShrink: 1,
   },
   artist: {
@@ -662,7 +661,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 19,
-    fontWeight: "800",
   },
   fragmentMeta: {
     color: theme.colors.violet,

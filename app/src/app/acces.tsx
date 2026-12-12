@@ -169,7 +169,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 28,
-    fontWeight: "800",
     textAlign: "center",
   },
   explanation: {

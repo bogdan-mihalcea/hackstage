@@ -4,8 +4,10 @@ This project started from the public `create-expo-app` default template (MIT).
 
 | Name | Version | Licence |
 | --- | --- | --- |
+| @expo-google-fonts/bricolage-grotesque | 0.4.2 | MIT |
 | @expo/ui | 58.1.2 | MIT |
 | @types/react | 19.3.3 | MIT |
+| Bricolage Grotesque | v10 | SIL OFL 1.1 |
 | expo | 58.1.3 | MIT |
 | expo-audio | 58.0.12 | MIT |
 | expo-camera | 58.0.15 | MIT |

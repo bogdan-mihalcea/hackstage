@@ -263,7 +263,6 @@ const styles = StyleSheet.create({
     color: theme.colors.pink,
     fontFamily: theme.fonts.title,
     fontSize: 28,
-    fontWeight: "800",
   },
   cameraStage: {
     flex: 1,

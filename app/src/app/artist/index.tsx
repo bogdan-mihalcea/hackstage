@@ -140,7 +140,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 30,
-    fontWeight: "800",
   },
   state: {
     flex: 1,
@@ -189,7 +188,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 18,
-    fontWeight: "700",
   },
   artist: {
     color: theme.colors.muted,

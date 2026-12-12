@@ -184,14 +184,12 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 46,
-    fontWeight: "800",
     textAlign: "center",
   },
   slogan: {
     color: theme.colors.text,
     fontFamily: theme.fonts.title,
     fontSize: 23,
-    fontWeight: "700",
     textAlign: "center",
   },
   actions: {
