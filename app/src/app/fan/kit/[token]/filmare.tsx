@@ -399,7 +399,8 @@ export default function FanFilmingScreen() {
       const result = await launchImageLibraryAsync({
         mediaTypes: ["videos"],
         allowsMultipleSelection: false,
-        allowsEditing: false,
+        allowsEditing: true,
+        videoMaxDuration: kit.limits.max_seconds,
       });
       if (result.canceled || sequence !== selectionSequenceRef.current) return;
       const asset = result.assets[0];
