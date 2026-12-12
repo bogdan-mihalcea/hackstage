@@ -54,7 +54,7 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## În lucru
 
-- Nimic delegat acum (17:10). Așteaptă răspunsul lui W: funcția de import al piesei din link (YouTube / Spotify / Apple Music) și două rânduri în `web/phpunit.xml`.
+- **Importul piesei din link** (YouTube, YouTube Music, Spotify, Apple Music; aprobat de W la 17:10), delegat la 17:20, `taskId` `node:delegated-task:command%3Amcp%3A5a9e00f7-5c3c-4028-90fb-605f003fc1ed%3Adelegate-task%3A2e92d186-67fc-44f1-95c1-8185cb6e83b2`. Oprit implicit (`SEED_LINK_IMPORT`), doar pentru contul echipei, cu bifă de drepturi; ruta `POST /songs/import`, coloana `songs.import_source`. După el: verificare făcută de orchestrator și consult pe acces (import + regula „local = echipă”).
 - **Piesa de scenă e încărcată (17:05): piesa 3, „Jackpot” / The Motans, `is_stage`.** Sunet luat de pe YouTube la cererea lui W, încărcat prin formularul din studio fără LRC, transcris cu Whisper (63 de rânduri, ~25 s), lot cu AI (`codex`) gata în 31 s: fragmentele `vers` 102,76–111,14 și `refren` 119,5–132,5. Contul `demo` primește 404. **Versurile transcrise au greșeli**: W le corectează în „Verifică versurile” (`/songs/3`, prin tunel, cu contul echipei) sau dă versurile scrise; apoi lotul se regenerează. Imaginile sunt tot cele generate cu AI.
 
 ## Urmează
@@ -66,9 +66,8 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## Bug-uri cunoscute
 
-- **Testele citesc `web/.env`:** cu `SEED_TEAM_USERS` setat local, `VersionMediaTest` pică (cere fără cont un fișier fără versiune → 404). Trec cu `SEED_TEAM_USERS= SEED_WHISPER=false php artisan test`. Remediul (două rânduri `<env>` în `web/phpunit.xml`) a fost refuzat de sistemul de permisiuni; așteaptă acordul lui W.
+- Un client care trimite antete `X-Forwarded-*` goale primește 500 (Symfony, `Request.php:1039`), înainte de codul nostru; nu dă acces la nimic.
 - De spus lui M (din consult): un kit emis pentru o versiune a piesei de scenă se poate deschide de oricine are tokenul, inclusiv de evaluatori (`/api/k/{token}/open`, `/k/{token}`); tokenul nu apare în listele evaluatorilor.
-- `http://seed.test` fără tunel nu trimite cont, deci copia de scenă nu se vede local; se lucrează pe ea prin tunel, cu contul echipei.
 
 - **Codex răspunde uneori cu 429 (limită de trafic), pe model.** La 16:10 `gpt-6.2-sol` era limitat (apelurile expirau la 20 s, răspundeau regulile), iar `gpt-6-luna` mergea în 6–10 s; de aceea AI-ul produsului e pe Luna. Apelul se oprește acum la primul eveniment de eroare (~4 s) și răspunde „AI simulat”. Agenții de cod pe același cont consumă aceeași limită: **fără agenți Codex porniți în timpul demo-ului.** Nivelul `ultrafast` nu a ajutat.
 
@@ -82,6 +81,7 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## Decizii
 
+- **Cererile făcute direct pe laptopul cu serverul contează drept echipă (17:12, `SEED_LOCAL_IS_TEAM=true` în `.env`-ul local; implicit oprit).** W nu vedea piesa de scenă pe `http://seed.test`, iar paginile prin tunel n-au stiluri cât rulează serverul de dev. Regula: fără cont, fără antete `X-Forwarded-*` / `Forwarded` / `X-Real-IP` și de pe adresa de loopback. Verificat: local se vede „Jackpot”; prin tunel `demo` primește 404 pe studio, pagină și lot, fără parolă 401; local cu `X-Forwarded-For` trimis de mână → 404. Testele nu mai citesc din `.env` echipa, Whisper, regula locală și importul (`phpunit.xml`, cu acordul lui W): `php artisan test` trece simplu (211).
 - **Sunetul piesei de scenă e luat de pe YouTube (decizia lui W, 17:00: „ia tu sunetul de pe yt”)**, clipul oficial „Jackpot” de pe canalul trupei, cu `uvx --python 3.12 --from yt-dlp --with certifi yt-dlp` (Python-ul sistemului pică la verificarea certificatelor; verificarea nu se dezactivează). Fișierul stă în `web/storage/app/private/stage-song/` (în afara Git) și se șterge, cu clipurile lui, la sfârșitul evenimentului. Formularul din studio acceptă acum M4A recunoscut ca `video/mp4`.
 - **Transcrierea cu Whisper se construiește acum (cererea lui W, 16:49)**, deși era la nivelul 2: piesa reală vine fără LRC. Probat de orchestrator: `uvx --python 3.12 --from mlx-whisper mlx_whisper`, modelul `mlx-community/whisper-large-v3-turbo` deja în cache, 7 s de vorbire în română transcrise în 5 s, cu diacritice și timpi pe cuvânt. Rulează local; sunetul nu pleacă de pe server. Licențe de declarat: mlx-whisper (MIT), modelul Whisper (MIT).
 - **Piesa de scenă poate fi una The Motans (W, după discuția cu organizatorul: orice piesă lansată de Global Records).** Recomandarea orchestratorului: doar pe înregistrarea `is_stage`, cu acord scris (montaj, versuri, publicarea pitch-ului), fișier audio de la organizator sau label, fără imagini AI care seamănă cu trupa, fără piesa în repo; de lămurit dacă versurile pot ajunge la furnizorul AI. Decizia rămâne a oamenilor.
