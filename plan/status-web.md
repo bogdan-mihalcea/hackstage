@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 16:18.
+Actualizat: sâmbătă, 12 dec, 16:49.
 
 ## Blocul curent
 
@@ -51,7 +51,8 @@ Actualizat: sâmbătă, 12 dec, 16:18.
 
 ## În lucru
 
-- Nimic delegat acum.
+- [delegat ~16:25, gpt-6.2-sol ultrafast, `taskId` …f2207749-ef1b-40aa-a9f1-46e42be739e0] Protecția înregistrării de scenă (doi utilizatori de hosting, `is_stage`, `SEED_TEAM_USERS`) și stările finale la eșec (nimic nu rămâne „în lucru”).
+- [delegat 16:49, gpt-6.2-sol ultrafast, `taskId` …b1c4bea4-ff6a-41f1-8918-a2d43f432965] Transcrierea cu MLX Whisper local când piesa nu are LRC (`web/app/Lyrics/`, `SEED_WHISPER=1`), cu regulile de rânduri din `plan/04` și refrenul automat.
 
 ## Urmează
 
@@ -73,6 +74,9 @@ Actualizat: sâmbătă, 12 dec, 16:18.
 - Implementatorul (gpt-6-luna, xhigh) a expirat la o sarcină mare dată dintr-o bucată. Sarcinile se dau în pași mici, cu commit după fiecare.
 
 ## Decizii
+
+- **Transcrierea cu Whisper se construiește acum (cererea lui W, 16:49)**, deși era la nivelul 2: piesa reală vine fără LRC. Probat de orchestrator: `uvx --python 3.12 --from mlx-whisper mlx_whisper`, modelul `mlx-community/whisper-large-v3-turbo` deja în cache, 7 s de vorbire în română transcrise în 5 s, cu diacritice și timpi pe cuvânt. Rulează local; sunetul nu pleacă de pe server. Licențe de declarat: mlx-whisper (MIT), modelul Whisper (MIT).
+- **Piesa de scenă poate fi una The Motans (W, după discuția cu organizatorul: orice piesă lansată de Global Records).** Recomandarea orchestratorului: doar pe înregistrarea `is_stage`, cu acord scris (montaj, versuri, publicarea pitch-ului), fișier audio de la organizator sau label, fără imagini AI care seamănă cu trupa, fără piesa în repo; de lămurit dacă versurile pot ajunge la furnizorul AI. Decizia rămâne a oamenilor.
 
 - **AI-ul rulează prin Codex CLI de pe laptop, nu cu o cheie în `.env` (decizia lui W, 15:54).** Testat de orchestrator: o corectură a întors operații valide în ~10 s. Consecințe: (1) eticheta cinstită e `codex`, nu `claude`; aplicația lui M afișează „Claude” pentru orice nu e `simulat` și are tipurile `claude | simulat` → **de anunțat lui M** (schimbare de contract și de text); `plan/06` scrie „Claude”. (2) AI-ul merge doar cât serverul e pe acest laptop, cu CLI-ul autentificat; pe un hosting fără CLI rămâne „AI simulat”.
 
