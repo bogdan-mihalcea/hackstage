@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 00:21
+Actualizat: dum. 13 dec., 00:24
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -102,7 +102,8 @@ Actualizat: dum. 13 dec., 00:21
 - 00:20 · Release `b39c5bf` cu toate cele șapte idei instalat pe iPhone-ul lui Bogdan. TypeScript, `git diff --check`, build-ul Xcode, semnătura și prezența „MY CLIPS” în pachet au trecut. Nu am văzut ecranul telefonului. Metro de test de pe 8095 și 8097 oprite.
 
 ## În lucru
-- Nicio sarcină activă. Paleta rămâne cea din direcția A până la decizia lui M.
+- A23 · Tema studioului web pe ecranele Seed, inclusiv fan, istoric, setări și artist (Sol, `taskId` …56e665da-8e39-4682-84ba-624b5656184c).
+- A24 · Iconița iOS și ecranul de pornire (Sol, `taskId` …8efc5fdd-36fb-4916-98e8-57c49dd26437). Verificăm resursele generate de Expo și pornirea în Release.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -138,6 +139,7 @@ Actualizat: dum. 13 dec., 00:21
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 00:21 · M a aprobat paleta și direcția de design ale studioului web. Folosim tema festivalului și simbolul cu vlăstar din antetul studioului. Păstrăm fluxurile mobile și comenzile native.
 - 00:20 · Istoricul păstrează ultimele 20 de intrări pentru fiecare fan, sursă și server. Doar datele de identificare ale clipului, fără adrese media sau copii MP4 suplimentare, pentru a păstra controlul accesului pe server.
 - 00:04 · M a amânat doar paleta până se stabilizează cea de pe web. Dezvoltarea și verificările pe telefon continuă.
 - 22:42 · Direcția de design pentru ecranele Seed: **A** (aceeași paletă mov/roz și Bricolage, doar așezare nouă), decizia lui M, ca aplicația să rămână consistentă cu studioul web. Respinse: B (lime și font lat) și C (culorile partenerului).
