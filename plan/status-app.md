@@ -47,7 +47,6 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 ## În lucru
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
-- 17:31 · Observația lui W despre `/campaigns` (kiturile piesei de scenă vizibile conturilor de evaluator) e trimisă orchestratorului de server, cu locul din cod; aplicația nu are nimic de schimbat.
 - M: aplicația se mută curând pe serverul lui W („Principal” în ecranul de acces). Acolo trebuie probat din nou drumul fanului și TikTok.
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
