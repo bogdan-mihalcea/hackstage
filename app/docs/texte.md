@@ -776,6 +776,7 @@ La eticheta AI a rezultatului, există o diferență de verificat cu W. Ecranul 
 | Încărcare | Lipsește | Încarc campaniile… | |
 | Listă goală | Lipsește | Nicio campanie deschisă acum.<br>Dacă ai un cod QR, scanează-l. | |
 | Eroare | Lipsește | `{mesaj}` | Se aplică erorile comune. |
+| Eroare · 404 | Lipsește | Nu pot încărca campaniile acum. Încearcă din nou. | Tunel oprit sau server fără rută; nu se arată lista goală. |
 | Reluare | Lipsește | Încearcă din nou | |
 | Scanare | Lipsește | Scanează un cod QR | Deschide scanerul. |
 | Subsol | Lipsește | Clipurile se fac cu Seed, în aplicația partenerului. | |

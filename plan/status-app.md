@@ -66,6 +66,7 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- 18:12 · Tunelul de pe Mac-ul lui M s-a oprit pe la 18:10, la limita de două ore a sarcinilor orchestratorului de server; M îl pornește din terminalul lui. Cât e oprit, aplicația primește 404 de la ngrok pe „Rezervă”. Ecranul de campanii arăta atunci „Nicio campanie deschisă acum.”, ca și cum n-ar exista campanii; reparat: la 404 arată „Nu pot încărca campaniile acum. Încearcă din nou.” cu „Încearcă din nou” (verificat pe simulator, cu tunelul oprit). Nereparat: un cod QR scanat cu tunelul oprit primește tot mesajul de link nevalid.
 - 17:55 · Metro-ul de probă al orchestratorului (8082) rulează din nou, din worktree-ul de probă, cu acordul lui M (cel vechi s-a oprit la 17:53, la limita de două ore). Se oprește singur pe la 19:55.
 - 16:49 · **Capcană de demo:** în foaia de autentificare, înaintea login-ului TikTok apare pagina de avertizare ngrok (`ERR_NGROK_6024`, „You are about to visit…”, butonul „Visit Site”), fiindcă browserul nu poate trimite antetul `ngrok-skip-browser-warning`. Apare la orice tunel ngrok gratuit, deci și la al lui W. De probat: dacă, după un „Visit Site” făcut o dată în Safari pe telefon, pagina nu mai apare în foaia aplicației.
 - 16:35 · Reparat pe server (M): testele nu mai scriu în stocarea reală; `demoKit001` rămâne stricat, se folosește `KMZLD75UZA`.
@@ -88,6 +89,7 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 18:12 · Un 404 la `GET /api/campaigns` e eroare, nu listă goală. De ce: ruta e acum în contract, iar lista goală ascundea un tunel oprit sau un server neadus la zi.
 - 17:50 · **M: aplicația mobilă arată doar aplicația partenerului;** partea artistului („Piesele tale”, lotul, corectura, aprobarea, QR-ul kitului) se arată pe desktop, în studioul web. Pentru W: drumul de demo al artistului trece acum prin web, deci corectura cu „Ce am înțeles”, aprobarea și QR-ul trebuie să meargă acolo. Ecranele artistului din aplicație rămân ca rezervă (decizia orchestratorului), în „Setări demo”.
 - 17:43 · Tăierea filmării se face cu pasul de tăiere al iOS, nu cu un ecran propriu: merge azi, fără modul nativ nou și fără tăiere pe server. Potrivirea cu piesa se face într-o previzualizare înainte de trimitere (A5). Un ecran propriu de tăiere, cu piesa în timp real, rămâne pentru după demo.
 - 17:38 · **M: Seed e un demo de integrare.** Ecranele fanului stau, ca idee, în aplicația altcuiva (de exemplu a unui festival); în campanie se intră cu un buton din acea aplicație sau cu QR-ul. Aplicația arată asta printr-un ecran de aplicație-gazdă simulat, etichetat ca simulare; nu pretindem integrări reale și nu folosim branduri reale.

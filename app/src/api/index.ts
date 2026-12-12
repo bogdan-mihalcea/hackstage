@@ -143,7 +143,10 @@ export const api = {
       const campaigns = items.map(readCampaign).filter((item) => item !== null);
       return { campaigns };
     } catch (error) {
-      if (error instanceof ApiRequestError && error.status === 404) return { campaigns: [] };
+      // A 404 is an offline tunnel or a server without the route, never "no campaigns".
+      if (error instanceof ApiRequestError && error.status === 404) {
+        throw new ApiRequestError("Nu pot încărca campaniile acum. Încearcă din nou.", "server", 404);
+      }
       throw error;
     }
   },
