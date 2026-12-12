@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 15:36
+Actualizat: sâm. 12 dec., 15:40
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -13,7 +13,7 @@ Actualizat: sâm. 12 dec., 15:36
 - Site local pe Mac-ul lui M: https://seed.test (Yerd, din checkout-ul comun, SQLite). Limitele de upload PHP din Yerd: 200M / 210M.
 
 ## În lucru
-- MW5 · „Conectează TikTok” (`/api/fan-clips/{id}/tiktok/connect`, `/tiktok/start`, `/tiktok/callback`), citirea vizualizărilor prin Display API, `campaigns:refresh-metrics` — Luna, checkout-ul comun — `taskId`: `node:delegated-task:command%3Amcp%3A0f5dbc53-f283-4f4f-828a-a028d907f61e%3Adelegate-task%3Afaa5e130-e617-4fd9-8b67-3af2aefae3c3`
+- MW5b · „Conectează TikTok” întâi, apoi alegerea postării din lista contului (cu sugestie automată), verificarea că postarea e a contului, citirea vizualizărilor, `campaigns:refresh-metrics` — Luna, checkout-ul comun — `taskId`: `node:delegated-task:command%3Amcp%3A0f5dbc53-f283-4f4f-828a-a028d907f61e%3Adelegate-task%3A9da9e54f-75fb-48ba-8911-5b47cb6dbe0d`. (MW5 a fost anulat după câteva minute, când M a schimbat ordinea; fișierele lui necomise au rămas în checkout și sunt preluate.)
 
 ## Urmează (în ordine)
 1. MW6 · invitația din browser `/k/{token}` (prototipul de predare, fără APK).
@@ -30,5 +30,6 @@ Actualizat: sâm. 12 dec., 15:36
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
+- 16:45 · **Ordinea pentru fan (M):** întâi contul TikTok conectat (o dată pe telefon), apoi postarea. Fanul nu lipește linkul: își alege postarea din lista contului, cu cea potrivită sugerată automat (postată după clip, durată apropiată, hashtag); linkul rămâne rezervă. Postarea trebuie să fie a contului conectat. Contractul e în `plan/03`.
 - Deciziile de direcție de până la 15:15 sunt în `plan/status-app.md` (poziționarea, împărțirea serverului, campaniile măsurate prin TikTok).
 - 16:05 · Fișier de stare separat pentru partea de server a lui M, fiindcă două orchestratoare scriau în `plan/status-app.md` și apăreau conflicte.
