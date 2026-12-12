@@ -23,12 +23,22 @@ class TikTokConnectController
             return response()->json(['message' => 'Clipul nu există sau nu e al tău.'], 404);
         }
 
+        $return = $request->json('return', 'aplicatie');
+        if (! in_array($return, ['aplicatie', 'browser'], true)) {
+            return response()->json(['message' => 'Alege unde te întorci după conectare.'], 422);
+        }
+
         if (! $this->configured()) {
             return response()->json(['message' => 'Conectarea TikTok nu este configurată pe server.'], 503);
         }
 
+        $parameters = ['fanClip' => $clip->id];
+        if ($request->json()->has('return')) {
+            $parameters['return'] = $return;
+        }
+
         return response()->json([
-            'url' => URL::temporarySignedRoute('tiktok.start', now()->addMinutes(10), ['fanClip' => $clip->id]),
+            'url' => URL::temporarySignedRoute('tiktok.start', now()->addMinutes(10), $parameters),
         ]);
     }
 
@@ -106,12 +116,13 @@ class TikTokConnectController
     public function start(Request $request): RedirectResponse|Response
     {
         if (! $this->configured()) {
-            return $this->page('Conectarea TikTok nu este disponibilă acum. Încearcă din nou din aplicație.', null);
+            return $this->failed('Conectarea TikTok nu este disponibilă acum.');
         }
 
+        $return = $request->query('return', 'aplicatie');
         $clip = FanClip::query()->with('kitOpen')->find((int) $request->query('fanClip'));
-        if ($clip === null || $clip->kitOpen === null) {
-            return $this->page('Linkul de conectare nu mai este valid. Încearcă din nou din aplicație.', null);
+        if ($clip === null || $clip->kitOpen === null || ! in_array($return, ['aplicatie', 'browser'], true)) {
+            return $this->failed('Linkul de conectare nu mai este valid.');
         }
 
         $state = Crypt::encryptString(json_encode([
@@ -119,6 +130,7 @@ class TikTokConnectController
             'key_hash' => $clip->kitOpen->key_hash,
             'nonce' => bin2hex(random_bytes(24)),
             'expires_at' => now()->addMinutes(10)->timestamp,
+            'return' => $return,
         ], JSON_THROW_ON_ERROR));
 
         $authorizeUrl = 'https://www.tiktok.com/v2/auth/authorize/?'.http_build_query([
@@ -134,42 +146,49 @@ class TikTokConnectController
 
     public function callback(Request $request): Response
     {
-        $error = $request->query('error');
-        if (is_string($error) && $error !== '') {
-            $description = strtolower((string) $request->query('error_description'));
-            $denied = $error === 'access_denied'
-                || str_contains($description, 'denied')
-                || str_contains($description, 'cancel');
-            $message = $denied
-                ? 'Ai anulat conectarea contului TikTok.'
-                : 'TikTok nu a aprobat conectarea ('.self::safeCode($error).').';
-
-            return $this->page($message.' Încearcă din nou din aplicație.', null);
-        }
-
+        $error = $this->callbackError($request);
         $state = $request->query('state');
         $code = $request->query('code');
-        if (! is_string($state) || ! is_string($code) || $code === '' || ! $this->configured()) {
-            return $this->page('Linkul de conectare a expirat sau nu este valid. Încearcă din nou din aplicație.', null);
+        $invalid = 'Linkul de conectare a expirat sau nu este valid.';
+        $cannotExchange = ! is_string($code) || $code === '' || ! $this->configured();
+        if (! is_string($state)) {
+            return $this->failed($error ?? $invalid);
         }
 
+        $kitToken = null;
+        $failure = $error ?? ($cannotExchange ? $invalid : 'Nu am putut finaliza conectarea la TikTok.');
         try {
             $payload = json_decode(Crypt::decryptString($state), true, flags: JSON_THROW_ON_ERROR);
-            if (! is_array($payload)
-                || ! is_numeric($payload['fan_clip_id'] ?? null)
+            if (! is_array($payload)) {
+                return $this->failed($error ?? $invalid);
+            }
+            $payload += ['return' => 'aplicatie'];
+            if (! is_numeric($payload['fan_clip_id'] ?? null)
                 || ! is_string($payload['key_hash'] ?? null)
                 || preg_match('/^[a-f0-9]{64}$/', $payload['key_hash']) !== 1
                 || ! is_string($payload['nonce'] ?? null)
                 || preg_match('/^[a-f0-9]{48}$/', $payload['nonce']) !== 1
                 || ! is_numeric($payload['expires_at'] ?? null)
-                || (int) $payload['expires_at'] < now()->timestamp) {
-                return $this->page('Linkul de conectare a expirat sau nu este valid. Încearcă din nou din aplicație.', null);
+                || ! in_array($payload['return'], ['aplicatie', 'browser'], true)) {
+                return $this->failed($error ?? $invalid);
+            }
+
+            $expired = (int) $payload['expires_at'] < now()->timestamp;
+            if ($payload['return'] === 'aplicatie' && ($error !== null || $cannotExchange || $expired)) {
+                return $this->failed($error ?? $invalid);
             }
 
             $clip = FanClip::query()->with('kitOpen')->find((int) $payload['fan_clip_id']);
             if ($clip === null || $clip->kitOpen === null
                 || ! hash_equals($clip->kitOpen->key_hash, $payload['key_hash'])) {
-                return $this->page('Nu am găsit clipul legat de acest cont. Încearcă din nou din aplicație.', null);
+                return $this->failed($error ?? ($cannotExchange || $expired ? $invalid : 'Nu am găsit clipul legat de acest cont.'));
+            }
+            if ($payload['return'] === 'browser') {
+                $kitToken = $clip->kit?->token;
+            }
+
+            if ($error !== null || $cannotExchange || $expired) {
+                return $this->failed($error ?? $invalid, $kitToken);
             }
 
             $tokenResponse = Http::asForm()->timeout(5)->post('https://open.tiktokapis.com/v2/oauth/token/', [
@@ -186,7 +205,7 @@ class TikTokConnectController
                 || ! is_string($tokens['open_id'] ?? null)) {
                 $code = self::safeCode(is_array($tokens) ? ($tokens['error'] ?? null) : null);
 
-                return $this->page('TikTok nu a putut confirma accesul ('.$code.'). Încearcă din nou din aplicație.', null);
+                return $this->failed('TikTok nu a putut confirma accesul ('.$code.').', $kitToken);
             }
 
             $userResponse = Http::withToken($tokens['access_token'])->timeout(5)
@@ -198,7 +217,7 @@ class TikTokConnectController
                 || $user['open_id'] !== $tokens['open_id']) {
                 $apiCode = is_array($userData) ? ($userData['error']['code'] ?? null) : null;
 
-                return $this->page('Nu am putut citi numele contului TikTok ('.self::safeCode($apiCode).'). Încearcă din nou din aplicație.', null);
+                return $this->failed('Nu am putut citi numele contului TikTok ('.self::safeCode($apiCode).').', $kitToken);
             }
 
             $account = DB::transaction(function () use ($payload, $tokens, $user): TikTokAccount {
@@ -224,10 +243,28 @@ class TikTokConnectController
                 return $account;
             });
 
-            return $this->page('Contul TikTok e conectat.', (int) $clip->id, $account->display_name);
+            return $this->page('Contul TikTok e conectat.', (int) $clip->id, $account->display_name, $kitToken);
         } catch (Throwable) {
-            return $this->page('Nu am putut finaliza conectarea la TikTok. Încearcă din nou din aplicație.', null);
+            return $this->failed($failure, $kitToken);
         }
+    }
+
+    private function callbackError(Request $request): ?string
+    {
+        $error = $request->query('error');
+        if (! is_string($error) || $error === '') {
+            return null;
+        }
+
+        $description = $request->query('error_description');
+        $description = is_string($description) ? strtolower($description) : '';
+        $denied = $error === 'access_denied'
+            || str_contains($description, 'denied')
+            || str_contains($description, 'cancel');
+
+        return $denied
+            ? 'Ai anulat conectarea contului TikTok.'
+            : 'TikTok nu a aprobat conectarea ('.self::safeCode($error).').';
     }
 
     private function ownedClip(Request $request, int $id): ?FanClip
@@ -251,12 +288,22 @@ class TikTokConnectController
             && is_string(config('tiktok.redirect_uri')) && config('tiktok.redirect_uri') !== '';
     }
 
-    private function page(string $message, ?int $clipId, ?string $displayName = null): Response
+    private function failed(string $message, ?string $kitToken = null): Response
+    {
+        return $this->page($kitToken === null ? $message.' Încearcă din nou din aplicație.' : $message, null, kitToken: $kitToken);
+    }
+
+    private function page(string $message, ?int $clipId, ?string $displayName = null, ?string $kitToken = null): Response
     {
         $heading = $message === 'Contul TikTok e conectat.' ? $message : 'Conectarea nu a fost finalizată.';
         $content = $displayName === null ? '<p class="muted">'.e($message).'</p>' : '<p class="muted">'.e($displayName).'</p>';
         $backUrl = $clipId === null ? 'seed://tiktok-conectat' : 'seed://tiktok-conectat?clip='.$clipId;
-        $html = '<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($heading).'</title><style>body{margin:0;min-height:100vh;background:#101014;color:#f8f7f4;font:16px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px;box-sizing:border-box}.card{width:min(100%,390px);box-sizing:border-box;background:#1a1a20;border:1px solid #34343d;border-radius:28px;padding:28px}.brand{color:#c6ff6b;font-size:12px;font-weight:800;letter-spacing:.18em}h1{font-size:28px;line-height:1.15;margin:18px 0 10px}.muted{color:#b5b3c0}a{display:block;text-align:center;background:#c6ff6b;color:#171719;text-decoration:none;font-weight:800;border-radius:999px;padding:14px;margin-top:24px}</style></head><body><main class="card"><p class="brand">SEED · TIKTOK</p><h1>'.e($heading).'</h1>'.$content.'<a href="'.e($backUrl).'">Înapoi în Seed</a></main></body></html>';
+        $backLabel = 'Înapoi în Seed';
+        if ($kitToken !== null) {
+            $backUrl = route('kits.show', ['token' => $kitToken, 'tiktok' => $clipId === null ? 'esec' : 'conectat']);
+            $backLabel = 'Înapoi la clipul tău';
+        }
+        $html = '<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($heading).'</title><style>body{margin:0;min-height:100vh;background:#101014;color:#f8f7f4;font:16px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:24px;box-sizing:border-box}.card{width:min(100%,390px);box-sizing:border-box;background:#1a1a20;border:1px solid #34343d;border-radius:28px;padding:28px}.brand{color:#c6ff6b;font-size:12px;font-weight:800;letter-spacing:.18em}h1{font-size:28px;line-height:1.15;margin:18px 0 10px}.muted{color:#b5b3c0}a{display:block;text-align:center;background:#c6ff6b;color:#171719;text-decoration:none;font-weight:800;border-radius:999px;padding:14px;margin-top:24px}</style></head><body><main class="card"><p class="brand">SEED · TIKTOK</p><h1>'.e($heading).'</h1>'.$content.'<a href="'.e($backUrl).'">'.$backLabel.'</a></main></body></html>';
 
         return response($html)->header('Content-Type', 'text/html; charset=UTF-8');
     }
