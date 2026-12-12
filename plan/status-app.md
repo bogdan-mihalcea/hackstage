@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 13:35
+Actualizat: sâm. 12 dec., 13:45
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -22,9 +22,10 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T11 · „Clipul tău e gata” (5e0c7a6). Verificat pe simulator, pe date de probă, tot drumul fanului: link → invitație → galerie → trimitere → „Montez clipul…” → clipul se redă; „Salvează în galerie” cere doar dreptul de adăugare („Allow Seed to add photos and videos…”) și ajunge la „Salvat în galerie ✓”; „Distribuie” deschide foaia nativă cu fișierul video; bifa de acord se pune prin `setConsent`. Neverificat: descărcarea clipului real de pe server cu cheia de fan.
 - T13 · fontul de titluri Bricolage Grotesque 600/800, ca pe web, încărcat la rulare (eca710b); eroarea de la „Aprobă” apare deasupra barei de jos; câmpul de corectură nu mai subliniază cuvintele. Verificat pe simulator: titlurile și diacriticele apar în fontul nou pe ecranul rolului și pe lot. După `git pull` e nevoie de `npm install` în `app/` (un pachet nou).
 - T12 · camera din aplicație, `/fan/kit/[token]/camera` (7ce09b9, 8c29058): pregătirea piesei în cache, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere. Proba de captură pe „Bogdan's iPhone” (iPhone 15 Pro Max), pe date de probă, ~13:10 (spus de M): numărătoarea merge, **nu apare cererea de microfon**, tonul de probă se aude în timpul filmării, **și pe silențios**. Confirmat tot de M, ~13:25: rândul de versuri se schimbă în timpul filmării; după oprire vin „Trimit filmarea…” și „Clipul tău e gata”; „Salvează în galerie” cere doar dreptul de adăugare și clipul apare în Poze. Clipul de probă are acum sunet (4b544a2) și, salvat în Poze, se aude (confirmat de M, ~13:35). Rămâne neverificat: lipsa pistei de sunet din fișierul filmat (se vede când îl primește serverul) și tot drumul pe serverul real. Telefoanele reale merg la cameră, simulatorul la selector (`CAPTURE_MODE` din `app/src/fan/kit-session.ts`).
+- T14 · reparațiile de design din revizuirea cu `apple-design` (a7eb4e5 pe ramură, pe `main` după rebase): text de minimum 11 pt pe cardurile lotului, „Generează alt lot” ca buton secundar, titluri de ecran 28/34, ecranul de filmare aliniat sus. Verificat pe simulator doar ecranul lotului: etichetele încap, nimic tăiat.
 
 ## În lucru
-- T14 · cinci reparații de design din revizuirea cu skillul `apple-design`: text de minimum 11 pt pe cardurile lotului (erau 9–10 pt), „Generează alt lot” ca buton secundar, titluri de ecran la aceeași mărime (28 pt), ecranul de filmare aliniat sus, ținte de atingere de 44 pt — Luna, worktree, pornit 13:20 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A46d0604d-3e95-4064-ac5b-748a6515b718`
+- Nimic delegat acum.
 
 ## Urmează (în ordine)
 1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
