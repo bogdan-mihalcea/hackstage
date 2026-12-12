@@ -37,12 +37,12 @@ class PrepareSong implements ShouldQueue
             return;
         }
 
-        $disk = Storage::disk('local');
-        $lrcPath = "songs/{$song->id}/lyrics.lrc";
-
         $message = 'Nu am putut importa versurile. Verifică fișierul LRC și încarcă piesa din nou.';
 
         try {
+            $disk = Storage::disk('local');
+            $lrcPath = "songs/{$song->id}/lyrics.lrc";
+
             if ($disk->fileMissing($lrcPath)) {
                 $this->markError('Încarcă și fișierul LRC al piesei. Transcrierea automată nu este disponibilă încă.');
 
@@ -72,9 +72,9 @@ class PrepareSong implements ShouldQueue
             }
 
             $message = 'Nu am putut salva piesa pregătită. Încarcă piesa din nou.';
-            $song->update([
+            Song::query()->whereKey($song->id)->where('status', 'pregatire')->update([
                 'duration' => $duration,
-                'lyrics' => $lyrics,
+                'lyrics' => json_encode($lyrics, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'lyrics_source' => 'lrc',
                 'status' => 'versuri',
                 'prep_step' => 'refren',

@@ -9,6 +9,7 @@ use App\Models\ApiRequest;
 use App\Models\Song;
 use App\Models\Variant;
 use App\Models\Version;
+use App\Songs\ExpireStaleWork;
 use App\Songs\ReserveApiRequest;
 use DateTimeInterface;
 use Illuminate\Http\JsonResponse;
@@ -19,10 +20,13 @@ use Illuminate\Support\Str;
 
 class SongController extends Controller
 {
-    public function index(Viewer $viewer): JsonResponse
+    public function index(Viewer $viewer, ExpireStaleWork $expiry): JsonResponse
     {
+        $songs = Song::visibleTo($viewer);
+        $expiry->run($songs);
+
         return response()->json([
-            'songs' => Song::visibleTo($viewer)->orderBy('id')->get([
+            'songs' => $songs->orderBy('id')->get([
                 'id', 'title', 'artist', 'status', 'duration', 'is_demo', 'is_stage', 'batch_id',
             ])->map(fn (Song $song) => [
                 'id' => $song->id,
@@ -37,11 +41,14 @@ class SongController extends Controller
         ]);
     }
 
-    public function lot(int $id, Viewer $viewer): JsonResponse
+    public function lot(int $id, Viewer $viewer, ExpireStaleWork $expiry): JsonResponse
     {
-        $song = Song::visibleTo($viewer)->with([
+        $songs = Song::visibleTo($viewer)->whereKey($id);
+        $expiry->run($songs);
+
+        $song = $songs->with([
             'batch.fragments.variants.versions' => fn ($query) => $query->orderBy('number'),
-        ])->find($id);
+        ])->first();
 
         if (! $song) {
             return response()->json(['message' => 'Piesa nu există.'], 404);
@@ -97,7 +104,7 @@ class SongController extends Controller
         ]);
     }
 
-    public function generate(Request $request, int $id, ReserveApiRequest $reservation, Viewer $viewer): JsonResponse
+    public function generate(Request $request, int $id, ReserveApiRequest $reservation, Viewer $viewer, ExpireStaleWork $expiry): JsonResponse
     {
         $song = Song::visibleTo($viewer)->find($id);
         if (! $song) {
@@ -120,6 +127,11 @@ class SongController extends Controller
         /** @var ApiRequest $apiRequest */
         $apiRequest = $reserved['request'];
         if (! $reserved['created']) {
+            if ($apiRequest->status === 'in_lucru' && $apiRequest->updated_at?->lt(ExpireStaleWork::cutoff())) {
+                $expiry->run(Song::query()->whereKey($song->id));
+                $apiRequest->refresh();
+            }
+
             $response = $apiRequest->response ?? [
                 'status' => 'in_lucru',
                 'request_id' => $requestId,
@@ -137,7 +149,8 @@ class SongController extends Controller
             ],
         ])->save();
 
-        GenerateBatch::dispatch($song->id, $apiRequest->id, $requestId)->onQueue('priority');
+        Song::query()->whereKey($song->id)->update(['status' => 'analiza', 'error' => null]);
+        (new GenerateBatch($song->id, $apiRequest->id, $requestId))->enqueue();
 
         $response = $apiRequest->fresh()->response ?? [
             'status' => 'in_lucru',
@@ -175,7 +188,7 @@ class SongController extends Controller
             'render_ms' => $version->render_ms,
             'video_url' => $this->mediaUrl($version, 'mp4'),
             'poster_url' => $this->mediaUrl($version, 'jpg'),
-            'message' => $version->render_status === 'eroare' ? $version->error : null,
+            'message' => $version->render_status === 'eroare' ? (trim($version->error ?? '') ?: Version::RENDER_ERROR) : null,
             'checks' => null,
             'changes' => $version->number === 1 ? null : $version->changes,
             'plan' => $version->plan,

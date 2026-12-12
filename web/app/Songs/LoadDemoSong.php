@@ -46,7 +46,7 @@ class LoadDemoSong
             });
 
             if ($shouldDispatch) {
-                GenerateBatch::dispatch($existing->id)->onQueue('priority');
+                (new GenerateBatch($existing->id))->enqueue();
             }
 
             return $existing->fresh();
@@ -99,7 +99,7 @@ class LoadDemoSong
             return $song;
         });
 
-        GenerateBatch::dispatch($song->id)->onQueue('priority');
+        (new GenerateBatch($song->id))->enqueue();
 
         return $song;
     }

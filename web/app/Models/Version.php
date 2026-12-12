@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Version extends Model
 {
+    public const PENDING_RENDER_STATUSES = ['in_coada', 'randare'];
+
+    public const RENDER_ERROR = 'Nu am putut randa clipul. Încearcă din nou.';
+
     protected $guarded = [];
 
     protected function casts(): array

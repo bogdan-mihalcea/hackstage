@@ -11,6 +11,7 @@ use App\Models\Song;
 use App\Models\Variant;
 use App\Models\Version;
 use App\Songs\BuildPlan;
+use App\Songs\ExpireStaleWork;
 use App\Songs\FragmentsFromAi;
 use App\Songs\PickFragments;
 use Illuminate\Bus\Queueable;
@@ -18,16 +19,25 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
 
 class GenerateBatch implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    private const ERROR = 'Nu am putut pregăti lotul. Încearcă din nou.';
+
     public int $timeout = 180;
 
     public int $tries = 1;
+
+    public bool $failOnTimeout = true;
+
+    public ?int $enqueuedAt = null;
 
     public function __construct(
         public int $songId,
@@ -35,23 +45,48 @@ class GenerateBatch implements ShouldQueue
         public ?string $requestId = null,
     ) {}
 
+    public function enqueue(): void
+    {
+        try {
+            $this->enqueuedAt = now()->timestamp;
+            Bus::dispatch($this->onQueue('priority'));
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->failed($exception);
+        }
+    }
+
     public function handle(PickFragments $picker, BuildPlan $buildPlan): void
     {
-        $song = Song::query()->find($this->songId);
-        if (! $song) {
-            return;
-        }
-
         try {
+            if ($this->enqueuedAt !== null && $this->enqueuedAt < ExpireStaleWork::cutoff()->timestamp) {
+                app(ExpireStaleWork::class)->run(Song::query()->whereKey($this->songId));
+
+                return;
+            }
+
+            $song = Song::query()->find($this->songId);
+            if (! $song || ! $this->canGenerate($song)) {
+                $this->failRequest(self::ERROR);
+
+                return;
+            }
+
+            if ($song->status !== 'analiza') {
+                Song::query()->whereKey($song->id)->where('status', $song->status)
+                    ->update(['status' => 'analiza', 'error' => null]);
+            }
+
             $lyrics = $song->lyrics ?? [];
             $answer = $this->chooseFragments($song, $lyrics);
 
-            [$batch, $versions] = DB::transaction(function () use ($picker, $buildPlan, $lyrics, $answer): array {
-                $song = Song::query()->lockForUpdate()->findOrFail($this->songId);
-                $song->forceFill([
-                    'status' => 'analiza',
-                    'error' => null,
-                ])->save();
+            $versions = DB::transaction(function () use ($picker, $buildPlan, $lyrics, $answer): array {
+                $song = Song::query()->lockForUpdate()->find($this->songId);
+                if (! $song || ! $this->canGenerate($song)) {
+                    $this->failRequest(self::ERROR);
+
+                    return [];
+                }
 
                 $aiFragments = $answer !== null && ($song->lyrics ?? []) === $lyrics
                     ? (new FragmentsFromAi($picker))->normalize($song, $answer)
@@ -100,7 +135,7 @@ class GenerateBatch implements ShouldQueue
                 ])->save();
 
                 if ($this->apiRequestId !== null) {
-                    ApiRequest::query()->whereKey($this->apiRequestId)->update([
+                    ApiRequest::query()->whereKey($this->apiRequestId)->where('status', 'in_lucru')->update([
                         'status' => 'gata',
                         'response' => json_encode([
                             'status' => 'gata',
@@ -110,32 +145,26 @@ class GenerateBatch implements ShouldQueue
                     ]);
                 }
 
-                return [$batch, $versions];
+                return $versions;
             });
         } catch (Throwable $exception) {
-            $message = $exception->getMessage();
-            if ($message === '' || ! preg_match('/[ăâîșț]/iu', $message)) {
-                $message = 'Nu am putut pregăti lotul. Încearcă din nou.';
-            }
-
-            Song::query()->whereKey($this->songId)->update([
-                'status' => 'eroare',
-                'error' => $message,
-            ]);
-
-            if ($this->apiRequestId !== null) {
-                ApiRequest::query()->whereKey($this->apiRequestId)->update([
-                    'status' => 'gata',
-                    'response' => json_encode(['message' => $message], JSON_UNESCAPED_UNICODE),
-                ]);
-            }
+            $message = in_array($exception::class, [RuntimeException::class, InvalidArgumentException::class], true)
+                && preg_match('/[ăâîșț]/iu', $exception->getMessage())
+                ? $exception->getMessage()
+                : self::ERROR;
+            $this->markError($message);
 
             return;
         }
 
         foreach ($versions as $index => $version) {
-            RenderVersion::dispatch($version->id)->onQueue($index === 0 ? 'priority' : 'default');
+            (new RenderVersion($version->id))->enqueue($index === 0 ? 'priority' : 'default');
         }
+    }
+
+    private function canGenerate(Song $song): bool
+    {
+        return in_array($song->status, ['versuri', 'analiza', 'gata'], true) && $this->hasPendingRequest();
     }
 
     private function chooseFragments(Song $song, array $lyrics): ?array
@@ -157,16 +186,35 @@ class GenerateBatch implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        $message = 'Nu am putut pregăti lotul. Încearcă din nou.';
+        $this->markError(self::ERROR);
+    }
 
-        Song::query()->whereKey($this->songId)->update([
-            'status' => 'eroare',
-            'error' => $message,
-        ]);
+    private function markError(string $message): void
+    {
+        DB::transaction(function () use ($message): void {
+            if (! $this->hasPendingRequest()) {
+                return;
+            }
 
+            Song::query()->whereKey($this->songId)->where('status', 'analiza')->update([
+                'status' => 'eroare',
+                'error' => $message,
+            ]);
+            $this->failRequest($message);
+        });
+    }
+
+    private function hasPendingRequest(): bool
+    {
+        return $this->apiRequestId === null
+            || ApiRequest::query()->whereKey($this->apiRequestId)->where('status', 'in_lucru')->exists();
+    }
+
+    private function failRequest(string $message): void
+    {
         if ($this->apiRequestId !== null) {
-            ApiRequest::query()->whereKey($this->apiRequestId)->update([
-                'status' => 'gata',
+            ApiRequest::query()->whereKey($this->apiRequestId)->where('status', 'in_lucru')->update([
+                'status' => 'eroare',
                 'response' => json_encode(['message' => $message], JSON_UNESCAPED_UNICODE),
             ]);
         }

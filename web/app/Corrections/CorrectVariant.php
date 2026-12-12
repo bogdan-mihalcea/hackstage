@@ -93,7 +93,7 @@ class CorrectVariant
             return $version->id;
         });
 
-        RenderVersion::dispatch($versionId)->onQueue('priority');
+        (new RenderVersion($versionId))->enqueue('priority');
 
         return ['version_id' => $versionId, 'rejected' => null];
     }

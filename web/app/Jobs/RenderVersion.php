@@ -12,6 +12,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -25,20 +26,29 @@ class RenderVersion implements ShouldQueue
 
     public int $tries = 1;
 
+    public bool $failOnTimeout = true;
+
     public function __construct(public int $versionId) {}
+
+    public function enqueue(string $queue): void
+    {
+        try {
+            Bus::dispatch($this->onQueue($queue));
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->failed($exception);
+        }
+    }
 
     public function handle(RenderPlan $engine): void
     {
         $version = Version::query()->with('variant.song', 'variant.fragment.batch')->find($this->versionId);
-        if (! $version) {
+        if (! $version || ! Version::query()->whereKey($version->id)->where('render_status', 'in_coada')
+            ->update(['render_status' => 'randare', 'error' => null])) {
             return;
         }
 
         $startedAt = hrtime(true);
-        $version->forceFill([
-            'render_status' => 'randare',
-            'error' => null,
-        ])->save();
 
         try {
             $song = $version->variant->song;
@@ -72,30 +82,26 @@ class RenderVersion implements ShouldQueue
             $relativeBase = 'media/versions/'.$version->id;
             $outputBase = storage_path('app/private/'.$relativeBase);
             File::ensureDirectoryExists(dirname($outputBase));
-            $result = $engine->run($version->plan, $audioPath, $footagePaths, $outputBase);
+            $rendered = $engine->run($version->plan, $audioPath, $footagePaths, $outputBase);
 
-            $version->forceFill([
+            $result = [
                 'render_status' => 'gata',
                 'output_path' => $relativeBase.'.mp4',
                 'poster_path' => $relativeBase.'.jpg',
-                'render_ms' => (int) ($result['render_ms'] ?? round((hrtime(true) - $startedAt) / 1_000_000)),
+                'render_ms' => (int) ($rendered['render_ms'] ?? round((hrtime(true) - $startedAt) / 1_000_000)),
                 'error' => null,
-            ])->save();
-
-            $this->updateBatchProgress($version);
+            ];
         } catch (Throwable $exception) {
-            $message = $exception instanceof RenderFailed
-                ? $exception->getMessage()
-                : 'Nu am putut randa clipul. Încearcă din nou.';
+            $message = $exception instanceof RenderFailed ? trim($exception->getMessage()) : '';
 
-            $version->forceFill([
+            $result = [
                 'render_status' => 'eroare',
                 'render_ms' => (int) round((hrtime(true) - $startedAt) / 1_000_000),
-                'error' => $message,
-            ])->save();
-
-            $this->updateBatchProgress($version);
+                'error' => $message !== '' ? $message : Version::RENDER_ERROR,
+            ];
         }
+
+        $this->finish($version, $result);
     }
 
     public function failed(?Throwable $exception): void
@@ -105,38 +111,29 @@ class RenderVersion implements ShouldQueue
             return;
         }
 
-        $version->forceFill([
+        $this->finish($version, [
             'render_status' => 'eroare',
-            'error' => 'Nu am putut randa clipul. Încearcă din nou.',
-        ])->save();
-
-        $this->updateBatchProgress($version);
+            'error' => Version::RENDER_ERROR,
+        ]);
     }
 
-    private function updateBatchProgress(Version $version): void
+    private function finish(Version $version, array $result): void
     {
         $batchId = $version->variant->fragment->batch_id;
 
-        DB::transaction(function () use ($batchId, $version): void {
+        DB::transaction(function () use ($batchId, $version, $result): void {
             $batch = Batch::query()->lockForUpdate()->find($batchId);
             if (! $batch) {
                 return;
             }
 
-            if ($version->render_status === 'gata' && $batch->first_clip_ready_at === null) {
-                $batch->first_clip_ready_at = now();
+            $finished = Version::query()->whereKey($version->id)
+                ->whereIn('render_status', Version::PENDING_RENDER_STATUSES)->update($result);
+            if ($finished && $result['render_status'] === 'gata' && $batch->first_clip_ready_at === null) {
+                $batch->update(['first_clip_ready_at' => now()]);
             }
 
-            $hasPendingVersions = Version::query()
-                ->whereHas('variant.fragment', fn ($query) => $query->where('batch_id', $batch->id))
-                ->whereNotIn('render_status', ['gata', 'eroare'])
-                ->exists();
-
-            if (! $hasPendingVersions && $batch->ready_at === null) {
-                $batch->ready_at = now();
-            }
-
-            $batch->save();
-        });
+            Batch::awaitingRenderCompletion()->whereKey($batchId)->update(['ready_at' => now()]);
+        }, attempts: 3);
     }
 }

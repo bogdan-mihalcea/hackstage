@@ -9,7 +9,6 @@ use App\Songs\LoadDemoSong;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 class SongDemoController extends Controller
 {
@@ -33,15 +32,7 @@ class SongDemoController extends Controller
             $song->update(['status' => 'analiza', 'error' => null]);
         });
 
-        try {
-            GenerateBatch::dispatch($id)->onQueue('priority');
-        } catch (Throwable $exception) {
-            report($exception);
-            Song::query()->whereKey($id)->where('status', 'analiza')->update([
-                'status' => 'eroare',
-                'error' => 'Nu am putut porni generarea lotului.',
-            ]);
-        }
+        (new GenerateBatch($id))->enqueue();
 
         return redirect()->route('songs.show', $id);
     }

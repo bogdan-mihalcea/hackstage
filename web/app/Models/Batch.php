@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Batch extends Model
 {
     protected $guarded = [];
+
+    public function scopeAwaitingRenderCompletion(Builder $query): Builder
+    {
+        return $query->whereNull('ready_at')
+            ->whereHas('fragments.variants.versions')
+            ->whereDoesntHave('fragments.variants.versions', fn (Builder $versions) => $versions
+                ->whereIn('render_status', Version::PENDING_RENDER_STATUSES));
+    }
 
     protected function casts(): array
     {

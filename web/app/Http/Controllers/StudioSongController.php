@@ -6,6 +6,7 @@ use App\Jobs\PrepareSong;
 use App\Models\Footage;
 use App\Models\Song;
 use App\Models\Version;
+use App\Songs\ExpireStaleWork;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -126,8 +127,11 @@ class StudioSongController extends Controller
         return redirect()->route('songs.show', $song);
     }
 
-    public function show(Song $song): Response
+    public function show(Song $song, ExpireStaleWork $expiry): Response
     {
+        $expiry->run(Song::query()->whereKey($song->id));
+        $song->refresh();
+
         return Inertia::render('songs/Show', [
             'song' => $song->only(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'prep_step', 'error']),
             'lyrics' => fn () => $song->lyrics ?? [],

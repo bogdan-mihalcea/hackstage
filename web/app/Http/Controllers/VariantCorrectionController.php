@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Access\Viewer;
 use App\Corrections\CorrectVariant;
 use App\Models\ApiRequest;
+use App\Models\Song;
 use App\Models\Variant;
 use App\Models\Version;
+use App\Songs\ExpireStaleWork;
 use App\Songs\ReserveApiRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +19,7 @@ use Throwable;
 
 class VariantCorrectionController extends Controller
 {
-    public function api(Request $request, int $id, ReserveApiRequest $reservation, CorrectVariant $correct, Viewer $viewer): JsonResponse
+    public function api(Request $request, int $id, ReserveApiRequest $reservation, CorrectVariant $correct, Viewer $viewer, ExpireStaleWork $expiry): JsonResponse
     {
         $variant = Variant::visibleTo($viewer)->find($id);
         if (! $variant) {
@@ -63,6 +65,11 @@ class VariantCorrectionController extends Controller
         $apiRequest = $reserved['request'];
         $inProgress = ['status' => 'in_lucru', 'request_id' => $requestId, 'version_id' => null];
         if (! $reserved['created']) {
+            if ($apiRequest->status === 'in_lucru' && $apiRequest->updated_at?->lt(ExpireStaleWork::cutoff())) {
+                $expiry->run(Song::query()->whereKey($variant->song_id));
+                $apiRequest->refresh();
+            }
+
             return response()->json($apiRequest->response ?? $inProgress, isset($apiRequest->response['message']) ? 500 : 200);
         }
 
