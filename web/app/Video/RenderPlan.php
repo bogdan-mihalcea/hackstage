@@ -22,6 +22,14 @@ class RenderPlan
 
     private const AI_LABEL_FALLBACK = 'Montaj asistat de AI';
 
+    private const SAFE_LEFT = 59;
+
+    private const SAFE_RIGHT = 896;
+
+    private const SAFE_TOP = 240;
+
+    private const SAFE_BOTTOM = 1498;
+
     /**
      * @param  array<string, mixed>  $plan  the edit plan
      * @param  string  $audioPath  absolute path of the full song audio
@@ -67,6 +75,7 @@ class RenderPlan
             $labelPath = $workspace.'/ai-label.png';
             $this->writeAiLabel($label, $labelPath);
             $temporaryOutputs[] = $labelPath;
+            $textOverlays = $this->buildTextOverlays($plan, $duration, $workspace);
 
             $command = $this->buildFfmpegCommand(
                 $plan,
@@ -74,6 +83,7 @@ class RenderPlan
                 $footage,
                 $labelPath,
                 $label,
+                $textOverlays,
                 $duration,
                 $temporaryVideo,
                 $temporaryPoster,
@@ -189,6 +199,382 @@ class RenderPlan
 
     /**
      * @param  array<string, mixed>  $plan
+     * @return list<array{path: string, start: float, end: float, x: int, y: int}>
+     */
+    private function buildTextOverlays(array $plan, float $duration, string $workspace): array
+    {
+        $texts = $plan['texts'] ?? [];
+
+        if (! is_array($texts)) {
+            return [];
+        }
+
+        $format = (string) ($plan['format'] ?? '');
+        $hasMessageRole = collect($texts)->contains(fn ($text) => is_array($text) && ($text['role'] ?? null) === 'mesaj');
+        $overlays = [];
+
+        foreach (array_values($texts) as $index => $text) {
+            if (! is_array($text) || ! is_string($text['text'] ?? null) || trim($text['text']) === '') {
+                continue;
+            }
+
+            $role = $text['role'] ?? null;
+
+            if (! in_array($role, ['pov', 'vers', 'mesaj'], true)) {
+                continue;
+            }
+
+            if ($format === 'mesaj' && $role === 'vers') {
+                continue;
+            }
+
+            if ($format === 'tranzitie' && $role === 'pov') {
+                continue;
+            }
+
+            $style = match (true) {
+                $role === 'vers' => 'lyric',
+                $role === 'mesaj' => 'message',
+                $format === 'mesaj' && ! $hasMessageRole && $role === 'pov' => 'message',
+                default => 'card',
+            };
+            $start = is_numeric($text['start'] ?? null) ? max(0, (float) $text['start']) : 0.0;
+            $end = is_numeric($text['end'] ?? null) ? min($duration, (float) $text['end']) : $duration;
+
+            if ($format === 'tranzitie' && $role === 'vers') {
+                $start = max($start, 1.0);
+            }
+
+            if ($end <= $start) {
+                continue;
+            }
+
+            $path = $workspace.'/text-'.$index.'.png';
+            $position = is_string($text['position'] ?? null) ? $text['position'] : 'jos';
+            $overlayPosition = match ($style) {
+                'lyric' => $this->writeLyricOverlay($text['text'], $position, $path),
+                'message' => $this->writeMessageOverlay($text['text'], $position, $path),
+                default => $this->writeCardOverlay($text['text'], $position, $path),
+            };
+
+            $overlays[] = [
+                'path' => $path,
+                'start' => $start,
+                'end' => $end,
+                'x' => $overlayPosition['x'],
+                'y' => $overlayPosition['y'],
+            ];
+        }
+
+        return $overlays;
+    }
+
+    /**
+     * @return array{x: int, y: int}
+     */
+    private function writeLyricOverlay(string $text, string $position, string $path): array
+    {
+        $font = resource_path('fonts/BricolageGrotesque-ExtraBold.ttf');
+        $layout = $this->fitText($text, $font, 66, $this->safeTextWidth(), 3);
+        $lineHeight = (int) round($layout['font_size'] * 1.2);
+        $textHeight = $lineHeight * count($layout['lines']);
+        $fadeHeight = 96;
+        $canvasHeight = $textHeight + 2 * $fadeHeight;
+        $scale = 2;
+        $largeWidth = self::WIDTH * $scale;
+        $largeHeight = $canvasHeight * $scale;
+        $large = $this->transparentCanvas($largeWidth, $largeHeight);
+        $bandColors = [];
+
+        for ($row = 0; $row < $largeHeight; $row++) {
+            $outputY = $row / $scale;
+            $edgeDistance = min($outputY, $canvasHeight - $outputY);
+            $fade = min(1, max(0, $edgeDistance / $fadeHeight));
+            $fade = $fade * $fade * (3 - 2 * $fade);
+            $opacity = 0.56 * $fade;
+            $alpha = (int) round(127 * (1 - $opacity));
+
+            $bandColors[$alpha] ??= imagecolorallocatealpha($large, 8, 4, 20, $alpha);
+            imageline($large, 0, $row, $largeWidth - 1, $row, $bandColors[$alpha]);
+        }
+
+        $textTop = $fadeHeight + max(0, (int) round(($textHeight - count($layout['lines']) * $lineHeight) / 2));
+        $shadow = imagecolorallocatealpha($large, 0, 0, 0, 58);
+        $white = imagecolorallocatealpha($large, 255, 255, 255, 0);
+
+        foreach ($layout['lines'] as $lineIndex => $line) {
+            $baseline = (int) round(($textTop + $lineIndex * $lineHeight + $layout['font_size'] * 0.9) * $scale);
+            $this->drawTextLine($large, $line, $font, $layout['font_size'], self::WIDTH / 2, $baseline - 2, $shadow, 'center');
+            $this->drawTextLine($large, $line, $font, $layout['font_size'], self::WIDTH / 2, $baseline, $white, 'center');
+        }
+
+        $this->saveDownsampledPng($large, $path);
+        $centerY = $this->positionCenter($position);
+
+        return [
+            'x' => 0,
+            'y' => (int) round($centerY - $textHeight / 2 - $fadeHeight),
+        ];
+    }
+
+    /**
+     * @return array{x: int, y: int}
+     */
+    private function writeCardOverlay(string $text, string $position, string $path): array
+    {
+        $font = resource_path('fonts/BricolageGrotesque-ExtraBold.ttf');
+        $layout = $this->fitText($text, $font, 44, $this->safeTextWidth(), 3);
+        $paddingX = 24;
+        $paddingY = 18;
+        $lineHeight = (int) round($layout['font_size'] * 1.22);
+        $width = min(self::SAFE_RIGHT - self::SAFE_LEFT, $layout['max_width'] + 2 * $paddingX);
+        $height = count($layout['lines']) * $lineHeight + 2 * $paddingY;
+        $scale = 2;
+        $large = $this->transparentCanvas($width * $scale, $height * $scale);
+        $white = imagecolorallocatealpha($large, 250, 249, 246, 0);
+        $dark = imagecolorallocatealpha($large, 8, 4, 20, 0);
+        $this->drawRoundedRectangle($large, 0, 0, $width * $scale - 1, $height * $scale - 1, 16 * $scale, $white);
+        $this->drawTextLines($large, $layout, $font, $width / 2, $paddingY, $lineHeight, $dark, 'center');
+        $this->saveDownsampledPng($large, $path);
+
+        $x = (int) round(self::WIDTH / 2 - $width / 2);
+        $y = match ($position) {
+            'centru' => (int) round(960 - $height / 2),
+            'jos' => (int) round(1267 - $height / 2),
+            default => self::SAFE_TOP + 75,
+        };
+
+        return [
+            'x' => max(self::SAFE_LEFT, min($x, self::SAFE_RIGHT - $width)),
+            'y' => max(self::SAFE_TOP, min($y, self::SAFE_BOTTOM - $height)),
+        ];
+    }
+
+    /**
+     * @return array{x: int, y: int}
+     */
+    private function writeMessageOverlay(string $text, string $position, string $path): array
+    {
+        $font = resource_path('fonts/BricolageGrotesque-ExtraBold.ttf');
+        $layout = $this->fitText($text, $font, 48, $this->safeTextWidth(), 3);
+        $paddingX = 26;
+        $paddingY = 18;
+        $lineHeight = (int) round($layout['font_size'] * 1.2);
+        $bubbleWidth = min(self::SAFE_RIGHT - self::SAFE_LEFT, $layout['max_width'] + 2 * $paddingX);
+        $bubbleHeight = count($layout['lines']) * $lineHeight + 2 * $paddingY;
+        $statusHeight = 38;
+        $canvasHeight = $bubbleHeight + $statusHeight;
+        $scale = 2;
+        $large = $this->transparentCanvas($bubbleWidth * $scale, $canvasHeight * $scale);
+        $blue = imagecolorallocatealpha($large, 10, 132, 255, 0);
+        $white = imagecolorallocatealpha($large, 255, 255, 255, 0);
+        $this->drawRoundedRectangle($large, 0, 0, $bubbleWidth * $scale - 1, $bubbleHeight * $scale - 1, 28 * $scale, $blue);
+        $this->drawTextLines($large, $layout, $font, $bubbleWidth - $paddingX, $paddingY, $lineHeight, $white, 'right');
+
+        $statusFontSize = 21;
+        $statusText = 'Netrimis';
+        $statusWidth = $this->textWidth($statusText, $font, $statusFontSize);
+        $exclamationWidth = $this->textWidth('!', $font, $statusFontSize);
+        $statusStart = $bubbleWidth - $paddingX - $statusWidth - $exclamationWidth - 7;
+        $statusBaseline = ($bubbleHeight + 26) * $scale;
+        $statusColor = imagecolorallocatealpha($large, 255, 255, 255, 0);
+        $alertColor = imagecolorallocatealpha($large, 255, 59, 48, 0);
+        $this->drawTextLine($large, $statusText, $font, $statusFontSize, $statusStart, $statusBaseline, $statusColor, 'left');
+        $this->drawTextLine($large, '!', $font, $statusFontSize, $statusStart + $statusWidth + 7, $statusBaseline, $alertColor, 'left');
+        $this->saveDownsampledPng($large, $path);
+
+        $centerY = match ($position) {
+            'sus' => self::SAFE_TOP + $canvasHeight / 2 + 75,
+            'centru' => 960,
+            'jos' => 1267,
+            default => 1160,
+        };
+        $x = self::SAFE_RIGHT - $bubbleWidth;
+
+        return [
+            'x' => max(self::SAFE_LEFT, $x),
+            'y' => max(self::SAFE_TOP, min((int) round($centerY - $canvasHeight / 2), self::SAFE_BOTTOM - $canvasHeight)),
+        ];
+    }
+
+    /**
+     * @return array{lines: list<string>, font_size: int, max_width: int}
+     */
+    private function fitText(string $text, string $font, int $fontSize, int $maxWidth, int $maxLines): array
+    {
+        $words = preg_split('/\s+/u', trim($text), flags: PREG_SPLIT_NO_EMPTY) ?: [$text];
+
+        for ($size = $fontSize; $size >= 16; $size -= 2) {
+            $lines = [];
+            $currentLine = '';
+
+            foreach ($words as $word) {
+                $parts = $this->splitLongWord($word, $font, $size, $maxWidth);
+
+                foreach ($parts as $part) {
+                    $candidate = $currentLine === '' ? $part : $currentLine.' '.$part;
+
+                    if ($currentLine !== '' && $this->textWidth($candidate, $font, $size) > $maxWidth) {
+                        $lines[] = $currentLine;
+                        $currentLine = $part;
+                    } else {
+                        $currentLine = $candidate;
+                    }
+                }
+            }
+
+            if ($currentLine !== '') {
+                $lines[] = $currentLine;
+            }
+
+            $lineWidths = array_map(fn (string $line): int => $this->textWidth($line, $font, $size), $lines);
+
+            if (count($lines) <= $maxLines && max($lineWidths ?: [0]) <= $maxWidth) {
+                return [
+                    'lines' => $lines,
+                    'font_size' => $size,
+                    'max_width' => max($lineWidths ?: [0]),
+                ];
+            }
+        }
+
+        throw new RenderFailed('Textul din plan este prea lung pentru ecran.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function splitLongWord(string $word, string $font, int $fontSize, int $maxWidth): array
+    {
+        if ($this->textWidth($word, $font, $fontSize) <= $maxWidth) {
+            return [$word];
+        }
+
+        $characters = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: str_split($word);
+        $parts = [];
+        $current = '';
+
+        foreach ($characters as $character) {
+            $candidate = $current.$character;
+
+            if ($current !== '' && $this->textWidth($candidate, $font, $fontSize) > $maxWidth) {
+                $parts[] = $current;
+                $current = $character;
+            } else {
+                $current = $candidate;
+            }
+        }
+
+        if ($current !== '') {
+            $parts[] = $current;
+        }
+
+        return $parts;
+    }
+
+    private function safeTextWidth(): int
+    {
+        $center = self::WIDTH / 2;
+
+        return (int) min(
+            self::WIDTH * 0.7,
+            2 * min($center - self::SAFE_LEFT, self::SAFE_RIGHT - $center),
+        );
+    }
+
+    private function textWidth(string $text, string $font, int $fontSize): int
+    {
+        $bounds = imagettfbbox($fontSize * 2, 0, $font, $text);
+
+        if ($bounds === false) {
+            throw new RenderFailed('Textul din plan nu poate fi măsurat.');
+        }
+
+        $width = max($bounds[0], $bounds[2], $bounds[4], $bounds[6]) - min($bounds[0], $bounds[2], $bounds[4], $bounds[6]);
+
+        return (int) ceil($width / 2);
+    }
+
+    private function positionCenter(string $position): float
+    {
+        return match ($position) {
+            'sus' => self::HEIGHT * 0.32,
+            'centru' => self::HEIGHT * 0.5,
+            default => self::HEIGHT * 0.66,
+        };
+    }
+
+    private function transparentCanvas(int $width, int $height): \GdImage
+    {
+        $image = imagecreatetruecolor($width, $height);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        $transparent = imagecolorallocatealpha($image, 0, 0, 0, 127);
+        imagefill($image, 0, 0, $transparent);
+        imagealphablending($image, true);
+
+        return $image;
+    }
+
+    /**
+     * @param  array{lines: list<string>, font_size: int, max_width: int}  $layout
+     */
+    private function drawTextLines(\GdImage $image, array $layout, string $font, float $x, int $top, int $lineHeight, int $color, string $alignment): void
+    {
+        foreach ($layout['lines'] as $index => $line) {
+            $baseline = (int) round(($top + $index * $lineHeight + $layout['font_size'] * 0.9) * 2);
+            $this->drawTextLine($image, $line, $font, $layout['font_size'], $x, $baseline, $color, $alignment);
+        }
+    }
+
+    private function drawTextLine(\GdImage $image, string $text, string $font, int $fontSize, float $x, int $baseline, int $color, string $alignment): void
+    {
+        $bounds = imagettfbbox($fontSize * 2, 0, $font, $text);
+
+        if ($bounds === false) {
+            return;
+        }
+
+        $minimumX = min($bounds[0], $bounds[2], $bounds[4], $bounds[6]);
+        $maximumX = max($bounds[0], $bounds[2], $bounds[4], $bounds[6]);
+        $width = $maximumX - $minimumX;
+        $originX = match ($alignment) {
+            'center' => (int) round($x * 2 - $width / 2 - $minimumX),
+            'right' => (int) round($x * 2 - $width - $minimumX),
+            default => (int) round($x * 2 - $minimumX),
+        };
+
+        imagettftext($image, $fontSize * 2, 0, $originX, $baseline, $color, $font, $text);
+    }
+
+    private function drawRoundedRectangle(\GdImage $image, int $left, int $top, int $right, int $bottom, int $radius, int $color): void
+    {
+        $radius = min($radius, (int) floor(($right - $left) / 2), (int) floor(($bottom - $top) / 2));
+        imagefilledrectangle($image, $left + $radius, $top, $right - $radius, $bottom, $color);
+        imagefilledrectangle($image, $left, $top + $radius, $right, $bottom - $radius, $color);
+        imagefilledellipse($image, $left + $radius, $top + $radius, $radius * 2, $radius * 2, $color);
+        imagefilledellipse($image, $right - $radius, $top + $radius, $radius * 2, $radius * 2, $color);
+        imagefilledellipse($image, $left + $radius, $bottom - $radius, $radius * 2, $radius * 2, $color);
+        imagefilledellipse($image, $right - $radius, $bottom - $radius, $radius * 2, $radius * 2, $color);
+    }
+
+    private function saveDownsampledPng(\GdImage $large, string $path): void
+    {
+        $width = (int) ceil(imagesx($large) / 2);
+        $height = (int) ceil(imagesy($large) / 2);
+        $small = $this->transparentCanvas($width, $height);
+        imagecopyresampled($small, $large, 0, 0, 0, 0, $width, $height, imagesx($large), imagesy($large));
+        $saved = imagepng($small, $path);
+        imagedestroy($small);
+        imagedestroy($large);
+
+        if (! $saved) {
+            throw new RenderFailed('Un text din plan nu poate fi salvat.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
      * @param  array<int|string, string>  $footage
      * @return list<string>
      */
@@ -198,6 +584,7 @@ class RenderPlan
         array $footage,
         string $labelPath,
         string $label,
+        array $textOverlays,
         float $duration,
         string $temporaryVideo,
         string $temporaryPoster,
@@ -284,6 +671,25 @@ class RenderPlan
             $this->seconds($duration),
         );
 
+        $currentVideo = 'labelled';
+
+        foreach ($textOverlays as $overlayIndex => $overlay) {
+            array_push($arguments, '-loop', '1', '-framerate', (string) self::FPS, '-i', $overlay['path']);
+            $overlayInput = $inputIndex++;
+            $nextVideo = 'text'.$overlayIndex;
+            $filters[] = sprintf(
+                '[%s][%d:v]overlay=x=%d:y=%d:format=auto:enable=\'between(t,%s,%s)\'[%s]',
+                $currentVideo,
+                $overlayInput,
+                $overlay['x'],
+                $overlay['y'],
+                $this->seconds($overlay['start']),
+                $this->seconds($overlay['end']),
+                $nextVideo,
+            );
+            $currentVideo = $nextVideo;
+        }
+
         $fragmentStart = is_numeric($plan['fragment']['start'] ?? null) ? (float) $plan['fragment']['start'] : 0.0;
         array_push($arguments, '-ss', $this->seconds(max(0, $fragmentStart)), '-t', $this->seconds($duration), '-i', $audioPath);
         $audioInput = $inputIndex++;
@@ -293,7 +699,8 @@ class RenderPlan
             (int) floor($duration * self::FPS) - 1,
         ));
         $filters[] = sprintf(
-            '[labelled]split=2[videoout][posterbase];[posterbase]select=\'eq(n,%d)\',setpts=PTS-STARTPTS[poster]',
+            '[%s]split=2[videoout][posterbase];[posterbase]select=\'eq(n,%d)\',setpts=PTS-STARTPTS[poster]',
+            $currentVideo,
             $posterFrame,
         );
 
