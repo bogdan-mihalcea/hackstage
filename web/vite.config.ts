@@ -16,6 +16,11 @@ export default defineConfig({
                     weights: [600, 800],
                     subsets: ['latin', 'latin-ext'],
                 }),
+                bunny('Unbounded', {
+                    weights: [700, 900],
+                    subsets: ['latin', 'latin-ext'],
+                    preload: false,
+                }),
             ],
         }),
         inertia(),

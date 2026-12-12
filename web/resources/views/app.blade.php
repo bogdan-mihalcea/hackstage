@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php($festivalPages = ['Studio', 'songs/Show', 'campaigns/Index', 'campaigns/Show', 'kit/Live'])
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    data-festival-pages="{{ implode(' ', $festivalPages) }}"
+    @class(['theme-festival' => in_array($page['component'], $festivalPages, true)])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

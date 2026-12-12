@@ -47,14 +47,14 @@ const postsWithGrowth = computed(() =>
         <div
             role="group"
             aria-label="Indicator pentru grafice"
-            class="mb-3 inline-grid max-w-full grid-cols-4 gap-0.5 rounded-xl border border-line bg-night/45 p-0.5 sm:gap-1 sm:p-1"
+            class="mb-3 flex max-w-full flex-wrap gap-1"
         >
             <button
                 v-for="(label, key) in metricLabels"
                 :key="key"
                 type="button"
                 :aria-pressed="metric === key"
-                class="min-w-0 cursor-pointer rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink aria-pressed:bg-surface aria-pressed:text-ink sm:px-3 sm:text-sm"
+                class="studio-pill min-h-11 cursor-pointer border border-(--color-green-line) px-3 text-artist uppercase aria-pressed:bg-artist aria-pressed:text-on-artist aria-[pressed=false]:hover:bg-raised"
                 @click="metric = key"
             >
                 {{ label }}
@@ -64,13 +64,13 @@ const postsWithGrowth = computed(() =>
             <article
                 v-for="post in postsWithGrowth"
                 :key="post.code"
-                class="grid min-w-0 content-start gap-3 rounded-xl border border-line p-3 sm:p-4"
+                class="grid min-w-0 content-start gap-3 studio-panel p-3 sm:p-4"
             >
                 <header
                     class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1"
                 >
                     <span
-                        class="rounded-md border border-line bg-night/45 px-1.5 py-0.5 font-mono text-xs font-semibold text-ink"
+                        class="studio-tag border border-fan/35 bg-fan/10 text-fan"
                         >{{ post.code }}</span
                     >
                     <p
@@ -83,7 +83,7 @@ const postsWithGrowth = computed(() =>
                         :href="post.post_url"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="shrink-0 text-xs font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-current"
+                        class="shrink-0 text-xs font-semibold text-artist underline underline-offset-4"
                         >Deschide postarea</a
                     >
                 </header>
@@ -97,7 +97,7 @@ const postsWithGrowth = computed(() =>
                             {{ label }}
                         </dt>
                         <dd
-                            class="order-first text-base leading-none font-extrabold break-words text-ink tabular-nums"
+                            class="studio-value order-first text-sm leading-tight tabular-nums"
                         >
                             {{ metricCount(post.latest[key]) }}
                         </dd>

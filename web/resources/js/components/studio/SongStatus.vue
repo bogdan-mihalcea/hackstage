@@ -35,16 +35,13 @@ const badge = computed(() => {
     }
     return {
         label: 'Lot gata',
-        tone: 'border-artist/30 bg-artist/12 text-artist',
+        tone: 'border-artist bg-artist text-on-artist',
     };
 });
 </script>
 
 <template>
-    <span
-        class="inline-flex w-fit items-center gap-2 rounded-full border px-2.5 py-0.5 text-[13px] leading-5 font-bold"
-        :class="badge.tone"
-    >
+    <span class="studio-tag w-fit border" :class="badge.tone">
         <span
             v-if="active"
             aria-hidden="true"

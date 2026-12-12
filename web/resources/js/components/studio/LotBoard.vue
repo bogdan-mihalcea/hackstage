@@ -76,7 +76,7 @@ onBeforeUnmount(() => playing.value?.pause());
 
 <template>
     <section aria-labelledby="lot-heading">
-        <div class="studio-panel border-ai/25 p-4 sm:px-6 sm:py-5">
+        <div class="studio-panel p-4 sm:px-6 sm:py-5">
             <div
                 class="flex min-h-14 flex-wrap items-center justify-between gap-3"
             >
@@ -96,7 +96,7 @@ onBeforeUnmount(() => playing.value?.pause());
                                 {{ total }} clipuri randate
                             </p>
                             <p
-                                class="rounded-full bg-ai/10 px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-ai"
+                                class="studio-tag border border-ai/35 bg-ai/10 text-ai"
                             >
                                 {{ aiModeLabel(batch.ai_mode) }}
                             </p>
@@ -160,12 +160,10 @@ onBeforeUnmount(() => playing.value?.pause());
                     </h3>
                     <div class="grid gap-2 sm:grid-cols-2 sm:gap-3">
                         <div
-                            class="min-w-0 rounded-2xl border border-ai/25 bg-ai/10 p-3.5 sm:p-4"
+                            class="min-w-0 rounded-[18px] border border-ai/35 bg-surface p-3.5 sm:p-4"
                         >
-                            <span
-                                class="inline-flex rounded-full bg-ai/18 px-2.5 py-0.5 text-xs font-extrabold text-ai"
-                            >
-                                <span class="mr-1.5" aria-hidden="true">✦</span>
+                            <span class="studio-tag bg-ai text-on-artist">
+                                <span aria-hidden="true">✦</span>
                                 {{
                                     batch.ai_mode === 'simulat'
                                         ? 'Ales de AI simulat'
@@ -179,12 +177,10 @@ onBeforeUnmount(() => playing.value?.pause());
                             </p>
                         </div>
                         <div
-                            class="min-w-0 rounded-2xl border border-fan/25 bg-fan/8 p-3.5 sm:p-4"
+                            class="min-w-0 rounded-[18px] border border-fan/35 bg-surface p-3.5 sm:p-4"
                         >
-                            <span
-                                class="inline-flex rounded-full bg-fan/15 px-2.5 py-0.5 text-xs font-extrabold text-fan"
-                            >
-                                <span class="mr-1.5" aria-hidden="true">♥</span>
+                            <span class="studio-tag bg-fan text-on-artist">
+                                <span aria-hidden="true">♥</span>
                                 Ce filmează fanul
                             </span>
                             <p

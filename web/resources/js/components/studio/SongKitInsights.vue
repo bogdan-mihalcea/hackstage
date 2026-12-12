@@ -87,7 +87,7 @@ const metrics = computed(() => {
                     {{ metric.label }}
                 </dt>
                 <dd
-                    class="order-first font-display text-xl leading-none font-extrabold text-ink tabular-nums"
+                    class="studio-value order-first text-lg leading-tight tabular-nums"
                 >
                     {{ metric.value === null ? '—' : count(metric.value) }}
                 </dd>

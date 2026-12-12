@@ -23,7 +23,7 @@ function clear() {
 
 <template>
     <div
-        class="flex min-w-0 items-center rounded-xl border border-dashed border-ai/35 bg-night/65 transition-colors hover:border-artist/50"
+        class="flex min-w-0 items-center rounded-xl border border-dashed border-(--color-green-line) bg-night transition-colors hover:border-artist/60"
     >
         <div
             class="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-artist"
@@ -40,7 +40,7 @@ function clear() {
                 @change="emit('change', $event)"
             />
             <span
-                class="shrink-0 rounded-lg bg-artist/12 px-2 py-1 text-[13px] font-bold text-artist"
+                class="studio-tag shrink-0 bg-artist text-on-artist"
                 aria-hidden="true"
             >
                 {{ multiple ? 'Alege fișiere' : 'Alege fișier' }}
@@ -59,7 +59,7 @@ function clear() {
         <button
             v-if="selection"
             type="button"
-            class="grid size-11 shrink-0 place-items-center rounded-xl border-l border-line text-xl text-muted transition-colors hover:bg-raised hover:text-ink"
+            class="grid size-11 shrink-0 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-raised hover:text-ink"
             :aria-label="
                 multiple
                     ? 'Elimină toate imaginile și filmările'

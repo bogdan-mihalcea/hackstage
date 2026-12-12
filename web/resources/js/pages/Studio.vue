@@ -65,7 +65,7 @@ const demo = useForm({});
 const previews = ref<(string | null)[]>([]);
 const materialLimitMessage = ref('');
 const inputClass =
-    'block min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-night/75 px-3 py-2 text-base text-ink transition-colors placeholder:text-muted/75 hover:border-white/25 sm:text-sm';
+    'block min-h-11 w-full min-w-0 rounded-xl border border-(--color-green-line) bg-night px-3 py-2 text-base text-ink transition-colors placeholder:text-muted hover:border-artist/60 sm:text-sm';
 const fieldLabel = 'mb-1 block text-sm font-semibold';
 const fieldHint = 'mt-1 text-[13px] leading-snug text-muted';
 const workflow = ['Pregătire', 'Versuri', 'Lot', 'Kit'];
@@ -74,6 +74,19 @@ const stepBadge =
 const readyLots = computed(
     () => props.songs.filter((song) => lotReady(song)).length,
 );
+const ticker = computed(() => {
+    const {
+        songs,
+        engine_clips: clips,
+        fan_clips: fanClips,
+    } = props.overview.totals;
+
+    return [
+        `${songs} ${songs === 1 ? 'PIESĂ' : 'PIESE'}`,
+        `${clips} ${clips === 1 ? 'CLIP MONTAT' : 'CLIPURI MONTATE'}`,
+        `${fanClips} ${fanClips === 1 ? 'CLIP DE LA FANI' : 'CLIPURI DE LA FANI'}`,
+    ];
+});
 
 function lotReady(song: StudioSong): boolean {
     return (
@@ -206,13 +219,10 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Studioul tău" />
     <StudioHeader />
-    <main class="studio-ambient studio-shell pt-9 pb-16 sm:pt-10">
-        <div class="relative isolate border-b border-line pb-7 sm:pb-8">
-            <div class="studio-record" aria-hidden="true"></div>
-            <h1
-                class="text-[clamp(2.6rem,6.6vw,5rem)] leading-[1.05] font-extrabold tracking-tight"
-            >
-                Studioul <span class="studio-marker">tău</span>
+    <main class="studio-shell pt-9 pb-16 sm:pt-10">
+        <div class="studio-ring relative isolate overflow-hidden pb-7 sm:pb-8">
+            <h1 class="studio-title">
+                Studioul <span class="text-artist">tău</span>
             </h1>
             <p class="mt-3 text-sm text-muted sm:mt-4 sm:text-base">
                 {{ songs.length }}
@@ -222,6 +232,18 @@ onBeforeUnmount(() => {
                     {{ readyLots === 1 ? 'lot gata' : 'loturi gata' }}
                 </span>
             </p>
+        </div>
+
+        <div class="studio-ticker" aria-hidden="true">
+            <div class="studio-ticker-track">
+                <div v-for="copy in 4" :key="copy" class="studio-ticker-set">
+                    <template v-for="(label, index) in ticker" :key="index">
+                        <span v-if="index">▼</span>
+                        <span>{{ label }}</span>
+                    </template>
+                    <span class="studio-ticker-divider">▼</span>
+                </div>
+            </div>
         </div>
 
         <StudioOverview v-if="songs.length" :overview="overview" />
@@ -236,10 +258,10 @@ onBeforeUnmount(() => {
                 <button
                     v-if="songs.length"
                     type="button"
-                    class="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-4 text-left text-sm font-extrabold transition-colors lg:hidden"
+                    class="studio-pill flex min-h-12 w-full items-center justify-between gap-2 border border-(--color-green-line) px-4 text-left transition-colors lg:hidden"
                     :class="
                         mobileFormOpen
-                            ? 'border border-line bg-surface'
+                            ? 'bg-surface text-artist'
                             : 'bg-artist text-on-artist'
                     "
                     aria-controls="new-song-form"
@@ -254,7 +276,7 @@ onBeforeUnmount(() => {
                 </button>
                 <div
                     id="new-song-form"
-                    class="studio-upload min-w-0 rounded-2xl border p-4 sm:p-5 lg:block"
+                    class="min-w-0 scroll-mt-20 studio-panel p-4 sm:p-5 lg:block"
                     :class="[
                         songs.length && !mobileFormOpen ? 'hidden' : 'block',
                         mobileFormOpen ? 'mt-2 lg:mt-0' : undefined,
@@ -288,7 +310,7 @@ onBeforeUnmount(() => {
                                     v-if="link_import"
                                     role="group"
                                     aria-label="Sursa audio"
-                                    class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-night/80 p-1"
+                                    class="grid grid-cols-2 gap-1 rounded-full border border-(--color-green-line) bg-night p-1"
                                 >
                                     <label
                                         v-for="(label, mode) in {
@@ -306,7 +328,7 @@ onBeforeUnmount(() => {
                                             class="peer sr-only"
                                         />
                                         <span
-                                            class="grid min-h-11 place-items-center rounded-lg px-2 text-sm font-bold text-muted transition-colors peer-checked:bg-artist peer-checked:text-on-artist peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-artist hover:text-ink"
+                                            class="studio-pill grid min-h-11 place-items-center px-2 text-center text-muted uppercase transition-colors peer-checked:bg-artist peer-checked:text-on-artist peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-artist"
                                             >{{ label }}</span
                                         >
                                     </label>
@@ -489,7 +511,7 @@ onBeforeUnmount(() => {
                                 <button
                                     v-if="importing"
                                     type="button"
-                                    class="mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line px-2.5 text-left text-[13px] font-semibold text-muted hover:bg-raised hover:text-ink"
+                                    class="studio-pill mt-1 flex min-h-11 w-full items-center justify-between gap-2 border border-(--color-green-line) px-3 py-2 text-left text-artist hover:bg-raised"
                                     aria-controls="custom-materials"
                                     :aria-expanded="customMaterialsOpen"
                                     @click="
@@ -764,7 +786,7 @@ onBeforeUnmount(() => {
                     >
                         <button
                             type="submit"
-                            class="min-h-11 rounded-xl border border-line bg-surface/75 px-3 text-left text-sm font-semibold text-ink transition-colors hover:border-artist/35 hover:text-artist disabled:opacity-50"
+                            class="studio-secondary"
                             :disabled="demo.processing || form.processing"
                         >
                             {{
@@ -786,7 +808,7 @@ onBeforeUnmount(() => {
                     <li
                         v-for="song in songs"
                         :key="song.id"
-                        class="grid min-w-0 studio-enter grid-cols-[minmax(0,1fr)_auto] items-start studio-panel transition-[translate,border-color,box-shadow] focus-within:border-artist/60 hover:-translate-y-0.5 hover:border-artist/35 hover:shadow-lg hover:shadow-artist/5"
+                        class="studio-song-row grid min-w-0 studio-enter grid-cols-[minmax(0,1fr)_auto] items-start studio-panel transition-[translate,border-color] hover:-translate-y-0.5"
                     >
                         <Link
                             :href="`/songs/${song.id}`"
@@ -802,9 +824,7 @@ onBeforeUnmount(() => {
                                 />
                                 <div class="min-w-0 flex-1">
                                     <div class="min-w-0">
-                                        <h3
-                                            class="line-clamp-3 text-xl leading-tight font-extrabold tracking-tight wrap-break-word sm:line-clamp-2 sm:text-3xl"
-                                        >
+                                        <h3 class="studio-row-title">
                                             {{ song.title }}
                                         </h3>
                                         <p
@@ -835,7 +855,7 @@ onBeforeUnmount(() => {
                                             />
                                             <span
                                                 v-if="song.is_demo"
-                                                class="rounded-full border border-line px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-muted"
+                                                class="studio-tag border border-line text-muted"
                                                 >Piesă demo</span
                                             >
                                         </div>
@@ -970,43 +990,64 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.studio-record {
-    position: absolute;
-    z-index: -1;
-    inset: -1rem 0 0 45%;
-    background: repeating-radial-gradient(
-        circle at 79% 112%,
-        transparent 0 16px,
-        rgb(179 157 255 / 0.19) 17px 18px,
-        transparent 19px 24px
-    );
-    mask-image: radial-gradient(ellipse at 79% 90%, black, transparent 74%);
+.studio-title {
+    font-size: clamp(2.125rem, 5vw, 4.25rem);
+    text-wrap: initial;
 }
 
-.studio-marker {
-    position: relative;
-    display: inline-block;
-    isolation: isolate;
-    padding-inline: 0.12em;
-    color: var(--color-on-artist);
+.studio-row-title {
+    font-size: clamp(1.05rem, 1.8vw, 1.5rem);
 }
 
-.studio-marker::before {
-    position: absolute;
-    z-index: -1;
-    inset: 3% 0 0;
-    border-radius: 0.1em;
+.studio-ticker {
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: 0.375rem;
     background: var(--color-artist);
-    content: '';
-    transform: rotate(-4deg);
+    color: var(--color-on-artist);
+    font: 700 0.6875rem/1.5 var(--font-display);
+    letter-spacing: 0.055em;
 }
 
-.studio-upload {
-    scroll-margin-top: 5rem;
-    border-color: transparent;
-    background:
-        linear-gradient(155deg, var(--color-surface), var(--color-night))
-            padding-box,
-        linear-gradient(145deg, #c8f73ab3, #b39dff35 55%, #7c4dffab) border-box;
+.studio-ticker-track {
+    display: flex;
+    width: max-content;
+    animation: studio-ticker-scroll 34s linear infinite;
+}
+
+.studio-ticker-set {
+    display: flex;
+    min-width: max(32rem, 50cqw);
+    align-items: center;
+    justify-content: space-around;
+    gap: 0.375rem;
+    padding: 0.625rem 0.5rem;
+}
+
+@keyframes studio-ticker-scroll {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .studio-ticker-track {
+        width: 100%;
+        animation: none;
+    }
+
+    .studio-ticker-set {
+        width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 0.5rem;
+        font-size: 0.625rem;
+    }
+
+    .studio-ticker-set:not(:first-child),
+    .studio-ticker-divider {
+        display: none;
+    }
 }
 </style>

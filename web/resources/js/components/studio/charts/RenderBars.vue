@@ -27,7 +27,7 @@ function timing(ms: number | null) {
                 {{ row.label }}
                 <span
                     v-if="row.approved"
-                    class="rounded-md border border-line px-1 text-[11px] font-semibold text-ink"
+                    class="studio-tag bg-artist text-on-artist"
                 >
                     Aprobat
                 </span>

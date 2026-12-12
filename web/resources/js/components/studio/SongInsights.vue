@@ -13,8 +13,8 @@ const props = defineProps<{
     insights: SongInsightsData;
     part: 'map' | 'numbers';
 }>();
-const card = 'min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5';
-const heading = 'mb-4 text-xl font-extrabold tracking-tight text-ink';
+const card = 'min-w-0 studio-panel p-4 sm:p-5';
+const heading = 'mb-4';
 const sources: Record<string, string> = {
     lrc: 'Fișier LRC',
     internet: 'Internet (LRCLIB)',
@@ -110,7 +110,7 @@ onUnmounted(() => window.clearInterval(refresh));
                             {{ fact.label }}
                         </dt>
                         <dd
-                            class="font-display text-xl leading-none font-extrabold wrap-break-word text-ink tabular-nums"
+                            class="studio-value text-lg leading-tight tabular-nums"
                         >
                             {{ fact.value }}
                         </dd>

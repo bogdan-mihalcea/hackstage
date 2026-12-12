@@ -84,27 +84,24 @@ async function copy() {
 
 <template>
     <div
-        class="mt-4 min-w-0 space-y-3 rounded-2xl border border-fan/35 bg-linear-to-br from-fan/15 via-surface to-night p-3 text-sm sm:p-4"
+        class="mt-4 min-w-0 space-y-3 rounded-[18px] border border-fan/35 bg-surface p-3 text-sm sm:p-4"
     >
         <h4
             class="flex flex-wrap items-center gap-2 font-display text-xl font-extrabold tracking-tight text-fan"
         >
             <span aria-hidden="true">♥</span> Kit de fan
-            <span
-                class="rounded-full border border-fan/25 bg-night/45 px-2 py-0.5 font-mono text-xs font-semibold tracking-normal text-fan"
+            <span class="studio-tag border border-fan/35 bg-night text-fan"
                 >v{{ versionNumber }}</span
             >
         </h4>
-        <div
-            class="grid min-h-44 place-items-center rounded-xl bg-night/40 py-2"
-        >
+        <div class="grid min-h-44 place-items-center rounded-xl bg-night py-2">
             <img
                 v-if="qr"
                 :src="qr"
                 :alt="url"
                 width="176"
                 height="176"
-                class="aspect-square h-auto w-44 max-w-full rounded-xl border-4 border-artist bg-white shadow-lg shadow-artist/15"
+                class="aspect-square h-auto w-44 max-w-full rounded-lg bg-white"
             />
             <p v-else-if="qrError" class="text-red-200" aria-live="polite">
                 {{ qrError }}
@@ -122,10 +119,7 @@ async function copy() {
             <button type="button" :class="tonedButton" @click="copy">
                 Copiază linkul
             </button>
-            <Link
-                href="/campaigns"
-                class="inline-flex min-h-11 items-center justify-center rounded-xl bg-fan px-3 py-2 text-center text-sm font-extrabold text-on-artist transition-colors hover:bg-pink-200"
-            >
+            <Link href="/campaigns" class="studio-primary">
                 Creează o campanie
             </Link>
             <span class="text-muted" aria-live="polite">{{ copyStatus }}</span>

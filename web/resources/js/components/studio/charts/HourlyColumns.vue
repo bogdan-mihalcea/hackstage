@@ -30,7 +30,7 @@ function hourRange(at: string) {
 
 <template>
     <figure class="min-w-0">
-        <figcaption class="mb-3 text-sm font-semibold text-ink">
+        <figcaption class="studio-overline mb-3">
             {{ label }}
         </figcaption>
         <div

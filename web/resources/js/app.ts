@@ -1,6 +1,18 @@
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Seed';
+
+if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    const festivalPages = root.dataset.festivalPages?.split(' ') ?? [];
+
+    router.on('navigate', ({ detail: { page } }) => {
+        root.classList.toggle(
+            'theme-festival',
+            festivalPages.includes(page.component),
+        );
+    });
+}
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -14,6 +26,6 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#c8f73a',
+        color: 'var(--color-artist)',
     },
 });

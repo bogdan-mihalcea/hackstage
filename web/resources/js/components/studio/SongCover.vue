@@ -13,7 +13,7 @@ watch(
 
 <template>
     <div
-        class="relative grid aspect-[4/5] shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15 bg-linear-to-br from-raised via-surface to-night font-display font-extrabold text-ink shadow-lg shadow-ai-solid/25"
+        class="cover-ring relative isolate grid aspect-[4/5] shrink-0 place-items-center overflow-hidden rounded-xl border border-(--color-green-line) bg-raised font-display font-black text-artist"
         aria-hidden="true"
     >
         <img
@@ -28,3 +28,16 @@ watch(
         }}</span>
     </div>
 </template>
+
+<style scoped>
+.cover-ring::before {
+    position: absolute;
+    z-index: -1;
+    inset: 25% 0 auto -30%;
+    width: 140%;
+    aspect-ratio: 1;
+    border: 0.6rem solid var(--color-green-line);
+    border-radius: 50%;
+    content: '';
+}
+</style>

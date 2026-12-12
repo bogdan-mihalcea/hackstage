@@ -11,8 +11,8 @@ import PostGrowthList from './PostGrowthList.vue';
 const props = defineProps<{ overview: Overview }>();
 const localTime = useLocalTime();
 
-const card = 'min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5';
-const heading = 'mb-4 text-xl font-extrabold tracking-tight text-ink';
+const card = 'min-w-0 studio-panel p-4 sm:p-5';
+const heading = 'mb-4';
 const kpis = computed(() => {
     const totals = props.overview.totals;
 
@@ -157,7 +157,7 @@ onUnmounted(() => window.clearInterval(refresh));
             <div
                 v-for="item in kpis"
                 :key="item.label"
-                class="flex min-w-0 flex-col gap-1 rounded-2xl border border-line bg-surface px-3 py-2.5 sm:px-4 sm:py-3"
+                class="flex min-w-0 flex-col gap-1 studio-panel px-3 py-2.5 sm:px-4 sm:py-3"
             >
                 <dt
                     class="flex items-center gap-1.5 text-sm leading-tight text-muted"
@@ -170,7 +170,7 @@ onUnmounted(() => window.clearInterval(refresh));
                     {{ item.label }}
                 </dt>
                 <dd
-                    class="order-first font-display text-3xl leading-none font-extrabold break-words text-ink tabular-nums sm:text-4xl"
+                    class="studio-value order-first text-2xl leading-tight tabular-nums sm:text-3xl"
                 >
                     {{ count(item.value) }}
                 </dd>
@@ -224,7 +224,7 @@ onUnmounted(() => window.clearInterval(refresh));
                             {{ item.label }}
                         </dt>
                         <dd
-                            class="order-first font-display text-xl leading-none font-extrabold text-ink tabular-nums"
+                            class="studio-value order-first text-lg leading-tight tabular-nums"
                         >
                             {{ count(item.value) }}
                         </dd>
@@ -238,14 +238,14 @@ onUnmounted(() => window.clearInterval(refresh));
                             {{ item.label }}
                         </dt>
                         <dd
-                            class="order-first font-display text-xl leading-none font-extrabold text-ink tabular-nums"
+                            class="studio-value order-first text-lg leading-tight tabular-nums"
                         >
                             {{ seconds(item.value) }}
                         </dd>
                     </div>
                 </dl>
                 <div>
-                    <p class="mb-2 text-sm font-semibold text-ink">
+                    <p class="studio-overline mb-2">
                         Clipuri montate pe format
                     </p>
                     <RankedBars
@@ -324,7 +324,7 @@ onUnmounted(() => window.clearInterval(refresh));
                                 {{ item.label }}
                             </dt>
                             <dd
-                                class="order-first font-display text-xl leading-none font-extrabold break-words text-ink tabular-nums"
+                                class="studio-value order-first text-lg leading-tight tabular-nums"
                             >
                                 {{ count(item.value) }}
                             </dd>

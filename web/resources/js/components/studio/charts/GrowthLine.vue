@@ -136,7 +136,7 @@ function selectPoint(index: number) {
                 :aria-label="label"
                 :aria-describedby="hintId"
                 tabindex="0"
-                class="relative touch-pan-y rounded-sm outline-offset-4 outline-ink"
+                class="relative touch-pan-y rounded-sm outline-offset-4 outline-artist"
                 :style="{ height: `${plotHeight}px` }"
                 @pointermove="
                     ($event.pointerType === 'mouse' ||

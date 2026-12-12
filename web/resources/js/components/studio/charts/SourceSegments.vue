@@ -15,7 +15,7 @@ const tones = ['bg-chart-fan', 'bg-chart-fan/70'];
 
 <template>
     <figure>
-        <figcaption class="text-sm font-semibold text-ink">
+        <figcaption class="studio-overline">
             {{ label }}
         </figcaption>
         <template v-if="active.length">

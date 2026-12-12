@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import Sticker from '@/components/Sticker.vue';
 import KitShare from './KitShare.vue';
 import { aiModeLabel, newRequestId, postVariant, rendering } from './useLot';
 import type {
@@ -33,7 +32,7 @@ const variantStatuses = {
     propus: { label: 'Propus', tone: 'border-ai/25 bg-ai/15 text-ai' },
     aprobat: {
         label: 'Aprobat',
-        tone: 'border-artist/30 bg-artist/15 text-artist',
+        tone: 'border-artist bg-artist text-on-artist',
     },
     exclus: {
         label: 'Exclus',
@@ -291,13 +290,14 @@ function play(event: Event) {
         :aria-labelledby="`variant-${variant.id}`"
     >
         <div class="flex min-h-8 flex-wrap items-center justify-between gap-2">
-            <h4 :id="`variant-${variant.id}`" class="font-display">
-                <Sticker tone="ai" :tilt="variant.format === 'mesaj' ? 3 : -4">
-                    {{ formats[variant.format] }}
-                </Sticker>
+            <h4
+                :id="`variant-${variant.id}`"
+                class="studio-tag bg-ai text-on-artist"
+            >
+                {{ formats[variant.format] }}
             </h4>
             <span
-                class="rounded-full border px-2.5 py-0.5 text-[13px] leading-5 font-bold"
+                class="studio-tag border"
                 :class="variantStatuses[variant.status].tone"
                 aria-live="polite"
             >
@@ -315,11 +315,11 @@ function play(event: Event) {
                 v-for="item in variant.versions"
                 :key="item.id"
                 type="button"
-                class="min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold disabled:opacity-50"
+                class="studio-pill min-h-11 min-w-11 border border-(--color-green-line) px-2 uppercase"
                 :class="[
                     focus,
                     item.id === version.id
-                        ? 'bg-artist/10 text-artist'
+                        ? 'bg-artist text-on-artist'
                         : 'bg-raised text-muted hover:text-ink',
                 ]"
                 :aria-pressed="item.id === version.id"
@@ -330,11 +330,9 @@ function play(event: Event) {
             </button>
         </div>
 
-        <div
-            class="mt-4 rounded-2xl bg-linear-to-b from-night/80 via-ai/10 to-night/80 px-2 py-3"
-        >
+        <div class="mt-4 rounded-2xl bg-raised px-2 py-3">
             <div
-                class="mx-auto aspect-[9/16] w-full max-w-[14rem] overflow-hidden rounded-xl border border-white/15 bg-night shadow-lg shadow-black/55"
+                class="mx-auto aspect-[9/16] w-full max-w-[14rem] overflow-hidden rounded-xl border border-(--color-green-line) bg-night"
             >
                 <video
                     v-if="version.render_status === 'gata' && version.video_url"
@@ -363,9 +361,7 @@ function play(event: Event) {
             </div>
         </div>
 
-        <p
-            class="mt-3 inline-flex w-fit max-w-full items-start gap-1.5 rounded-lg border border-ai/20 bg-ai/10 px-2.5 py-1 text-[13px] font-semibold text-ai"
-        >
+        <p class="studio-tag mt-3 w-fit border border-ai/35 bg-ai/10 text-ai">
             <span aria-hidden="true">✦</span>
             {{ version.plan.ai_label || 'Montaj asistat de AI' }}
         </p>
@@ -378,9 +374,9 @@ function play(event: Event) {
 
         <div
             v-if="version.changes"
-            class="mt-4 space-y-2 rounded-xl border border-ai/20 bg-ai/8 p-3 text-sm break-words"
+            class="mt-4 space-y-2 rounded-[18px] border border-ai/35 bg-ai/8 p-3 text-sm wrap-anywhere"
         >
-            <h4 class="font-bold text-ai">Ce am înțeles</h4>
+            <h4 class="studio-tag bg-ai text-on-artist">Ce am înțeles</h4>
             <p>{{ version.changes.summary }}</p>
             <ul
                 v-if="version.changes.changed.length"
@@ -476,7 +472,7 @@ function play(event: Event) {
                         :id="`instruction-${variant.id}`"
                         ref="correctionField"
                         v-model="instruction"
-                        class="mt-1 block min-h-24 w-full min-w-0 rounded-xl border border-white/15 bg-night/75 p-3 text-base text-ink disabled:opacity-50 sm:text-sm"
+                        class="mt-1 block min-h-24 w-full min-w-0 rounded-xl border border-(--color-green-line) bg-night p-3 text-base text-ink sm:text-sm"
                         :class="focus"
                         maxlength="500"
                         required
@@ -492,7 +488,7 @@ function play(event: Event) {
                         :key="index"
                         type="button"
                         :class="button"
-                        class="max-w-full px-3 text-left text-xs break-words"
+                        class="max-w-full px-3 text-left"
                         @click="instruction = suggestion"
                     >
                         {{ suggestion }}
@@ -500,7 +496,7 @@ function play(event: Event) {
                 </div>
                 <button
                     type="submit"
-                    :class="button"
+                    class="studio-primary"
                     :disabled="!instruction.trim()"
                 >
                     Trimite corectura
@@ -584,10 +580,3 @@ function play(event: Event) {
         </p>
     </article>
 </template>
-
-<style scoped>
-.studio-approved {
-    border-color: rgb(200 247 58 / 0.53);
-    box-shadow: 0 0 26px rgb(200 247 58 / 0.15);
-}
-</style>

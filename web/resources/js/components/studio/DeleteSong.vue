@@ -13,7 +13,7 @@ const trigger = ref<HTMLButtonElement>();
 const cancel = ref<HTMLButtonElement>();
 const confirmationId = useId();
 const button =
-    'inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-sm font-semibold transition-colors disabled:opacity-50';
+    'inline-flex min-h-11 items-center justify-center studio-pill px-3 transition-colors';
 
 async function show() {
     open.value = true;
@@ -47,7 +47,9 @@ function destroy() {
         type="button"
         :class="[
             button,
-            compact ? 'mt-2 mr-2 size-11 self-start px-0' : 'px-2 sm:px-3',
+            compact
+                ? 'mt-2 mr-2 size-11 self-start px-0'
+                : 'border border-(--color-green-line) px-2 sm:px-3',
         ]"
         class="text-muted hover:bg-red-400/10 hover:text-red-200"
         :aria-label="`Șterge piesa „${title}”`"
@@ -73,7 +75,7 @@ function destroy() {
         v-else
         role="group"
         :aria-labelledby="confirmationId"
-        class="col-span-full min-w-0 rounded-xl border border-red-300/30 bg-night p-3 shadow-lg"
+        class="col-span-full min-w-0 rounded-[18px] border border-red-300/35 bg-surface p-3"
         :class="compact ? 'mx-3 mb-3' : 'mb-2 w-full max-w-sm justify-self-end'"
         @keydown.esc.stop.prevent="close"
     >
@@ -100,8 +102,7 @@ function destroy() {
             <button
                 ref="cancel"
                 type="button"
-                :class="button"
-                class="border border-line bg-surface hover:bg-raised"
+                class="studio-secondary"
                 :disabled="form.processing"
                 @click="close"
             >

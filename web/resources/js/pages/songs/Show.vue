@@ -279,11 +279,10 @@ function deleteRow(index: number, row: EditableLyric) {
 onUnmounted(clearRowPlayback);
 
 const fieldClass =
-    'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-night/70 px-2.5 text-base text-ink sm:text-sm';
-const tonedButton =
-    'min-h-11 rounded-xl border border-white/15 bg-night/40 px-3 py-2 text-sm font-bold text-ink transition-colors hover:border-artist/45 hover:bg-raised hover:text-artist disabled:opacity-50';
+    'min-h-11 w-full min-w-0 rounded-lg border border-(--color-green-line) bg-night px-2.5 text-base text-ink sm:text-sm';
+const tonedButton = 'studio-secondary';
 const lyricGrid =
-    'lg:grid-cols-[2.75rem_minmax(0,1fr)_4.75rem_4.75rem_8.25rem_2.75rem]';
+    'lg:grid-cols-[2.75rem_minmax(0,1fr)_4.75rem_4.75rem_9rem_2.75rem]';
 const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
 </script>
 
@@ -297,29 +296,17 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
         />
     </StudioHeader>
 
-    <main class="studio-ambient studio-shell pt-5 pb-16 sm:pt-8">
+    <main class="studio-shell pt-5 pb-16 sm:pt-8">
         <div
-            class="studio-song-hero relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-3xl border border-white/15 p-4 sm:min-h-60 sm:gap-7 sm:p-8"
+            class="studio-ring relative isolate flex min-w-0 items-center gap-3 overflow-hidden studio-panel p-4 sm:min-h-60 sm:gap-7 sm:p-8"
         >
-            <img
-                v-if="cover"
-                :src="cover"
-                alt=""
-                class="absolute inset-0 -z-20 size-full scale-110 object-cover object-[center_45%] opacity-65 blur-2xl"
-            />
-            <div
-                class="studio-hero-wash absolute inset-0 -z-10"
-                aria-hidden="true"
-            ></div>
             <SongCover
                 :title="song.title"
                 :url="cover"
                 class="w-18 text-3xl sm:w-32 sm:text-5xl"
             />
             <div class="min-w-0">
-                <h1
-                    class="text-[clamp(1.9rem,5.6vw,4.75rem)] leading-[1.02] font-extrabold tracking-tight wrap-break-word"
-                >
+                <h1 class="studio-song-title">
                     {{ song.title }}
                 </h1>
                 <p
@@ -332,7 +319,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                     <SongStageBadge v-if="song.is_stage" />
                     <span
                         v-if="song.is_demo"
-                        class="rounded-full border border-line px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-muted"
+                        class="studio-tag border border-line text-muted"
                         >Piesă demo</span
                     >
                     <span
@@ -374,15 +361,13 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                 v-for="(step, index) in workflow"
                 :key="step"
                 :aria-current="index === currentStep ? 'step' : undefined"
-                class="relative flex min-w-0 flex-col items-center gap-2 text-xs font-bold sm:text-sm"
+                class="relative flex min-w-0 flex-col items-center gap-2 text-center font-display text-[9px] font-bold uppercase sm:text-[11px]"
                 :class="index <= currentStep ? 'text-ink' : 'text-muted'"
             >
                 <span
                     v-if="index < workflow.length - 1"
                     class="absolute top-[15px] left-1/2 h-0.5 w-full sm:top-[17px]"
-                    :class="
-                        index < currentStep ? 'bg-artist/70' : 'bg-white/15'
-                    "
+                    :class="index < currentStep ? 'bg-artist' : 'bg-line'"
                     aria-hidden="true"
                 ></span>
                 <span
@@ -393,7 +378,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                             ? 'studio-current-step border-2 border-artist bg-night text-artist'
                             : index < currentStep
                               ? 'border-artist bg-artist text-on-artist'
-                              : 'border-white/15 bg-night'
+                              : 'border-(--color-green-line) bg-night'
                     "
                 >
                     {{ index < currentStep ? '✓' : index + 1 }}
@@ -536,20 +521,18 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         class="flex flex-wrap gap-1.5 text-[13px] font-semibold"
                         aria-live="polite"
                     >
-                        <span
-                            class="rounded-full bg-raised px-2.5 py-0.5 text-muted"
+                        <span class="studio-tag bg-raised text-muted"
                             >{{ form.lyrics.length }}
                             {{
                                 form.lyrics.length === 1 ? 'rând' : 'rânduri'
                             }}</span
                         >
-                        <span
-                            class="rounded-full bg-artist/10 px-2.5 py-0.5 text-artist"
+                        <span class="studio-tag bg-artist text-on-artist"
                             >{{ chorusCount }} în refren</span
                         >
                         <span
                             v-if="form.isDirty"
-                            class="rounded-full bg-raised px-2.5 py-0.5 text-muted"
+                            class="studio-tag bg-raised text-muted"
                             >Corecturi nesalvate</span
                         >
                     </div>
@@ -589,7 +572,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         >
                             <button
                                 type="button"
-                                class="grid size-11 place-items-center rounded-lg border border-line bg-raised text-artist hover:bg-night"
+                                class="grid size-11 place-items-center rounded-full border border-(--color-green-line) bg-raised text-artist hover:bg-night"
                                 :aria-label="
                                     rowPlayback?.id === row.id
                                         ? `Oprește rândul ${index + 1}`
@@ -640,7 +623,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                             <div
                                 role="group"
                                 :aria-label="`Secțiunea rândului ${index + 1}`"
-                                class="col-span-3 col-start-2 row-start-3 inline-flex w-fit rounded-lg border border-line bg-night/60 lg:col-span-1 lg:col-start-auto lg:row-start-auto"
+                                class="col-span-3 col-start-2 row-start-3 inline-flex w-fit rounded-full border border-(--color-green-line) bg-night lg:col-span-1 lg:col-start-auto lg:row-start-auto"
                             >
                                 <button
                                     v-for="section in [
@@ -650,10 +633,10 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                                     :key="section"
                                     type="button"
                                     :aria-pressed="row.section === section"
-                                    class="min-h-11 rounded-lg px-2.5 text-[13px] font-semibold"
+                                    class="studio-pill min-h-11 px-2.5 uppercase"
                                     :class="
                                         row.section === section
-                                            ? 'bg-artist/10 text-artist'
+                                            ? 'bg-artist text-on-artist'
                                             : 'text-muted hover:text-ink'
                                     "
                                     @click="row.section = section"
@@ -667,7 +650,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                             </div>
                             <button
                                 type="button"
-                                class="col-start-4 row-start-2 grid size-11 place-items-center rounded-lg text-muted hover:bg-raised hover:text-red-200 disabled:opacity-40 lg:col-start-auto lg:row-start-auto"
+                                class="col-start-4 row-start-2 grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-red-200 lg:col-start-auto lg:row-start-auto"
                                 :aria-label="`Șterge rândul ${index + 1}`"
                                 :disabled="form.lyrics.length < 2"
                                 @click="deleteRow(index, row)"
@@ -777,7 +760,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                         </p>
                         <p
                             v-if="footage.origin === 'ai_image'"
-                            class="px-3 pb-3 text-[13px] text-ai"
+                            class="studio-tag mx-3 mb-3 bg-ai/10 text-ai"
                         >
                             Imagine generată cu AI
                         </p>
@@ -838,28 +821,12 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
 </template>
 
 <style scoped>
-.studio-song-hero {
-    background: linear-gradient(120deg, #21143b, #382653 68%, #412344);
-    box-shadow: 0 16px 40px rgb(7 3 19 / 0.3);
-}
-
-.studio-hero-wash {
-    background:
-        linear-gradient(90deg, #130b26ed 0%, #130b26cc 48%, #130b2673 100%),
-        linear-gradient(0deg, #130b2699, transparent 75%);
+.studio-song-title {
+    font-size: clamp(1.4rem, 3.8vw, 3.5rem);
+    text-wrap: initial;
 }
 
 .studio-current-step {
-    animation: studio-step-pulse 2200ms ease-out infinite;
-}
-
-@keyframes studio-step-pulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 4px rgb(200 247 58 / 0.12);
-    }
-    50% {
-        box-shadow: 0 0 0 7px rgb(200 247 58 / 0.19);
-    }
+    box-shadow: 0 0 0 4px var(--color-green-line);
 }
 </style>
