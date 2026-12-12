@@ -1,6 +1,7 @@
 <?php
 
 use App\Corrections\InterpretByRules;
+use App\Jobs\GenerateBatch;
 use App\Jobs\RenderVersion;
 use App\Models\ApiRequest;
 use App\Models\Batch;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Process\Process;
 
 function makeArtistActionFixture(string $format = 'pov'): array
@@ -490,3 +492,104 @@ it('redirects the web correction route with the action result in the session', f
     ])->assertRedirect('/studio')
         ->assertSessionHas('correction_result.version_id');
 });
+
+it('enforces stage visibility on every artist route for :dataset', function (string $teamUsers, ?string $user, bool $seesStage) {
+    config(['seed.team_users' => $teamUsers]);
+    if ($user !== null) {
+        $this->withHeaders(['Authorization' => 'Basic '.base64_encode($user.':x')]);
+    }
+
+    Queue::fake();
+    $disk = Storage::fake('local');
+    $regular = makeArtistActionFixture();
+    $stage = makeArtistActionFixture();
+    $stage['song']->update(['is_demo' => false, 'is_stage' => true]);
+    foreach ([$regular, $stage] as $fixture) {
+        $fixture['song']->update(['status' => 'versuri']);
+        $disk->put($fixture['song']->audio_path, 'audio');
+        $disk->put($fixture['footages'][0]->path, 'footage');
+        $disk->put("media/versions/{$fixture['version']->id}.mp4", 'clip');
+        $disk->put("media/versions/{$fixture['version']->id}.jpg", 'poster');
+    }
+
+    $expectedIds = $seesStage ? [$regular['song']->id, $stage['song']->id] : [$regular['song']->id];
+    expect(array_column($this->getJson('/api/songs')->assertOk()->json('songs'), 'id'))->toBe($expectedIds);
+    $this->get('/studio')->assertInertia(fn (Assert $page) => $page->component('Studio')
+        ->has('songs', count($expectedIds))
+        ->where('songs.0.id', $seesStage ? $stage['song']->id : $regular['song']->id));
+
+    if (! $seesStage) {
+        $songId = $stage['song']->id;
+        $variantId = $stage['variant']->id;
+        $versionId = $stage['version']->id;
+        $footageId = $stage['footages'][0]->id;
+        $correction = ['instruction' => 'Mută versurile sus', 'base_version_id' => $versionId, 'request_id' => (string) Str::uuid()];
+        $approval = ['version_id' => $versionId];
+        foreach ([
+            ['GET', "/api/songs/{$songId}/lot", [], 'Piesa nu există.'],
+            ['POST', "/api/songs/{$songId}/generate", ['request_id' => (string) Str::uuid()], 'Piesa nu există.'],
+            ['GET', "/songs/{$songId}", [], 'Piesa nu există.'],
+            ['POST', "/songs/{$songId}/lyrics", [], 'Piesa nu există.'],
+            ['POST', "/songs/{$songId}/generate", [], 'Piesa nu există.'],
+            ['GET', "/media/songs/{$songId}/audio", [], 'Piesa nu există.'],
+            ['GET', "/media/songs/{$songId}/footage/{$footageId}", [], 'Piesa nu există.'],
+            ['GET', "/media/versions/{$versionId}.mp4", [], 'Fișierul nu există.'],
+            ['GET', "/media/versions/{$versionId}.jpg", [], 'Fișierul nu există.'],
+            ['POST', "/api/variants/{$variantId}/correct", $correction, 'Varianta nu există.'],
+            ['POST', "/api/variants/{$variantId}/approve", $approval, 'Varianta nu există.'],
+            ['POST', "/variants/{$variantId}/correct", $correction, 'Varianta nu există.'],
+            ['POST', "/variants/{$variantId}/approve", $approval, 'Varianta nu există.'],
+        ] as [$method, $url, $data, $message]) {
+            $this->json($method, $url, $data)->assertNotFound()->assertJsonPath('message', $message);
+        }
+
+        Queue::assertNothingPushed();
+        expect($stage['song']->fresh()->status)->toBe('versuri')
+            ->and($stage['variant']->fresh()->approved_version_id)->toBeNull()
+            ->and($stage['variant']->versions()->count())->toBe(1)
+            ->and(ApiRequest::query()->count())->toBe(0);
+    }
+
+    ['song' => $song, 'variant' => $variant, 'version' => $version, 'footages' => $footages] = $seesStage ? $stage : $regular;
+    $media = addArtistActionMedia($song, $version);
+
+    try {
+        $this->getJson("/api/songs/{$song->id}/lot")->assertOk()->assertJsonPath('song.id', $song->id);
+        $this->get("/songs/{$song->id}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('song.id', $song->id));
+        $this->get("/media/songs/{$song->id}/audio")->assertOk();
+        $this->get("/media/songs/{$song->id}/footage/{$footages[0]->id}")->assertOk();
+        $this->get("/media/versions/{$version->id}.mp4")->assertOk();
+        $this->get("/media/versions/{$version->id}.jpg")->assertOk();
+
+        $this->post("/songs/{$song->id}/lyrics", ['lyrics' => [[
+            'id' => 'L2', 'start' => 0, 'end' => 4, 'text' => 'Vers corectat', 'section' => 'strofa',
+        ]]])->assertRedirect(route('songs.show', $song))->assertSessionHasNoErrors();
+        expect($song->fresh()->lyrics[0]['text'])->toBe('Vers corectat');
+
+        $correction = ['instruction' => 'Mută versurile sus', 'base_version_id' => $version->id, 'request_id' => (string) Str::uuid()];
+        $this->postJson("/api/variants/{$variant->id}/correct", $correction)->assertOk()->assertJsonPath('status', 'gata');
+        $this->from('/studio')->post("/variants/{$variant->id}/correct", $correction)
+            ->assertRedirect('/studio')->assertSessionHas('correction_result.version_id');
+        expect($variant->versions()->count())->toBe(3);
+
+        $approval = ['version_id' => $version->id];
+        $this->postJson("/api/variants/{$variant->id}/approve", $approval)->assertOk()
+            ->assertJsonPath('approved_version_id', $version->id);
+        $this->from('/studio')->post("/variants/{$variant->id}/approve", $approval)
+            ->assertRedirect('/studio')->assertSessionHas('success', 'Versiunea a fost aprobată.');
+        expect($variant->fresh()->approved_version_id)->toBe($version->id);
+
+        $this->post("/songs/{$song->id}/generate")->assertRedirect(route('songs.show', $song));
+        $this->postJson("/api/songs/{$song->id}/generate", ['request_id' => (string) Str::uuid()])
+            ->assertOk()->assertJsonPath('status', 'in_lucru');
+        Queue::assertPushed(GenerateBatch::class, fn (GenerateBatch $job) => $job->songId === $song->id);
+    } finally {
+        cleanArtistActionMedia($media, $version->fresh()->kit_token);
+    }
+})->with([
+    'team' => ['echipa', 'echipa', true],
+    'case-insensitive team name with a space' => [' altul , ECHIPA Seed ,, ', 'echipa seed', true],
+    'empty local list' => ['', null, true],
+    'evaluator' => ['echipa', 'demo', false],
+    'missing Authorization header' => ['echipa', null, false],
+]);
