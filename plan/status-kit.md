@@ -19,6 +19,7 @@ Actualizat: sâm. 12 dec., 16:21
 ## În lucru
 - Prima traversare în aplicație pe server real (tunelul lui M): cerută orchestratorului aplicației la 16:21, în thread-ul „Planificarea Aplicației Mobile”. Eu repar diferențele care țin de server.
 - MW7 · zidul live și pagina de rezultat pe o singură pagină de proiector, `/kits/{token}/live` (drumul prin kit, clipurile cu acord, topul după vizualizări) — Sol ultrafast, `xhigh` (acces la clipuri), worktree — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3A600df47b-ee30-4eea-bce2-874e79b8bff8`.
+- MW8 · materialele piesei reale (The Motans – „Jackpot”): audio, versuri cu timpi verificați pe fișierul nostru, cadre din videoclipul oficial, în `web/storage/app/private/demo-song/` (în afara Git) — Sol ultrafast, checkout-ul comun, pornit 16:33 — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3A3d76a9d8-75aa-4051-93b6-eac6e7611cae`. După ea: încarc piesa, generez lotul, M alege clipul, kit + campanie, M filmează și postează.
 
 ## Urmează (în ordine)
 1. Reparațiile de server scoase la iveală de traversare.
@@ -36,6 +37,7 @@ Actualizat: sâm. 12 dec., 16:21
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
+- 16:31 · **Piesa demo e The Motans – „Jackpot” (M).** M confirmă că avem aprobarea Global Records pentru piesă, versuri și videoclip; sursa e videoclipul oficial de pe YouTube. Prioritatea lui M: un clip real postat în seara asta, ca la demo să arătăm vizualizări reale. Materialele nu intră în Git (`plan/09`).
 - 16:10 · **Tunel propriu pentru partea lui M (M),** ca să nu mai depindem de tunelul lui W la probe: `https://rewrite-hedge-pretender.ngrok-free.dev` → `seed.test` pe Mac-ul lui M (ngrok, `--host-header=seed.test`). Parolă HTTP Basic peste tot, mai puțin `/tiktok/`; utilizatorul și parola stau doar în `~/.config/seed-tunnel/credentials.txt` pe Mac-ul lui M. `TIKTOK_REDIRECT_URI` din `web/.env` local arată spre acest tunel. Serverul pentru demo (al lui W sau al lui M) rămâne de hotărât.
 - 15:50 · **Implementatorii trec pe Sol ultrafast (M),** efort `high`; `xhigh` doar la accesul la clipuri private, login și coadă. MW5b rămâne pe Luna până termină, ca să nu-i pierdem munca.
 - 15:38 · **Ordinea pentru fan (M):** întâi contul TikTok conectat (o dată pe telefon), apoi postarea. Fanul nu lipește linkul: își alege postarea din lista contului, cu cea potrivită sugerată automat (postată după clip, durată apropiată, hashtag); linkul rămâne rezervă. Postarea trebuie să fie a contului conectat. Contractul e în `plan/03`.
