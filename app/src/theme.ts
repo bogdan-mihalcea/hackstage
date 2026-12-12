@@ -7,15 +7,19 @@ const systemFont = Platform.select({
 }) ?? "System";
 
 export const theme = {
+  // Same values as the web studio's tokens in web/resources/css/app.css.
   colors: {
-    background: "#140A26",
-    surface: "#1F1238",
-    border: "#32204F",
-    text: "#F4F0FF",
-    muted: "#A89CC8",
-    lime: "#C6F432",
-    violet: "#8B5CF6",
-    pink: "#FF5FA2",
+    background: "#130B26",
+    surface: "#1D1338",
+    raised: "#281B4A",
+    border: "rgba(255, 255, 255, 0.1)",
+    text: "#F5F1FF",
+    muted: "#B8ADD6",
+    lime: "#C8F73A",
+    onLime: "#130B26",
+    violet: "#B39DFF",
+    violetSolid: "#7C4DFF",
+    pink: "#FF7AB8",
     danger: "#FF6B6B",
   },
   spacing: {

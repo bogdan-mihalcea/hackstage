@@ -21,10 +21,10 @@ const buttonColors: Record<ButtonColor, string> = {
 };
 
 const tonedBackgrounds: Record<ButtonColor, string> = {
-  lime: "#C6F4321A",
-  violet: "#8B5CF61A",
-  pink: "#FF5FA21A",
-  neutral: "#A89CC81A",
+  lime: "#C8F73A1A",
+  violet: "#B39DFF1A",
+  pink: "#FF7AB81A",
+  neutral: "#B8ADD61A",
 };
 
 export function Button({
