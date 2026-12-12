@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
 const props = defineProps<{
     variant: 'pov' | 'mesaj' | 'tranzitie';
 }>();
@@ -12,10 +16,79 @@ const imageSources = {
 function hideFailedImage(event: Event) {
     (event.currentTarget as HTMLImageElement).hidden = true;
 }
+
+const root = ref<HTMLElement | null>(null);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(root.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const screen = root.value;
+        if (!screen) return;
+
+        if (props.variant === 'mesaj') {
+            const bubble = screen.querySelector('.bubble');
+            const unsent = screen.querySelector('.unsent');
+            if (!bubble || !unsent) return;
+
+            gsap.set(bubble, { autoAlpha: 0, scale: 0.85 });
+            gsap.set(unsent, { autoAlpha: 0 });
+            gsap.timeline({ repeat: -1 })
+                .to(bubble, {
+                    scale: 1,
+                    autoAlpha: 1,
+                    duration: 0.35,
+                    ease: 'back.out(1.6)',
+                })
+                .to(unsent, { autoAlpha: 1, duration: 0.2 }, '-=0.05')
+                .to({}, { duration: 2.5 })
+                .to([bubble, unsent], { autoAlpha: 0, duration: 0.3 })
+                .set(bubble, { scale: 0.85 });
+        } else {
+            const words = Array.from(
+                screen.querySelectorAll<HTMLElement>('.lyric-word'),
+            );
+            const initialIndex = words.findIndex((word) =>
+                word.classList.contains('is-bright'),
+            );
+            if (words.length === 0 || initialIndex < 0) return;
+
+            const orderedWords = [
+                ...words.slice(initialIndex),
+                ...words.slice(0, initialIndex),
+            ];
+            gsap.set(words, { opacity: 0.45 });
+            gsap.set(orderedWords[0], { opacity: 1 });
+            const lyrics = gsap.timeline({ repeat: -1, repeatDelay: 0.8 });
+            orderedWords.forEach((word, index) => {
+                if (index === 0) {
+                    lyrics.to(word, { opacity: 1, duration: 0.45 });
+                } else {
+                    lyrics.set(words, { opacity: 0.45 });
+                    lyrics.to(word, { opacity: 1, duration: 0.45 });
+                }
+            });
+            lyrics.set(words, { opacity: 0.45 });
+        }
+
+        gsap.to(screen.querySelectorAll('.phone-image, .crowd-image'), {
+            scale: 1.08,
+            transformOrigin: '50% 50%',
+            duration: 8,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+        });
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
     <div
+        ref="root"
         class="w-full rounded-[1.8rem] border-[3px] border-[#30284a] bg-[#080611] p-1 shadow-xl"
     >
         <div
@@ -60,9 +133,13 @@ function hideFailedImage(event: Event) {
                     class="absolute inset-x-[15%] top-[64%] z-10 text-center font-display text-[7.4cqw] leading-tight font-extrabold"
                 >
                     <span class="lyric-word">Toată</span>
+                    {{ ' ' }}
                     <span class="lyric-word">gașca-n</span>
+                    {{ ' ' }}
                     <span class="lyric-word is-bright">mașină,</span>
+                    {{ ' ' }}
                     <span class="lyric-word">geamurile</span>
+                    {{ ' ' }}
                     <span class="lyric-word">jos</span>
                 </p>
             </template>
@@ -86,11 +163,15 @@ function hideFailedImage(event: Event) {
 
             <template v-else>
                 <p
-                    class="absolute inset-x-[15%] top-[64%] text-center font-display text-[7.4cqw] leading-tight font-extrabold text-white/45"
+                    class="absolute inset-x-[15%] top-[64%] z-10 text-center font-display text-[7.4cqw] leading-tight font-extrabold"
                 >
-                    geamurile jos,
-                    <span class="text-white">muzica</span>
-                    sus
+                    <span class="lyric-word">geamurile</span>
+                    {{ ' ' }}
+                    <span class="lyric-word">jos,</span>
+                    {{ ' ' }}
+                    <span class="lyric-word is-bright">muzica</span>
+                    {{ ' ' }}
+                    <span class="lyric-word">sus</span>
                 </p>
             </template>
         </div>
@@ -156,10 +237,11 @@ function hideFailedImage(event: Event) {
 }
 
 .lyric-word {
-    color: rgb(255 255 255 / 0.45);
+    color: white;
+    opacity: 0.45;
 }
 
 .lyric-word.is-bright {
-    color: white;
+    opacity: 1;
 }
 </style>

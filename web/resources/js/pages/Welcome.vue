@@ -1,10 +1,78 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import EnergyBars from '@/components/EnergyBars.vue';
 import PhoneMock from '@/components/PhoneMock.vue';
 
 const subtitle =
     'Seed găsește cele mai bune 7–15 secunde din piesă și montează clipuri verticale, iar fanii își fac propria versiune dintr-un cod QR. Tu doar aprobi.';
+
+const hero = ref<HTMLElement | null>(null);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(hero.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const root = hero.value;
+        if (!root) return;
+
+        const timeline = gsap.timeline();
+        timeline.from(root.querySelectorAll('.hero-line'), {
+            yPercent: 105,
+            duration: 0.7,
+            stagger: 0.09,
+            ease: 'power3.out',
+        });
+        timeline.from(
+            root.querySelectorAll('.hero-subtitle, .hero-actions, .hero-note'),
+            {
+                y: 16,
+                autoAlpha: 0,
+                duration: 0.45,
+                stagger: 0.06,
+                ease: 'power3.out',
+            },
+            0.2,
+        );
+
+        const phones = root.querySelectorAll<HTMLElement>('.hero-phone');
+        timeline.from(
+            phones,
+            {
+                y: 60,
+                autoAlpha: 0,
+                rotation: (_index, target) =>
+                    Number(gsap.getProperty(target, 'rotation')) + 4,
+                duration: 0.7,
+                stagger: 0.08,
+                ease: 'power3.out',
+            },
+            0.15,
+        );
+        timeline.from(
+            root.querySelector('.hero-badge'),
+            { y: 12, autoAlpha: 0, duration: 0.35, ease: 'power3.out' },
+            '>-0.05',
+        );
+
+        const parallaxPhones = root.querySelectorAll('.hero-phone-parallax');
+        gsap.to(parallaxPhones, {
+            y: (index) => [-40, -80, -24][index],
+            ease: 'none',
+            scrollTrigger: {
+                trigger: root,
+                start: 'top top',
+                end: 'bottom top',
+                scrub: true,
+            },
+        });
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
@@ -31,20 +99,40 @@ const subtitle =
 
         <main>
             <section
-                class="grid gap-12 py-16 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-8 lg:py-24"
+                ref="hero"
+                class="grid gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-8 lg:py-24"
             >
                 <div>
                     <h1
-                        class="max-w-3xl text-5xl leading-[0.95] font-extrabold tracking-tight sm:text-6xl lg:text-7xl"
+                        class="max-w-3xl text-[clamp(2.5rem,10vw,4.75rem)] leading-[0.95] font-extrabold tracking-tight"
                     >
-                        Lansezi o piesă. Primești
-                        <span class="text-ai">clipuri.</span>{{ ' ' }}
-                        <span class="text-fan">Fanii</span> fac restul.
+                        <span
+                            class="-mb-[0.14em] block overflow-hidden pt-[0.08em] pb-[0.14em]"
+                            ><span class="hero-line block"
+                                >Lansezi o piesă.</span
+                            ></span
+                        >
+                        <span
+                            class="-mb-[0.14em] block overflow-hidden pt-[0.08em] pb-[0.14em]"
+                            ><span class="hero-line block"
+                                >Primești
+                                <span class="text-ai">clipuri.</span></span
+                            ></span
+                        >
+                        <span
+                            class="-mb-[0.14em] block overflow-hidden pt-[0.08em] pb-[0.14em]"
+                            ><span class="hero-line block"
+                                ><span class="text-fan">Fanii</span> fac
+                                restul.</span
+                            ></span
+                        >
                     </h1>
-                    <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+                    <p
+                        class="hero-subtitle mt-6 max-w-xl text-lg leading-relaxed text-muted"
+                    >
                         {{ subtitle }}
                     </p>
-                    <div class="mt-8 flex flex-wrap gap-3">
+                    <div class="hero-actions mt-8 flex flex-wrap gap-3">
                         <Link
                             href="/studio"
                             class="inline-flex min-h-11 items-center justify-center rounded-full bg-artist px-6 font-semibold text-on-artist"
@@ -58,31 +146,43 @@ const subtitle =
                             Vezi ce iese
                         </a>
                     </div>
-                    <p class="mt-4 text-sm text-muted">
+                    <p class="hero-note mt-4 text-sm text-muted">
                         Fără cont · Fiecare clip e marcat «Montaj asistat de AI»
                     </p>
                 </div>
                 <figure class="min-w-0 text-center">
                     <span
-                        class="inline-flex min-h-11 items-center rounded-full border border-ai/30 bg-ai/15 px-4 text-sm font-semibold text-ai"
+                        class="hero-badge inline-flex min-h-11 items-center rounded-full border border-ai/30 bg-ai/15 px-4 text-sm font-semibold text-ai"
                     >
                         6 clipuri dintr-o piesă
                     </span>
                     <div
                         class="mt-5 flex items-center justify-center -space-x-4"
                     >
-                        <PhoneMock
-                            variant="pov"
-                            class="relative z-0 w-[clamp(5rem,27vw,11.5rem)] -rotate-6"
-                        />
-                        <PhoneMock
-                            variant="mesaj"
-                            class="relative z-10 w-[clamp(5rem,27vw,11.5rem)] -rotate-1"
-                        />
-                        <PhoneMock
-                            variant="tranzitie"
-                            class="relative z-0 w-[clamp(5rem,27vw,11.5rem)] rotate-6"
-                        />
+                        <div
+                            class="hero-phone-parallax w-[clamp(5rem,27vw,11.5rem)] flex-none"
+                        >
+                            <PhoneMock
+                                variant="pov"
+                                class="hero-phone relative z-0 w-[clamp(5rem,27vw,11.5rem)] -rotate-6"
+                            />
+                        </div>
+                        <div
+                            class="hero-phone-parallax w-[clamp(5rem,27vw,11.5rem)] flex-none"
+                        >
+                            <PhoneMock
+                                variant="mesaj"
+                                class="hero-phone relative z-10 w-[clamp(5rem,27vw,11.5rem)] -rotate-1"
+                            />
+                        </div>
+                        <div
+                            class="hero-phone-parallax w-[clamp(5rem,27vw,11.5rem)] flex-none"
+                        >
+                            <PhoneMock
+                                variant="tranzitie"
+                                class="hero-phone relative z-0 w-[clamp(5rem,27vw,11.5rem)] rotate-6"
+                            />
+                        </div>
                     </div>
                     <figcaption class="mt-5 text-sm leading-relaxed text-muted">
                         Ilustrație a celor trei formate: Scenă POV · Mesaj
