@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Song extends Model
 {
@@ -42,6 +43,11 @@ class Song extends Model
     public function footages(): HasMany
     {
         return $this->hasMany(Footage::class);
+    }
+
+    public function firstFootage(): HasOne
+    {
+        return $this->footages()->one()->oldestOfMany();
     }
 
     public function fragments(): HasMany

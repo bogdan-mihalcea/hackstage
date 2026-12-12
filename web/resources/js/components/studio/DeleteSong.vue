@@ -45,7 +45,10 @@ function destroy() {
         v-if="!open"
         ref="trigger"
         type="button"
-        :class="button"
+        :class="[
+            button,
+            compact ? 'mt-2 mr-2 size-11 self-start px-0' : 'px-2 sm:px-3',
+        ]"
         class="text-muted hover:bg-raised hover:text-fan"
         :aria-label="`Șterge piesa „${title}”`"
         :title="compact ? 'Șterge piesa' : undefined"
@@ -70,7 +73,8 @@ function destroy() {
         v-else
         role="group"
         :aria-labelledby="confirmationId"
-        class="min-w-0 rounded-lg border border-fan/25 bg-night p-3"
+        class="col-span-full min-w-0 rounded-lg border border-fan/25 bg-night p-3"
+        :class="compact ? 'mx-3 mb-3' : 'mb-2 w-full max-w-sm justify-self-end'"
         @keydown.esc.stop.prevent="close"
     >
         <p :id="confirmationId" class="text-sm break-words">

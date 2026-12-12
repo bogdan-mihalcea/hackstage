@@ -114,7 +114,8 @@ it('lets the team delete a song and its media without touching another song', fu
     $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
         ->where('can_delete_songs', true)
         ->where('song_deleted', 'Piesa a fost ștearsă.')
-        ->has('songs', 1));
+        ->has('songs', 1)
+        ->where('songs.0.batch', ['number' => 1, 'rendered' => 1, 'total' => 1, 'pending' => 0]));
     foreach ($rows as $row) {
         $this->assertModelMissing($row);
     }
@@ -404,18 +405,31 @@ it('does not save lyrics outside review and only enqueues one batch for a repeat
 
 it('renders the studio list and the lyric review page with their main props', function () {
     $first = studioReviewSong(['created_at' => now()->subMinute()]);
-    $song = studioReviewSong(['title' => 'Cea mai nouă piesă']);
-    $footage = $song->footages()->create(['label' => 'Apus', 'path' => 'apus.png', 'thumb_path' => 'apus.png', 'origin' => 'upload']);
+    $song = studioReviewSong([
+        'title' => 'Cea mai nouă piesă',
+        'is_stage' => true,
+        'import_source' => ['youtube_id' => 'abcdefghijk'],
+    ]);
+    $footage = $song->footages()->create(['label' => 'Apus', 'path' => 'apus.mp4', 'poster_path' => 'apus.jpg', 'origin' => 'upload']);
+    $song->footages()->create(['label' => 'Cer', 'path' => 'cer.png', 'thumb_path' => 'cer.png', 'origin' => 'upload']);
 
     $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page->component('Studio')
         ->where('transcription_available', false)
         ->has('songs', 2)
         ->where('songs.0.id', $song->id)
+        ->where('songs.0.duration', 28)
+        ->where('songs.0.is_stage', true)
+        ->where('songs.0.lyrics_source', 'lrc')
+        ->where('songs.0.from_link', true)
+        ->where('songs.0.cover_url', route('media.songs.footage', [$song, $footage], absolute: false))
         ->where('songs.0.has_batch', false)
-        ->where('songs.1.id', $first->id));
+        ->where('songs.1.id', $first->id)
+        ->where('songs.1.cover_url', null));
     $this->get(route('songs.show', $song))->assertInertia(fn (Assert $page) => $page->component('songs/Show')
         ->where('song.id', $song->id)
+        ->where('song.is_stage', true)
         ->where('song.status', 'versuri')
+        ->where('has_kit', false)
         ->where('lyrics.0.text', 'Cer deschis')
         ->where('footages.0.label', 'Apus')
         ->where('footages.0.thumbnail_url', route('media.songs.footage', [$song, $footage], absolute: false))

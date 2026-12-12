@@ -56,7 +56,7 @@ class StudioSongController extends Controller
         $song->refresh();
 
         return Inertia::render('songs/Show', [
-            'song' => $song->only(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'prep_step', 'error', 'lyrics_source', 'import_source']),
+            'song' => $song->only(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'is_stage', 'prep_step', 'error', 'lyrics_source', 'import_source']),
             'lyrics' => fn () => $song->lyrics ?? [],
             'footages' => fn () => $song->footages()->orderBy('id')->get()->map(fn (Footage $footage) => [
                 'id' => $footage->id,
@@ -68,6 +68,7 @@ class StudioSongController extends Controller
             ]),
             'audio_url' => route('media.songs.audio', $song, absolute: false),
             'batch' => fn () => $this->batchData($song),
+            'has_kit' => fn () => $song->variants()->whereHas('versions', fn ($query) => $query->whereNotNull('kit_token'))->exists(),
         ]);
     }
 

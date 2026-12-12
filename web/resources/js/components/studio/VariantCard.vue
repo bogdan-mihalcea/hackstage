@@ -279,21 +279,21 @@ function play(event: Event) {
 <template>
     <article
         v-if="version"
-        class="min-w-0 rounded-2xl border bg-surface p-3 sm:p-4"
+        class="min-w-0 rounded-xl border bg-surface p-3"
         :class="
             variant.status === 'aprobat' ? 'border-artist/50' : 'border-line'
         "
         :aria-labelledby="`variant-${variant.id}`"
     >
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3
+            <h4
                 :id="`variant-${variant.id}`"
-                class="font-display text-lg font-bold"
+                class="font-display text-base font-bold"
             >
                 {{ formats[variant.format] }}
-            </h3>
+            </h4>
             <span
-                class="rounded-full px-3 py-1 text-xs font-bold"
+                class="rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold"
                 :class="
                     variant.status === 'aprobat'
                         ? 'bg-artist/10 text-artist'
@@ -331,7 +331,7 @@ function play(event: Event) {
         </div>
 
         <div
-            class="mx-auto mt-3 aspect-[9/16] w-full max-w-64 overflow-hidden rounded-xl bg-night md:max-w-52"
+            class="mt-2 aspect-[9/16] max-h-80 w-full overflow-hidden rounded-lg border border-line bg-night"
         >
             <video
                 v-if="version.render_status === 'gata' && version.video_url"
@@ -358,10 +358,13 @@ function play(event: Event) {
             </div>
         </div>
 
-        <p class="mt-3 text-xs font-bold text-ai">
+        <p class="mt-2 text-[13px] font-semibold text-ai">
             {{ version.plan.ai_label || 'Montaj asistat de AI' }}
         </p>
-        <p v-if="version.render_ms !== null" class="mt-1 text-xs text-muted">
+        <p
+            v-if="version.render_ms !== null"
+            class="mt-0.5 text-[13px] text-muted"
+        >
             Randat în {{ (version.render_ms / 1000).toLocaleString('ro-RO') }} s
         </p>
 

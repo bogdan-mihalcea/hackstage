@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { clockTime } from './song';
 import { aiModeLabel, useLot } from './useLot';
 import VariantCard from './VariantCard.vue';
 
@@ -8,6 +9,7 @@ const props = defineProps<{
     generating: boolean;
     tonedButton: string;
 }>();
+const emit = defineEmits<{ 'kit-issued': [] }>();
 
 const { lot, error, unavailable, visible, pending, refresh, applyApproval } =
     useLot(props.songId, () => props.generating);
@@ -60,11 +62,6 @@ function setCorrectionPending(variantId: number, pending: boolean) {
     }
 }
 
-function time(seconds: number): string {
-    const whole = Math.floor(seconds);
-    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
-
 const playing = shallowRef<HTMLVideoElement>();
 
 function play(player: HTMLVideoElement) {
@@ -79,25 +76,30 @@ onBeforeUnmount(() => playing.value?.pause());
 
 <template>
     <section aria-labelledby="lot-heading">
-        <div class="rounded-3xl border border-line bg-surface p-5 sm:p-6">
-            <div class="gap-4 sm:flex sm:items-center sm:justify-between">
+        <div class="rounded-xl border border-line bg-surface p-4 sm:px-5">
+            <div
+                class="flex min-h-14 flex-wrap items-center justify-between gap-3"
+            >
                 <div aria-live="polite">
-                    <h1
-                        id="lot-heading"
-                        class="text-3xl font-extrabold tracking-tight sm:text-4xl"
-                    >
+                    <h2 id="lot-heading" class="text-xl font-bold">
                         {{ unavailable ? error : title }}
-                    </h1>
+                    </h2>
                     <template v-if="batch">
-                        <p class="mt-3 text-sm text-muted">
-                            Lotul {{ batch.number }} · {{ ready }} din
-                            {{ total }} clipuri randate
-                        </p>
-                        <p class="mt-1 text-sm font-bold text-ai">
-                            {{ aiModeLabel(batch.ai_mode) }}
-                        </p>
+                        <div
+                            class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"
+                        >
+                            <p class="text-sm text-muted">
+                                Lotul {{ batch.number }} · {{ ready }} din
+                                {{ total }} clipuri randate
+                            </p>
+                            <p
+                                class="rounded-full bg-ai/10 px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-ai"
+                            >
+                                {{ aiModeLabel(batch.ai_mode) }}
+                            </p>
+                        </div>
                     </template>
-                    <p v-else-if="!error" class="mt-3 text-sm text-muted">
+                    <p v-else-if="!error" class="mt-1 text-sm text-muted">
                         {{
                             lot || generating
                                 ? 'AI-ul alege fragmentele.'
@@ -124,33 +126,37 @@ onBeforeUnmount(() => playing.value?.pause());
             </button>
         </div>
 
-        <div v-if="batch && lot" :key="batch.batch_id" class="mt-8 space-y-8">
+        <div v-if="batch && lot" :key="batch.batch_id" class="mt-5 space-y-6">
             <section
                 v-for="fragment in lot.fragments"
                 :key="fragment.id"
                 :aria-labelledby="`fragment-${fragment.id}`"
             >
-                <div class="mb-4 space-y-1">
-                    <h2
+                <div class="mb-3 space-y-1 border-b border-line pb-2.5">
+                    <h3
                         :id="`fragment-${fragment.id}`"
-                        class="font-display text-2xl font-bold"
+                        class="flex flex-wrap items-center gap-2 text-lg font-bold"
                     >
                         {{ fragment.kind === 'refren' ? 'Refren' : 'Vers' }}
-                        <span class="text-base text-ai tabular-nums">
-                            {{ time(fragment.start) }}–{{ time(fragment.end) }}
+                        <span
+                            class="rounded-full bg-ai/10 px-2.5 py-0.5 font-sans text-[13px] leading-5 font-semibold text-ai tabular-nums"
+                        >
+                            {{ clockTime(fragment.start) }}–{{
+                                clockTime(fragment.end)
+                            }}
                         </span>
-                    </h2>
-                    <p class="text-sm break-words text-muted">
+                    </h3>
+                    <p class="max-w-prose text-sm wrap-break-word text-muted">
                         {{ fragment.reason }}
                     </p>
-                    <p class="text-sm break-words text-muted">
+                    <p class="max-w-prose text-sm wrap-break-word text-muted">
                         <span class="font-bold text-fan"
                             >Ce filmează fanul</span
                         >
                         · {{ fragment.fan_prompt }}
                     </p>
                 </div>
-                <div class="grid items-start gap-4 md:grid-cols-3">
+                <div class="grid items-start gap-3 md:grid-cols-3">
                     <VariantCard
                         v-for="variant in lot.variants.filter(
                             (item) => item.fragment_id === fragment.id,
@@ -161,7 +167,10 @@ onBeforeUnmount(() => playing.value?.pause());
                         :poll-tick="pollTick"
                         @play="play"
                         @refresh="refresh(true)"
-                        @approved="applyApproval"
+                        @approved="
+                            applyApproval($event);
+                            emit('kit-issued');
+                        "
                         @correction-pending="
                             setCorrectionPending(variant.id, $event)
                         "

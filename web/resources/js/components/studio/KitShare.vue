@@ -83,10 +83,10 @@ async function copy() {
 
 <template>
     <div
-        class="mt-4 space-y-3 rounded-xl border border-artist/30 bg-night/60 p-3 text-sm"
+        class="mt-3 space-y-2 rounded-lg border border-artist/30 bg-night/60 p-3 text-sm"
     >
         <h4 class="font-bold text-artist">Kit de fan · v{{ versionNumber }}</h4>
-        <div class="flex flex-wrap items-start gap-3">
+        <div class="min-h-44">
             <img
                 v-if="qr"
                 :src="qr"

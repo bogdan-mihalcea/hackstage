@@ -4,6 +4,14 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
 import DeleteSong from '@/components/studio/DeleteSong.vue';
 import LotBoard from '@/components/studio/LotBoard.vue';
+import {
+    clockTime,
+    type SongStatus as Status,
+    type StudioBatch,
+} from '@/components/studio/song';
+import SongCover from '@/components/studio/SongCover.vue';
+import SongStageBadge from '@/components/studio/SongStageBadge.vue';
+import SongStatus from '@/components/studio/SongStatus.vue';
 
 type Section = 'refren' | 'strofa';
 type Lyric = {
@@ -21,11 +29,15 @@ type EditableLyric = Omit<Lyric, 'start' | 'end' | 'section'> & {
 
 const props = defineProps<{
     can_delete_songs: boolean;
+    has_kit: boolean;
     song: {
         id: number;
         title: string;
         artist: string;
-        status: 'nou' | 'pregatire' | 'versuri' | 'analiza' | 'gata' | 'eroare';
+        status: Status;
+        duration: number;
+        is_stage: boolean;
+        is_demo: boolean;
         prep_step: string | null;
         lyrics_source: string | null;
         import_source: {
@@ -44,12 +56,7 @@ const props = defineProps<{
         thumbnail_url: string | null;
     }[];
     audio_url: string;
-    batch: {
-        number: number;
-        rendered: number;
-        total: number;
-        pending: number;
-    } | null;
+    batch: StudioBatch | null;
 }>();
 
 function editableLyrics(lyrics: Lyric[]): EditableLyric[] {
@@ -78,56 +85,42 @@ const showLot = computed(
         props.song.status === 'analiza' ||
         props.song.status === 'gata',
 );
+const kitIssuedHere = ref(false);
+const workflow = ['Pregătire', 'Versuri', 'Lot', 'Kit'];
+const currentStep = computed(() => {
+    if (props.song.status === 'analiza') return 2;
+    if (props.has_kit || kitIssuedHere.value) return 3;
+    if (showLot.value) return 2;
+    if (props.song.status === 'versuri') return 1;
+    return 0;
+});
+const shouldPoll = computed(
+    () => workInProgress.value || !!props.batch?.pending,
+);
 const poll = usePoll(
     2000,
-    { only: ['song', 'lyrics', 'batch', 'footages'] },
+    { only: ['song', 'lyrics', 'batch', 'footages', 'has_kit'] },
     { autoStart: false, keepAlive: true },
 );
-const progress = computed(() => {
-    if (props.song.status === 'nou' && props.song.prep_step === 'descarcare') {
-        return {
-            title: 'Piesa se pregătește',
-            detail: 'Descarc sunetul piesei din link.',
-        };
-    }
-
-    if (props.song.prep_step === 'imagini') {
-        return {
-            title: 'Piesa se pregătește',
-            detail: 'Iau cadre din videoclipul piesei.',
-        };
-    }
-
-    if (props.song.prep_step === 'transcriere') {
-        return {
-            title: 'Piesa se pregătește',
-            detail: 'Transcriu piesa… poate dura până la un minut.',
-        };
-    }
-
-    if (props.song.prep_step === 'cautare') {
-        return {
-            title: 'Piesa se pregătește',
-            detail: 'Caut versurile piesei pe internet.',
-        };
-    }
-
-    return props.song.status === 'nou'
-        ? {
-              title: 'Piesa este în coadă',
-              detail: 'Pregătirea pornește automat.',
-          }
-        : {
-              title: 'Piesa se pregătește',
-              detail:
-                  props.song.prep_step === 'refren'
-                      ? 'Se citesc secțiunile din fișierul LRC.'
-                      : 'Se verifică fișierul audio și se importă versurile din LRC.',
-          };
-});
+const preparationSteps = {
+    descarcare: 'Descarcă sunetul din link',
+    imagini: 'Preia cadre din videoclip',
+    import: 'Verifică sunetul și fișierele',
+    cautare: 'Caută versurile pe internet',
+    transcriere: 'Transcrie versurile din audio',
+    refren: 'Pregătește secțiunile pentru verificare',
+};
+const observedSteps = ref(new Set<string>());
+watch(
+    () => props.song.prep_step,
+    (step) => {
+        if (step) observedSteps.value.add(step);
+    },
+    { immediate: true },
+);
 
 function syncPoll() {
-    if (workInProgress.value && !document.hidden) {
+    if (shouldPoll.value && !document.hidden) {
         poll.start();
     } else {
         poll.stop();
@@ -144,7 +137,7 @@ onMounted(() => {
     syncPoll();
 });
 onUnmounted(() => document.removeEventListener('visibilitychange', syncPoll));
-watch(workInProgress, syncPoll);
+watch(shouldPoll, syncPoll);
 watch(
     () => props.song.status,
     (status) => {
@@ -283,28 +276,56 @@ function deleteRow(index: number, row: EditableLyric) {
 onUnmounted(clearRowPlayback);
 
 const fieldClass =
-    'min-h-11 w-full min-w-0 rounded-lg border border-line bg-night/60 px-3 text-sm text-ink';
+    'min-h-11 w-full min-w-0 rounded-lg border border-line bg-night/60 px-2.5 text-base text-ink sm:text-sm';
 const tonedButton =
-    'min-h-11 rounded-full border border-line bg-raised px-5 py-2 text-sm font-bold text-ink hover:bg-surface disabled:opacity-50';
+    'min-h-11 rounded-lg border border-line bg-raised px-3 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:opacity-50';
+const lyricGrid =
+    'lg:grid-cols-[2.75rem_minmax(0,1fr)_4.75rem_4.75rem_8.25rem_2.75rem]';
 </script>
 
 <template>
     <Head :title="song.title" />
-    <div class="min-h-screen bg-night text-ink">
-        <div class="border-b border-line">
-            <StudioHeader back-to-studio />
-        </div>
-        <main class="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-12">
-            <div class="mb-6">
-                <p class="font-display text-xl font-bold break-words">
+    <StudioHeader :song-title="song.title">
+        <DeleteSong
+            v-if="can_delete_songs"
+            :song-id="song.id"
+            :title="song.title"
+        />
+    </StudioHeader>
+
+    <main class="studio-shell pt-5 pb-12 sm:pt-7">
+        <div class="flex min-w-0 items-center gap-3 sm:gap-5">
+            <SongCover
+                :title="song.title"
+                :url="footages[0]?.thumbnail_url ?? null"
+                class="w-16 text-2xl sm:w-20 sm:text-3xl"
+            />
+            <div class="min-w-0">
+                <h1
+                    class="text-[2rem] leading-tight font-extrabold tracking-tight wrap-break-word sm:text-4xl"
+                >
                     {{ song.title }}
-                </p>
-                <p class="mt-1 text-sm break-words text-muted">
+                </h1>
+                <p class="mt-0.5 text-base wrap-break-word text-muted">
                     {{ song.artist }}
                 </p>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    <SongStatus :status="song.status" :batch="batch" />
+                    <SongStageBadge v-if="song.is_stage" />
+                    <span
+                        v-if="song.is_demo"
+                        class="rounded-full border border-line px-2.5 py-0.5 text-[13px] leading-5 font-semibold text-muted"
+                        >Piesă demo</span
+                    >
+                    <span
+                        v-if="song.duration > 0"
+                        class="px-1 text-[13px] text-muted tabular-nums"
+                        >{{ clockTime(song.duration) }}</span
+                    >
+                </div>
                 <p
                     v-if="song.import_source"
-                    class="mt-1 text-sm break-words text-muted"
+                    class="mt-2 max-w-prose text-[13px] wrap-break-word text-muted"
                 >
                     Sunet luat de pe YouTube:
                     <a
@@ -321,294 +342,344 @@ const tonedButton =
                         · {{ song.import_source.channel }}
                     </template>
                     <template v-if="song.import_source.searched">
-                        · găsit prin căutare — verifică dacă e versiunea corectă
+                        · găsit prin căutare. Verifică dacă e versiunea corectă.
                     </template>
                 </p>
-                <DeleteSong
-                    v-if="can_delete_songs"
-                    :song-id="song.id"
-                    :title="song.title"
-                />
             </div>
+        </div>
 
-            <section
-                v-if="workInProgress && song.status !== 'analiza'"
-                class="max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8"
-                aria-live="polite"
+        <ol
+            class="mt-5 grid grid-cols-4 border-y border-line py-2 sm:mt-6 sm:max-w-2xl"
+            aria-label="Etapele piesei"
+        >
+            <li
+                v-for="(step, index) in workflow"
+                :key="step"
+                :aria-current="index === currentStep ? 'step' : undefined"
+                class="flex min-w-0 items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold sm:justify-start sm:gap-2 sm:px-2"
+                :class="
+                    index === currentStep ? 'bg-raised text-ink' : 'text-muted'
+                "
             >
-                <div class="flex items-start gap-4">
+                <span
+                    aria-hidden="true"
+                    class="grid size-5 shrink-0 place-items-center rounded-full border text-[11px] leading-none"
+                    :class="
+                        index === currentStep
+                            ? 'border-artist bg-artist text-on-artist'
+                            : index < currentStep
+                              ? 'border-artist/40 text-artist'
+                              : 'border-line'
+                    "
+                >
+                    {{ index < currentStep ? '✓' : index + 1 }}
+                </span>
+                {{ step }}
+                <span v-if="index < currentStep" class="sr-only"
+                    >finalizat</span
+                >
+            </li>
+        </ol>
+
+        <section
+            v-if="workInProgress && song.status !== 'analiza'"
+            class="mt-5 max-w-2xl rounded-xl border border-line bg-surface p-4 sm:p-5"
+            aria-labelledby="preparation-heading"
+        >
+            <div class="flex items-center justify-between gap-2">
+                <h2 id="preparation-heading" class="text-xl font-bold">
+                    Pregătirea piesei
+                </h2>
+                <span
+                    v-if="!song.prep_step"
+                    class="shrink-0 rounded-full bg-raised px-2.5 py-0.5 text-[13px] text-muted"
+                    >În coadă</span
+                >
+            </div>
+            <p class="sr-only" aria-live="polite">
+                {{
+                    song.prep_step
+                        ? preparationSteps[
+                              song.prep_step as keyof typeof preparationSteps
+                          ]
+                        : 'Piesa este în coadă. Pregătirea pornește automat.'
+                }}
+            </p>
+            <ol class="mt-3 divide-y divide-line border-t border-line">
+                <li
+                    v-for="(label, step) in preparationSteps"
+                    :key="step"
+                    class="flex min-h-9 items-center gap-2 text-sm"
+                    :class="
+                        song.prep_step === step
+                            ? 'font-semibold text-artist'
+                            : 'text-muted'
+                    "
+                    :aria-current="song.prep_step === step ? 'step' : undefined"
+                >
                     <span
-                        class="mt-1 size-5 shrink-0 rounded-full border-2 border-current border-r-transparent text-artist motion-safe:animate-spin"
+                        class="grid w-4 shrink-0 place-items-center"
                         aria-hidden="true"
-                    ></span>
-                    <div class="min-w-0">
-                        <h1
-                            class="text-2xl font-extrabold tracking-tight sm:text-3xl"
+                    >
+                        <span
+                            v-if="song.prep_step === step"
+                            class="size-2 rounded-full bg-artist motion-safe:animate-pulse"
+                        />
+                        <span v-else>{{
+                            observedSteps.has(step) ? '✓' : '·'
+                        }}</span>
+                    </span>
+                    <span>{{ label }}</span>
+                    <span
+                        v-if="
+                            observedSteps.has(step) && song.prep_step !== step
+                        "
+                        class="sr-only"
+                        >finalizat</span
+                    >
+                </li>
+            </ol>
+        </section>
+
+        <section
+            v-else-if="song.status === 'eroare'"
+            class="mt-5 max-w-2xl rounded-xl border border-fan/25 bg-surface p-4 sm:p-5"
+        >
+            <h2 class="text-xl font-bold">Piesa are nevoie de atenție</h2>
+            <p
+                class="mt-1 max-w-prose text-[15px] wrap-break-word text-fan"
+                role="alert"
+            >
+                {{ song.error }}
+            </p>
+            <Link
+                href="/studio"
+                :class="tonedButton"
+                class="mt-3 inline-flex items-center"
+                >Înapoi la studio</Link
+            >
+        </section>
+
+        <section
+            v-else-if="song.status === 'versuri'"
+            class="mt-5"
+            aria-labelledby="lyrics-heading"
+        >
+            <h2 id="lyrics-heading" class="text-xl font-bold">
+                Verifică versurile
+            </h2>
+            <p class="mt-1 max-w-prose text-[15px] leading-relaxed text-muted">
+                <template v-if="song.lyrics_source === 'transcriere'"
+                    >Versurile au fost transcrise din piesă.
+                </template>
+                <template v-else-if="song.lyrics_source === 'lrc'"
+                    >Versuri importate din LRC.
+                </template>
+                <template v-else-if="song.lyrics_source === 'internet'">
+                    Versuri găsite pe internet (LRCLIB). Când transcrierea este
+                    disponibilă, Seed verifică versurile pe audio și înlocuiește
+                    pasajele care diferă.
+                </template>
+                Verifică textul și timpii.
+            </p>
+
+            <div class="sticky top-0 z-10 mt-3 bg-night py-2">
+                <div
+                    class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2.5 sm:px-3"
+                >
+                    <audio
+                        ref="audio"
+                        :src="audio_url"
+                        aria-label="Piesa audio"
+                        class="h-11 w-full min-w-0 sm:max-w-sm"
+                        controls
+                        preload="metadata"
+                        @pause="clearRowPlayback"
+                        @ended="clearRowPlayback"
+                        @timeupdate="checkPlaybackEnd"
+                    ></audio>
+                    <div
+                        class="flex flex-wrap gap-1.5 text-[13px] font-semibold"
+                        aria-live="polite"
+                    >
+                        <span
+                            class="rounded-full bg-raised px-2.5 py-0.5 text-muted"
+                            >{{ form.lyrics.length }}
+                            {{
+                                form.lyrics.length === 1 ? 'rând' : 'rânduri'
+                            }}</span
                         >
-                            {{ progress.title }}
-                        </h1>
-                        <p class="mt-2 text-sm leading-relaxed text-muted">
-                            {{ progress.detail }}
-                        </p>
+                        <span
+                            class="rounded-full bg-artist/10 px-2.5 py-0.5 text-artist"
+                            >{{ chorusCount }} în refren</span
+                        >
+                        <span
+                            v-if="form.isDirty"
+                            class="rounded-full bg-raised px-2.5 py-0.5 text-muted"
+                            >Corecturi nesalvate</span
+                        >
                     </div>
                 </div>
-            </section>
-
-            <section
-                v-else-if="song.status === 'eroare'"
-                class="max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8"
-            >
-                <h1 class="text-2xl font-extrabold tracking-tight">
-                    Piesa are nevoie de atenție
-                </h1>
-                <p class="mt-3 break-words text-fan" role="alert">
-                    {{ song.error }}
-                </p>
-                <Link
-                    href="/studio"
-                    class="mt-5 inline-flex min-h-11 items-center rounded-full border border-line bg-raised px-5 text-sm font-bold hover:bg-surface"
-                >
-                    Înapoi la studio
-                </Link>
-            </section>
-
-            <section v-else-if="song.status === 'versuri'">
-                <h1 class="text-3xl font-extrabold tracking-tight sm:text-5xl">
-                    Verifică versurile
-                </h1>
-                <p class="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-                    <template v-if="song.lyrics_source === 'transcriere'">
-                        Versurile au fost transcrise din piesă.
-                    </template>
-                    <template v-else-if="song.lyrics_source === 'lrc'">
-                        Versuri importate din LRC.
-                    </template>
-                    <template v-else-if="song.lyrics_source === 'internet'">
-                        Versuri găsite pe internet (LRCLIB). Când transcrierea
-                        este disponibilă, versurile sunt verificate pe sunetul
-                        piesei, cu textul transcris în pasajele care diferă.
-                    </template>
-                    Verifică textul și timpii.
-                </p>
-                <audio
-                    ref="audio"
-                    :src="audio_url"
-                    aria-label="Piesa audio"
-                    class="mt-5 w-full max-w-lg min-w-0"
-                    controls
-                    preload="metadata"
-                    @pause="clearRowPlayback"
-                    @ended="clearRowPlayback"
-                    @timeupdate="checkPlaybackEnd"
-                ></audio>
                 <p
                     v-if="playbackError"
-                    class="mt-2 text-sm text-fan"
+                    class="mt-1 text-sm text-fan"
                     role="alert"
                 >
                     {{ playbackError }}
                 </p>
+            </div>
 
-                <form class="mt-6" @submit.prevent="saveLyrics()">
+            <form class="mt-1" @submit.prevent="saveLyrics()">
+                <fieldset :disabled="saving" class="min-w-0">
                     <div
-                        class="flex flex-wrap gap-2 text-xs font-semibold"
-                        aria-live="polite"
+                        class="hidden items-center gap-2 px-2 pb-1 text-[13px] font-semibold text-muted lg:grid"
+                        :class="lyricGrid"
+                        aria-hidden="true"
                     >
-                        <span class="rounded-full bg-raised px-3 py-1.5">
-                            {{ form.lyrics.length }}
-                            {{ form.lyrics.length === 1 ? 'rând' : 'rânduri' }}
-                        </span>
-                        <span
-                            class="rounded-full bg-artist/10 px-3 py-1.5 text-artist"
-                        >
-                            {{ chorusCount }} în refren
-                        </span>
-                        <span
-                            v-if="form.isDirty"
-                            class="rounded-full bg-raised px-3 py-1.5 text-muted"
-                        >
-                            Corecturi nesalvate
-                        </span>
+                        <span></span><span>Vers</span><span>Început (s)</span
+                        ><span>Sfârșit (s)</span><span>Secțiune</span>
                     </div>
-
-                    <fieldset :disabled="saving" class="mt-3 min-w-0">
-                        <ol class="grid gap-3">
-                            <li
-                                v-for="(row, index) in form.lyrics"
-                                :key="row.id"
-                                class="grid min-w-0 items-start gap-3 rounded-2xl border p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_auto]"
-                                :class="
-                                    rowPlayback?.id === row.id
-                                        ? 'border-artist/50 bg-artist/5'
-                                        : 'border-line bg-surface'
-                                "
-                            >
-                                <div
-                                    class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2"
-                                >
-                                    <button
-                                        type="button"
-                                        class="grid size-11 place-items-center rounded-lg border border-line bg-raised text-artist hover:bg-night"
-                                        :aria-label="
-                                            rowPlayback?.id === row.id
-                                                ? `Oprește rândul ${index + 1}`
-                                                : `Ascultă rândul ${index + 1}`
-                                        "
-                                        @click="playRow(row)"
-                                    >
-                                        <span aria-hidden="true">{{
-                                            rowPlayback?.id === row.id
-                                                ? 'Ⅱ'
-                                                : '▶'
-                                        }}</span>
-                                    </button>
-                                    <input
-                                        v-model="row.text"
-                                        type="text"
-                                        :class="fieldClass"
-                                        :aria-label="`Textul rândului ${index + 1}`"
-                                        required
-                                    />
-                                </div>
-                                <div
-                                    class="grid min-w-0 grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap"
-                                >
-                                    <label
-                                        class="min-w-0 text-xs text-muted sm:w-24"
-                                    >
-                                        Început (s)
-                                        <input
-                                            v-model="row.start"
-                                            type="text"
-                                            inputmode="decimal"
-                                            class="mt-1 tabular-nums"
-                                            :class="fieldClass"
-                                            :aria-label="`Începutul rândului ${index + 1} în secunde`"
-                                            required
-                                            @blur="normalizeTime(row, 'start')"
-                                        />
-                                    </label>
-                                    <label
-                                        class="min-w-0 text-xs text-muted sm:w-24"
-                                    >
-                                        Sfârșit (s)
-                                        <input
-                                            v-model="row.end"
-                                            type="text"
-                                            inputmode="decimal"
-                                            class="mt-1 tabular-nums"
-                                            :class="fieldClass"
-                                            :aria-label="`Sfârșitul rândului ${index + 1} în secunde`"
-                                            required
-                                            @blur="normalizeTime(row, 'end')"
-                                        />
-                                    </label>
-                                    <div
-                                        role="group"
-                                        :aria-label="`Secțiunea rândului ${index + 1}`"
-                                        class="col-span-2 inline-flex w-fit flex-wrap rounded-lg border border-line bg-night/60"
-                                    >
-                                        <button
-                                            v-for="section in [
-                                                'strofa',
-                                                'refren',
-                                            ] as const"
-                                            :key="section"
-                                            type="button"
-                                            :aria-pressed="
-                                                row.section === section
-                                            "
-                                            class="min-h-11 rounded-lg px-3 text-xs font-semibold"
-                                            :class="
-                                                row.section === section
-                                                    ? 'bg-artist/10 text-artist'
-                                                    : 'text-muted hover:text-ink'
-                                            "
-                                            @click="row.section = section"
-                                        >
-                                            {{
-                                                section === 'refren'
-                                                    ? 'Refren'
-                                                    : 'Strofă'
-                                            }}
-                                        </button>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        class="col-span-2 min-h-11 justify-self-start rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-fan disabled:opacity-40"
-                                        :aria-label="`Șterge rândul ${index + 1}`"
-                                        :disabled="form.lyrics.length < 2"
-                                        @click="deleteRow(index, row)"
-                                    >
-                                        Șterge
-                                    </button>
-                                </div>
-                                <p
-                                    v-if="rowError(index)"
-                                    class="text-sm break-words text-fan lg:col-span-2"
-                                    role="alert"
-                                >
-                                    {{ rowError(index) }}
-                                </p>
-                            </li>
-                        </ol>
-                    </fieldset>
-
-                    <section
-                        v-if="footages.length"
-                        class="mt-8"
-                        aria-labelledby="footage-heading"
-                    >
-                        <h2 id="footage-heading" class="text-xl font-bold">
-                            Imagini și filmări
-                        </h2>
-                        <ul
-                            class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6"
+                    <ol class="grid gap-1.5 [&_:is(button,input)]:scroll-my-32">
+                        <li
+                            v-for="(row, index) in form.lyrics"
+                            :key="row.id"
+                            class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-end gap-2 rounded-lg border p-2 lg:items-center lg:py-1.5"
+                            :class="[
+                                lyricGrid,
+                                rowPlayback?.id === row.id
+                                    ? 'border-artist/50 bg-artist/5'
+                                    : 'border-line bg-surface',
+                            ]"
                         >
-                            <li
-                                v-for="footage in footages"
-                                :key="footage.id"
-                                class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface"
+                            <button
+                                type="button"
+                                class="grid size-11 place-items-center rounded-lg border border-line bg-raised text-artist hover:bg-night"
+                                :aria-label="
+                                    rowPlayback?.id === row.id
+                                        ? `Oprește rândul ${index + 1}`
+                                        : `Ascultă rândul ${index + 1}`
+                                "
+                                @click="playRow(row)"
                             >
-                                <img
-                                    v-if="footage.thumbnail_url"
-                                    :src="footage.thumbnail_url"
-                                    class="aspect-video w-full object-cover"
-                                    loading="lazy"
-                                    alt=""
+                                <span aria-hidden="true">{{
+                                    rowPlayback?.id === row.id ? 'Ⅱ' : '▶'
+                                }}</span>
+                            </button>
+                            <input
+                                v-model="row.text"
+                                type="text"
+                                class="col-span-3 lg:col-span-1"
+                                :class="fieldClass"
+                                :aria-label="`Textul rândului ${index + 1}`"
+                                required
+                            />
+                            <label
+                                class="col-start-2 min-w-0 text-[13px] text-muted lg:col-start-auto"
+                            >
+                                <span class="lg:sr-only">Început (s)</span>
+                                <input
+                                    v-model="row.start"
+                                    type="text"
+                                    inputmode="decimal"
+                                    class="mt-1 tabular-nums lg:mt-0"
+                                    :class="fieldClass"
+                                    :aria-label="`Începutul rândului ${index + 1} în secunde`"
+                                    required
+                                    @blur="normalizeTime(row, 'start')"
                                 />
-                                <div
-                                    v-else
-                                    class="grid aspect-video place-items-center bg-raised text-xs font-semibold text-muted"
+                            </label>
+                            <label class="min-w-0 text-[13px] text-muted">
+                                <span class="lg:sr-only">Sfârșit (s)</span>
+                                <input
+                                    v-model="row.end"
+                                    type="text"
+                                    inputmode="decimal"
+                                    class="mt-1 tabular-nums lg:mt-0"
+                                    :class="fieldClass"
+                                    :aria-label="`Sfârșitul rândului ${index + 1} în secunde`"
+                                    required
+                                    @blur="normalizeTime(row, 'end')"
+                                />
+                            </label>
+                            <div
+                                role="group"
+                                :aria-label="`Secțiunea rândului ${index + 1}`"
+                                class="col-span-3 col-start-2 row-start-3 inline-flex w-fit rounded-lg border border-line bg-night/60 lg:col-span-1 lg:col-start-auto lg:row-start-auto"
+                            >
+                                <button
+                                    v-for="section in [
+                                        'strofa',
+                                        'refren',
+                                    ] as const"
+                                    :key="section"
+                                    type="button"
+                                    :aria-pressed="row.section === section"
+                                    class="min-h-11 rounded-lg px-2.5 text-[13px] font-semibold"
+                                    :class="
+                                        row.section === section
+                                            ? 'bg-artist/10 text-artist'
+                                            : 'text-muted hover:text-ink'
+                                    "
+                                    @click="row.section = section"
                                 >
-                                    Filmare
-                                </div>
-                                <p class="p-2 text-xs break-words">
-                                    {{ footage.label }}
-                                </p>
-                                <p
-                                    v-if="footage.origin === 'ai_image'"
-                                    class="px-2 pb-2 text-xs text-ai"
+                                    {{
+                                        section === 'refren'
+                                            ? 'Refren'
+                                            : 'Strofă'
+                                    }}
+                                </button>
+                            </div>
+                            <button
+                                type="button"
+                                class="col-start-4 row-start-2 grid size-11 place-items-center rounded-lg text-muted hover:bg-raised hover:text-fan disabled:opacity-40 lg:col-start-auto lg:row-start-auto"
+                                :aria-label="`Șterge rândul ${index + 1}`"
+                                :disabled="form.lyrics.length < 2"
+                                @click="deleteRow(index, row)"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.6"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                    class="size-5"
                                 >
-                                    Imagine generată cu AI
-                                </p>
-                            </li>
-                        </ul>
-                    </section>
+                                    <path
+                                        d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"
+                                    />
+                                </svg>
+                            </button>
+                            <p
+                                v-if="rowError(index)"
+                                class="col-span-full text-sm wrap-break-word text-fan"
+                                role="alert"
+                            >
+                                {{ rowError(index) }}
+                            </p>
+                        </li>
+                    </ol>
+                </fieldset>
 
-                    <div class="mt-8 border-t border-line pt-5">
+                <div class="sticky bottom-0 z-10 bg-night py-2">
+                    <div
+                        class="rounded-xl border border-line bg-surface p-2.5 sm:px-3"
+                    >
                         <p
                             v-if="
                                 form.errors.lyrics || generateForm.errors.batch
                             "
-                            class="mb-3 text-sm text-fan"
+                            class="mb-2 text-sm text-fan"
                             role="alert"
                         >
                             {{
                                 form.errors.lyrics || generateForm.errors.batch
                             }}
                         </p>
-                        <div class="flex flex-wrap items-center gap-3">
+                        <div
+                            class="flex flex-wrap items-center justify-end gap-2"
+                        >
                             <button
                                 type="submit"
                                 :class="tonedButton"
@@ -622,7 +693,7 @@ const tonedButton =
                             </button>
                             <button
                                 type="submit"
-                                class="min-h-12 rounded-full bg-artist px-5 py-2 text-sm font-extrabold text-on-artist hover:bg-artist/90 disabled:opacity-50"
+                                class="min-h-11 rounded-lg bg-artist px-3 py-2 text-sm font-extrabold text-on-artist hover:bg-artist/90 disabled:opacity-50"
                                 :disabled="saving"
                                 @click.prevent="saveLyrics(true)"
                             >
@@ -630,21 +701,65 @@ const tonedButton =
                             </button>
                         </div>
                     </div>
-                </form>
-            </section>
+                </div>
+            </form>
 
-            <LotBoard
-                v-if="showLot"
-                :key="song.id"
-                :class="song.status === 'eroare' ? 'mt-6' : undefined"
-                :song-id="song.id"
-                :generating="song.status === 'analiza'"
-                :toned-button="tonedButton"
+            <section
+                v-if="footages.length"
+                class="mt-5"
+                aria-labelledby="footage-heading"
             >
+                <h2 id="footage-heading" class="text-xl font-bold">
+                    Imagini și filmări
+                </h2>
+                <ul
+                    class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6"
+                >
+                    <li
+                        v-for="footage in footages"
+                        :key="footage.id"
+                        class="min-w-0 overflow-hidden rounded-lg border border-line bg-surface"
+                    >
+                        <img
+                            v-if="footage.thumbnail_url"
+                            :src="footage.thumbnail_url"
+                            class="aspect-video w-full object-cover"
+                            loading="lazy"
+                            alt=""
+                        />
+                        <div
+                            v-else
+                            class="grid aspect-video place-items-center bg-raised text-[13px] font-semibold text-muted"
+                        >
+                            Filmare
+                        </div>
+                        <p class="p-2 text-[13px] wrap-break-word">
+                            {{ footage.label }}
+                        </p>
+                        <p
+                            v-if="footage.origin === 'ai_image'"
+                            class="px-2 pb-2 text-[13px] text-ai"
+                        >
+                            Imagine generată cu AI
+                        </p>
+                    </li>
+                </ul>
+            </section>
+        </section>
+
+        <LotBoard
+            v-if="showLot"
+            :key="song.id"
+            class="mt-5"
+            :song-id="song.id"
+            :generating="song.status === 'analiza'"
+            :toned-button="tonedButton"
+            @kit-issued="kitIssuedHere = true"
+        >
+            <div>
                 <button
                     v-if="song.status === 'gata'"
                     type="button"
-                    class="mt-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist sm:mt-0"
                     :class="tonedButton"
                     :disabled="saving"
                     @click="generate"
@@ -653,12 +768,12 @@ const tonedButton =
                 </button>
                 <p
                     v-if="generateForm.errors.batch"
-                    class="mt-3 text-sm text-fan"
+                    class="mt-2 text-sm text-fan"
                     role="alert"
                 >
                     {{ generateForm.errors.batch }}
                 </p>
-            </LotBoard>
-        </main>
-    </div>
+            </div>
+        </LotBoard>
+    </main>
 </template>

@@ -30,6 +30,10 @@
     --color-fan: #ff7ab8;
 }
 
+@utility studio-shell {
+    @apply mx-auto w-full max-w-[75rem] px-4 sm:px-6 lg:px-8;
+}
+
 @layer base {
     html {
         background-color: var(--color-night);
