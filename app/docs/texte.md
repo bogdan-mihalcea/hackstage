@@ -78,35 +78,19 @@ Pentru substantive, `0 clipuri`, `19 clipuri`, `20 de clipuri`, `100 de clipuri`
 
 Duratele vizibile folosesc `0:08–0:16`, `1:04`, `2,5 s`, cu virgulă la zecimale și spațiu inseparabil înainte de `s`. VO citește duratele în cuvinte.
 
-### 3.1. Alegerea rolului
+### 3.1. Alegerea rolului (eliminată)
 
-[index.tsx](../../app/src/app/index.tsx) · [_layout.tsx](../../app/src/app/_layout.tsx)
-
-Artistul își caută piesele. Fanul intră în simularea aplicației partenerului.
+La pornire, Seed deschide [aplicația partenerului](#315-aplicația-partenerului).
 
 | Unde | Text actual | Text nou | Notă |
 |---|---|---|---|
-| `index` · titlu | Seed | keep | SHARED · Numele produsului. |
-| `index` · slogan | Seed‑ul nostru, feed‑ul vostru. | keep | SHARED · Păstrăm cratimele inseparabile. |
-| `index` · buton artist | Sunt artist | Vezi piesele tale | Intrarea artistului. |
-| `index` · VO artist | Implicit | Vezi piesele tale și clipurile lor. | |
-| `index` · buton fan | Scanează codul QR | Aplicația partenerului | Deschide lista de campanii. |
-| `index` · VO fan | Scanează codul QR primit de la artist. | Deschide simularea aplicației unui partener, cu campaniile ei. | |
-| `index` · explicație | Fără cont Seed.<br>Fiecare clip arată cum a fost folosit AI-ul. | Demo: ecranele fanului stau într-o altă aplicație.<br>Fiecare clip arată cum a fost folosit AI-ul. | SHARED · Acoperă ambele etichete posibile. |
-| `index` · verificare acces | Verific codul de acces… | Verific accesul… | |
-| `index` · verificare server | Verific serverul… | Verific conexiunea… | |
-| `index` · conexiune reușită | Conectat · {ora} | Conectat · {server} · {ora} | Serverul ales și ora locală a telefonului. |
-| `index` · date locale | Date de probă | keep | |
-| `index` · eroare conexiune | {mesaj} | {mesaj} | Vezi erorile comune de mai jos. |
-| `index` · reluare | Reîncearcă | Încearcă din nou | |
-| `index` · VO reluare | Implicit | Încearcă din nou conectarea la server. | |
-| `index` · comutator DEV, sursă locală | Date de probă / Server · Date de probă | Folosește serverul | Numește acțiunea disponibilă. |
-| `index` · comutator DEV, server | Date de probă / Server · Server | Folosește datele de probă | Buton secundar, doar în dezvoltare. |
-| `index` · VO comutator DEV | Implicit | Folosește datele de pe server. / Folosește datele de probă. | După sursa curentă. |
-| `index` · configurare server și acces | Schimbă datele de acces | Server și acces | Deschide ecranul de acces. |
-| `_layout` · bară de navigare | Ascunsă | Ascunsă | Sloganul și marca țin locul antetului. |
-
-Serverul ales și starea conexiunii sunt vizibile în toate build-urile. Comutatorul pentru datele de probă apare doar în dezvoltare.
+| `index` · titlu | Seed | Se elimină | |
+| `index` · slogan | Seed‑ul nostru, feed‑ul vostru. | Se elimină | |
+| `index` · buton artist | Vezi piesele tale | Se elimină | Ecranele sunt accesibile din Setări demo. |
+| `index` · VO artist | Vezi piesele tale și clipurile lor. | Se elimină | |
+| `index` · buton fan | Aplicația partenerului | Se elimină | Campaniile apar direct la pornire. |
+| `index` · VO fan | Deschide simularea aplicației unui partener, cu campaniile ei. | Se elimină | |
+| `index` · explicație | Demo: ecranele fanului stau într-o altă aplicație.<br>Fiecare clip arată cum a fost folosit AI-ul. | Se elimină | |
 
 ### 3.2. Accesul la demo
 
@@ -133,7 +117,7 @@ La prima pornire, acesta este primul ecran efectiv. Cele două câmpuri cer un n
 | `acces` · trimitere | Continuă | Intră în demo | |
 | `acces` · VO trimitere | Implicit | Intră în demo cu datele introduse. | |
 | `acces` · trimitere în curs | Continuă, dezactivat | Verific accesul… | |
-| `acces` · DEV | Date de probă / Server · {sursă} | Folosește serverul / Folosește datele de probă | Aceleași texte ca pe ecranul rolului. |
+| `acces` · DEV | Date de probă / Server · {sursă} | Folosește serverul / Folosește datele de probă | Aceleași texte ca în Setări demo. |
 | `acces` · acces respins, inclusiv revenirea automată | Cod de acces greșit | Acces refuzat. Verifică numele de utilizator și parola. | SHARED · Mesaj vizibil pentru 401. |
 | `http` · `ACCESS_ERROR` | Cod de acces greșit | Acces refuzat. Verifică numele de utilizator și parola. | Păstrează tipul erorii în cod. |
 | `http` · `NETWORK_ERROR` | Nu ajung la server. Verifică rețeaua și încearcă din nou. | Nu mă pot conecta. Verifică internetul și încearcă din nou. | |
@@ -632,7 +616,7 @@ Aici contează mai ales să distingem între o conexiune întreruptă, un montaj
 |---|---|---|---|
 | Bară · titlu nativ | Lipsește | Clipul tău | |
 | Bară · încheiere | ‹ Gata | Gata | Fără săgeată de revenire. |
-| Bară · VO | Gata | Încheie și revino. | Revine la aplicația partenerului dacă aceasta e în stivă. |
+| Bară · VO | Gata | Încheie și revino. | Revine la ecranul de campanii. |
 | Verificare acces | Verific codul de acces… | Verific accesul… | |
 | Încărcare stare | Se încarcă clipul… | Verific clipul… | |
 | Montaj în curs | Montez clipul… | keep | |
@@ -773,11 +757,12 @@ La eticheta AI a rezultatului, există o diferență de verificat cu W. Ecranul 
 
 ### 3.15. Aplicația partenerului
 
-[gazda.tsx](../../app/src/app/gazda.tsx)
+[index.tsx](../../app/src/app/index.tsx)
 
 | Unde | Text actual | Text nou | Notă |
 |---|---|---|---|
 | Bară · titlu | Lipsește | `{partner_name}` / Festival | „Festival” apare cât se încarcă lista, când e goală sau când apare o eroare. |
+| Bară · VO buton setări | Lipsește | Setări demo | Buton cu simbolul `gearshape`. |
 | Etichetă | Lipsește | Simulare · aplicația unui partener | Identifică ecranul ca simulare. |
 | Titlu | Lipsește | Campanii cu premii | |
 | Card · piesă | Lipsește | `{artist} · {title}` | Titlul piesei vine din kit. |
@@ -787,12 +772,36 @@ La eticheta AI a rezultatului, există o diferență de verificat cu W. Ecranul 
 | Card · acțiune | Lipsește | Fă-ți clipul | Deschide direct invitația. |
 | Card · VO acțiune | Lipsește | Fă-ți clipul pentru campania `{title}`. | Titlul campaniei. |
 | Card · campanie încheiată | Lipsește | Înscrierile s-au încheiat. | |
+| Verificare acces | Lipsește | Verific accesul… | |
 | Încărcare | Lipsește | Încarc campaniile… | |
 | Listă goală | Lipsește | Nicio campanie deschisă acum.<br>Dacă ai un cod QR, scanează-l. | |
 | Eroare | Lipsește | `{mesaj}` | Se aplică erorile comune. |
 | Reluare | Lipsește | Încearcă din nou | |
 | Scanare | Lipsește | Scanează un cod QR | Deschide scanerul. |
 | Subsol | Lipsește | Clipurile se fac cu Seed, în aplicația partenerului. | |
+
+### 3.16. Setări demo
+
+[setari.tsx](../../app/src/app/setari.tsx) · [_layout.tsx](../../app/src/app/_layout.tsx)
+
+Serverul ales și starea conexiunii sunt vizibile în toate build-urile. Comutatorul pentru datele de probă apare doar în dezvoltare.
+
+| Unde | Text actual | Text nou | Notă |
+|---|---|---|---|
+| Bară · titlu | Lipsește | Setări demo | |
+| Verificare acces | Lipsește | Verific accesul… | |
+| Verificare conexiune | Verific conexiunea… | keep | Mutat de pe ecranul de pornire. |
+| Conexiune reușită | Conectat · {server} · {ora} | keep | Numele serverului ales și ora locală a telefonului. |
+| Date locale | Date de probă | keep | |
+| Eroare conexiune | {mesaj} | keep | Se aplică erorile comune. |
+| Reluare | Încearcă din nou | keep | |
+| VO reluare | Încearcă din nou conectarea la server. | keep | |
+| Configurare | Server și acces | keep | Deschide ecranul de acces. |
+| Comutator DEV | Folosește serverul / Folosește datele de probă | keep | Numește acțiunea disponibilă. |
+| VO comutator DEV | Folosește datele de pe server. / Folosește datele de probă. | keep | |
+| Rând artist | Lipsește | Ecranele artistului (rezervă) | Deschide „Piesele tale”. |
+| VO rând artist | Lipsește | Deschide ecranele artistului, păstrate ca rezervă. | |
+| Explicație artist | Lipsește | Partea artistului se folosește din studioul web. | |
 
 ## 4. Texte de server recomandate pentru W
 

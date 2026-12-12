@@ -290,9 +290,7 @@ export default function FanClipResultScreen() {
   const finish = useCallback(() => {
     const stack = navigation.getState();
     const previousRoutes = stack?.routes.slice(0, stack.index) ?? [];
-    if (previousRoutes.some((route) => route.name === "gazda")) {
-      router.dismissTo("/gazda");
-    } else if (!stack || previousRoutes.some((route) => route.name === "index")) {
+    if (!stack || previousRoutes.some((route) => route.name === "index")) {
       router.dismissTo("/");
     } else {
       // A kit opened directly can start the stack without the home screen.

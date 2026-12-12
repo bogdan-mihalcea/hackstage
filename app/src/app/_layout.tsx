@@ -22,6 +22,13 @@ export default function RootLayout() {
   useEffect(() => {
     let active = true;
 
+    if (__DEV__) {
+      // The floating Tools button covers the partner home's settings button.
+      void import("expo-dev-client")
+        .then(({ setToolsButtonVisible }) => setToolsButtonVisible(false))
+        .catch(() => undefined);
+    }
+
     void loadServer()
       .then(getAccess)
       .finally(() => {
@@ -56,9 +63,9 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ title: "Festival", headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="acces" options={{ title: "Acces" }} />
-        <Stack.Screen name="gazda" options={{ title: "Festival" }} />
+        <Stack.Screen name="setari" options={{ title: "Setări demo" }} />
         <Stack.Screen name="artist/index" options={{ title: "Piesele tale", headerLargeTitle: true }} />
         <Stack.Screen name="artist/[songId]/index" options={{ title: "Clipuri" }} />
         <Stack.Screen name="artist/[songId]/clip/[variantId]" options={{ title: "Clip" }} />
