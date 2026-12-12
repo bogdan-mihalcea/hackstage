@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 16:55
+Actualizat: sâm. 12 dec., 17:32
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -42,10 +42,13 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - 16:35 · Eticheta de sub clipul fanului e mereu „Montaj asistat de AI” (db92874, pe `main`); înainte prelua eticheta kitului.
 - 16:46–16:50 · Pe piesa reală („Jackpot”, The Motans), simulator, serverul lui M: lista pieselor și lotul (6/6) apar; kitul cu campanie `KMZLD75UZA` → invitația cu premiul și clipul artistului → filmare din galerie → `fan_clip_id` 8, `gata` → „Salvează în Poze” → cardul „Intră în concurs” → ecranul „Concurs” (campania reală, `#seedfest`) → „Conectează TikTok”: `POST /api/fan-clips/8/tiktok/connect` 200 cu `{ url }` → foaia de autentificare → `GET /tiktok/start` 302 → pagina „Log in to TikTok”. Oprit aici: login-ul cere contul TikTok al lui M. Neprobat din aplicație: întoarcerea pe `seed://tiktok-conectat`, lista postărilor, înscrierea.
 - A3 · comutatorul de server (Sol `xhigh`, ~8 min; pe `main`): în ecranul de acces alegi „Principal” (tunelul lui W) sau „Rezervă” (tunelul lui M); accesul se păstrează separat pe fiecare server, iar ecranul de start are „Server și acces” și arată serverul în rândul de stare („Conectat · Rezervă · …”). Verificat pe simulator, la 16:52–16:55: ambele servere se conectează cu accesul lor; la schimbarea serverului câmpurile sunt goale și apare „Folosește accesul salvat” doar unde există; alegerea rămâne după repornire; pe „Principal”, linkul unui kit de pe „Rezervă” e refuzat („Linkul nu e valid…”). `tsc` trece, `API_ORIGIN` nu mai există, `Authorization` e doar în `http.ts`. Neverificat: VoiceOver pe comutator, telefonul, build-ul Release.
+- 17:27–17:30 · **Pe „Bogdan's iPhone”, din aplicație, pe serverul lui M** (văzut în jurnalul tunelului; ecranul telefonului l-a văzut doar M): QR-ul kitului `KMZLD75UZA` scanat de pe ecranul „Kit de fan” al simulatorului → invitația → fragmentul audio → filmare trimisă → `fan_clip_id` 11, `gata` (montat în 2,4 s) → „Conectează TikTok” → login real → `/tiktok/callback` 200 → întoarcerea în Seed → `tiktok: { display_name }` pe clip → `GET …/tiktok/videos` 200 cu `{"videos":[]}` de două ori (contul nu are postări vizibile; serverul nu filtrează lista). Neprobat încă: lista cu o postare reală, înscrierea, „Salvează în Poze” din aplicație pe telefon (nu apare `POST saved`), sunetul, camera din aplicație (nu se vede în jurnal dacă filmarea a venit din cameră sau din Poze).
 
 ## În lucru
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
-- Proba concursului pe server real: ajunsă la pagina de login TikTok (16:50); restul (login, listă, înscriere) cere contul TikTok al lui M, pe simulator sau pe telefon.
+- Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
+- 17:31 · Observația lui W despre `/campaigns` (kiturile piesei de scenă vizibile conturilor de evaluator) e trimisă orchestratorului de server, cu locul din cod; aplicația nu are nimic de schimbat.
+- M: aplicația se mută curând pe serverul lui W („Principal” în ecranul de acces). Acolo trebuie probat din nou drumul fanului și TikTok.
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
 ## Urmează (în ordine)
