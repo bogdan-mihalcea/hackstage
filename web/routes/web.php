@@ -1,5 +1,6 @@
 <?php
 
+use App\Access\Viewer;
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\Media\StudioSongMediaController;
 use App\Http\Controllers\Media\VersionMediaController;
@@ -9,9 +10,12 @@ use App\Http\Controllers\StudioSongDeleteController;
 use App\Http\Controllers\StudioSongImportController;
 use App\Http\Controllers\VariantApprovalController;
 use App\Http\Controllers\VariantCorrectionController;
+use App\Studio\LabelDashboard;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::inertia('/', 'Welcome')->name('home');
+Route::get('/dashboard', fn (Viewer $viewer, LabelDashboard $dashboard) => Inertia::render('Dashboard', $dashboard->props($viewer)))->name('dashboard');
 Route::inertia('/studio', 'Studio')->name('studio');
 Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
 Route::post('/artists', [ArtistController::class, 'store'])->name('artists.store');

@@ -40,8 +40,7 @@ const postsWithGrowth = computed(() =>
 
 <template>
     <p v-if="!posts.length" class="text-sm text-muted">
-        Nicio postare măsurată încă. Postările înscrise cu un cont TikTok
-        conectat sunt măsurate la fiecare 5 minute.
+        Nicio postare măsurată încă.
     </p>
     <template v-else>
         <div
@@ -107,8 +106,7 @@ const postsWithGrowth = computed(() =>
                     class="grid gap-x-4 gap-y-1 text-xs sm:flex sm:flex-wrap sm:items-baseline"
                 >
                     <p v-if="post.measurements === 1" class="text-muted">
-                        O singură măsurătoare până acum. Următoarea vine în cel
-                        mult 5 minute.
+                        O singură măsurătoare până acum.
                     </p>
                     <p
                         v-else-if="post.change !== null"

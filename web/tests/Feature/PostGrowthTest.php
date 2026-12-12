@@ -95,15 +95,14 @@ it('shares only visible posts in the overview and only the selected kit in song 
     $song = Song::query()->create(['title' => 'Test', 'artist' => 'Test', 'audio_path' => 'songs/test.mp3']);
     $stage = Song::query()->create(['title' => 'Stage', 'artist' => 'Test', 'audio_path' => 'songs/stage.mp3', 'is_stage' => true]);
     $time = '2026-12-12 21:40:00';
-    $old = growthEntry(growthCampaign($song, 'pov', '2026-12-12 19:00:00'));
-    $current = growthEntry(growthCampaign($song, 'mesaj', '2026-12-12 20:00:00'));
-    $hidden = growthEntry(growthCampaign($stage, 'pov', '2026-12-12 20:00:00'));
+    $old = growthEntry(growthCampaign($song, 'pov', '2026-12-12 19:00:00'), ['metrics_at' => $time, 'views' => 8]);
+    $current = growthEntry(growthCampaign($song, 'mesaj', '2026-12-12 20:00:00'), ['metrics_at' => $time, 'views' => 12]);
+    $hidden = growthEntry(growthCampaign($stage, 'pov', '2026-12-12 20:00:00'), ['metrics_at' => $time, 'views' => 30]);
+    $unmeasured = growthEntry($old->campaign);
 
-    growthSnapshot($old, $time, 8);
-    growthSnapshot($current, $time, 12);
-    growthSnapshot($hidden, $time, 30);
+    growthSnapshot($unmeasured, $time, 99);
 
-    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->has('overview.posts', 2)
         ->where('overview.posts.0.code', $current->code)
         ->where('overview.posts.1.code', $old->code)
@@ -116,7 +115,7 @@ it('shares only visible posts in the overview and only the selected kit in song 
         ->where('insights.kit.posts.0.code', $current->code)
         ->where('insights.kit.posts.0.latest.views', 12));
 
-    $this->withServerVariables(['PHP_AUTH_USER' => 'echipa'])->get(route('studio'))
+    $this->withServerVariables(['PHP_AUTH_USER' => 'echipa'])->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('overview.posts', 3)
             ->where('overview.posts.0.code', $hidden->code));

@@ -20,13 +20,9 @@ final class StudioOverview
             ->join('variants', 'variants.id', '=', 'versions.variant_id')
             ->joinSub($songs, 'visible_songs', 'visible_songs.id', '=', 'variants.song_id');
 
-        // The token also links older kits without a version ID. Resolve each kit once.
-        $kits = DB::table('kits')
-            ->leftJoin('versions as kit_version', 'kit_version.id', '=', 'kits.version_id')
-            ->leftJoin('versions as token_version', 'token_version.kit_token', '=', 'kits.token')
-            ->join('variants', 'variants.id', '=', DB::raw('coalesce(kit_version.variant_id, token_version.variant_id)'))
-            ->joinSub($songs, 'visible_songs', 'visible_songs.id', '=', 'variants.song_id')
-            ->select('kits.id', 'kits.share_count', 'visible_songs.title');
+        $kits = VisibleKits::forSongs($songs);
+        $kitTotals = DB::query()->fromSub($kits, 'visible_kits')
+            ->selectRaw('count(*) as total, coalesce(sum(share_count), 0) as shares')->first();
         $opens = DB::table('kit_opens')->joinSub($kits, 'visible_kits', 'visible_kits.id', '=', 'kit_opens.kit_id');
         $clips = DB::table('fan_clips')->joinSub($kits, 'visible_kits', 'visible_kits.id', '=', 'fan_clips.kit_id');
         $entries = DB::table('campaign_entries')
@@ -57,12 +53,9 @@ final class StudioOverview
             count(case when source = 'fisier' then 1 end) as fisier,
             avg(case when status = 'gata' then render_ms end) as avg_ms,
             max(case when status = 'gata' then render_ms end) as max_ms")->first();
-        $contest = (clone $entries)->selectRaw('count(*) as total, count(metrics_at) as measured,
-            max(metrics_at) as metrics_at,
-            sum(case when metrics_at is not null then views end) as views,
-            sum(case when metrics_at is not null then likes end) as likes,
-            sum(case when metrics_at is not null then comments end) as comments,
-            sum(case when metrics_at is not null then shares end) as shares')->first();
+        $tiktokEntries = (clone $entries)->where('campaign_entries.platform', 'tiktok')->whereNotNull('metrics_at');
+        $contest = (clone $tiktokEntries)->selectRaw('count(*) as measured, max(metrics_at) as metrics_at,
+            sum(views) as views, sum(likes) as likes, sum(comments) as comments, sum(shares) as shares')->first();
 
         $totals = [
             'songs' => $songs->count(),
@@ -70,12 +63,13 @@ final class StudioOverview
             'engine_clips' => $engine->sum('rendered'),
             'corrections' => $engine->sum('corrections'),
             'approved_versions' => $engine->sum('approved'),
+            'kits' => $kitTotals->total,
             'kit_opens' => $kitOpens->total,
             'fan_clips' => $fanClips->total,
             'fan_clips_ready' => $fanClips->ready,
             'fan_clips_saved' => $fanClips->saved,
-            'shares' => DB::query()->fromSub($kits, 'visible_kits')->sum('share_count'),
-            'contest_entries' => $contest->total,
+            'shares' => $kitTotals->shares,
+            'contest_entries' => $entries->count(),
         ];
 
         return [
@@ -120,8 +114,8 @@ final class StudioOverview
                 'shares' => $contest->shares,
                 'metrics_at' => $this->isoTime($contest->metrics_at),
             ],
-            'posts' => $contest->total ? app(PostGrowth::class)->forEntries(
-                (clone $entries)->where('campaign_entries.platform', 'tiktok')->pluck('campaign_entries.id'),
+            'posts' => $contest->measured ? app(PostGrowth::class)->forEntries(
+                $tiktokEntries->pluck('campaign_entries.id'),
             ) : [],
             'recent' => $this->recent($batches, $versions, $opens, $clips, $entries),
         ];

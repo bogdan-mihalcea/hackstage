@@ -6,11 +6,13 @@ defineProps<{ songTitle?: string }>();
 
 const page = usePage();
 const sections = [
+    { href: '/dashboard', label: 'Panou' },
     { href: '/artists', label: 'Artiști' },
     { href: '/studio', label: 'Piese' },
     { href: '/campaigns', label: 'Campanii' },
 ];
 const current = computed(() => {
+    if (page.component === 'Dashboard') return '/dashboard';
     if (page.component.startsWith('artists/')) return '/artists';
     if (page.component.startsWith('campaigns/')) return '/campaigns';
     return '/studio';
@@ -29,9 +31,9 @@ const current = computed(() => {
                 aria-label="Poziție în studio"
             >
                 <Link
-                    href="/"
+                    href="/dashboard"
                     class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full font-display text-base font-black tracking-tight"
-                    aria-label="Seed, acasă"
+                    aria-label="Seed, Panou"
                 >
                     <svg viewBox="0 0 32 32" aria-hidden="true" class="size-7">
                         <rect

@@ -3,6 +3,7 @@
 $aiDriver = env('SEED_AI_DRIVER');
 
 return [
+    'label_name' => env('SEED_LABEL_NAME', 'Casa ta de discuri'),
     'ffmpeg' => env('SEED_FFMPEG', 'ffmpeg'),
     'ffprobe' => env('SEED_FFPROBE', 'ffprobe'),
     // Public address used in links meant for phones (the kit link and its QR code).

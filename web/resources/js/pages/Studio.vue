@@ -4,7 +4,6 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
 import DeleteSong from '@/components/studio/DeleteSong.vue';
 import FilePicker from '@/components/studio/FilePicker.vue';
-import type { Overview } from '@/components/studio/overview';
 import {
     clockTime,
     type SongStatus as Status,
@@ -13,7 +12,6 @@ import {
 import SongCover from '@/components/studio/SongCover.vue';
 import SongStageBadge from '@/components/studio/SongStageBadge.vue';
 import SongStatus from '@/components/studio/SongStatus.vue';
-import StudioOverview from '@/components/studio/StudioOverview.vue';
 
 type StudioSong = {
     id: number;
@@ -38,7 +36,6 @@ const props = defineProps<{
     transcription_available: boolean;
     prefill_artist: string;
     songs: StudioSong[];
-    overview: Overview;
 }>();
 
 const audioMode = ref<'file' | 'link'>(props.link_import ? 'link' : 'file');
@@ -76,16 +73,12 @@ const readyLots = computed(
     () => props.songs.filter((song) => lotReady(song)).length,
 );
 const ticker = computed(() => {
-    const {
-        songs,
-        engine_clips: clips,
-        fan_clips: fanClips,
-    } = props.overview.totals;
+    const songs = props.songs.length;
+    const lots = readyLots.value;
 
     return [
         `${songs} ${songs === 1 ? 'PIESĂ' : 'PIESE'}`,
-        `${clips} ${clips === 1 ? 'CLIP MONTAT' : 'CLIPURI MONTATE'}`,
-        `${fanClips} ${fanClips === 1 ? 'CLIP DE LA FANI' : 'CLIPURI DE LA FANI'}`,
+        `${lots} ${lots === 1 ? 'LOT GATA' : 'LOTURI GATA'}`,
     ];
 });
 
@@ -225,6 +218,12 @@ onBeforeUnmount(() => {
             <h1 class="studio-title">
                 Studioul <span class="text-artist">tău</span>
             </h1>
+            <Link
+                href="/dashboard"
+                class="mt-2 inline-block text-sm font-semibold text-artist underline underline-offset-4"
+            >
+                Vezi cifrele în Panou
+            </Link>
             <p class="mt-3 text-sm text-muted sm:mt-4 sm:text-base">
                 {{ songs.length }}
                 {{ songs.length === 1 ? 'piesă în studio' : 'piese în studio' }}
@@ -246,8 +245,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
         </div>
-
-        <StudioOverview v-if="songs.length" :overview="overview" />
 
         <div
             class="mt-5 grid items-start gap-7 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-9"

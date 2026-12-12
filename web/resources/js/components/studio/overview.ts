@@ -15,6 +15,7 @@ export type Overview = {
         engine_clips: number;
         corrections: number;
         approved_versions: number;
+        kits: number;
         kit_opens: number;
         fan_clips: number;
         fan_clips_ready: number;

@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Access\Viewer;
 use App\Models\Song;
 use App\Studio\BatchProgress;
-use App\Studio\StudioOverview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Middleware;
@@ -59,7 +58,6 @@ class HandleInertiaRequests extends Middleware
             $props['transcription_available'] = (bool) config('seed.whisper.enabled');
             $props['link_import'] = config('seed.link_import.enabled') && app(Viewer::class)->isTeam();
             $props['songs'] = fn () => $this->studioSongs(app(Viewer::class));
-            $props['overview'] = fn () => app(StudioOverview::class)->for(app(Viewer::class));
         }
 
         return $props;

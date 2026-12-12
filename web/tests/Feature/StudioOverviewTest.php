@@ -129,11 +129,11 @@ it('aggregates visible studio activity, timings, and kit activity across both ki
     $stageClip = overviewClip($stageOpen, 'camera', '2026-12-12 12:20:00', ['saved_count' => 10]);
     overviewEntry(overviewCampaign($stageKit), $stageClip, ['views' => 123, 'metrics_at' => now()]);
 
-    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
-        ->component('Studio')
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->component('Dashboard')
         ->has('songs', 1)
         ->where('overview.totals', [
-            'songs' => 1, 'lots' => 2, 'engine_clips' => 4, 'corrections' => 2, 'approved_versions' => 1,
+            'songs' => 1, 'lots' => 2, 'engine_clips' => 4, 'corrections' => 2, 'approved_versions' => 1, 'kits' => 2,
             'kit_opens' => 4, 'fan_clips' => 3, 'fan_clips_ready' => 2, 'fan_clips_saved' => 1, 'shares' => 5, 'contest_entries' => 1,
         ])
         ->where('overview.funnel', [
@@ -169,7 +169,7 @@ it('aggregates visible studio activity, timings, and kit activity across both ki
 });
 
 it('shows missing timings and measures only entries with a recorded TikTok timestamp', function () {
-    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->where('overview.totals.songs', 0)
         ->where('overview.ai.first_clip_seconds', null)
         ->where('overview.ai.lot_seconds', null)
@@ -192,7 +192,7 @@ it('shows missing timings and measures only entries with a recorded TikTok times
     ]);
     overviewEntry($campaign, overviewClip($open, 'camera', $at), ['views' => 900, 'likes' => 800]);
 
-    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->where('overview.totals.contest_entries', 3)
         ->where('overview.tiktok', [
             'entries' => 2, 'views' => 21, 'likes' => 8, 'comments' => 1, 'shares' => 6,
@@ -200,14 +200,16 @@ it('shows missing timings and measures only entries with a recorded TikTok times
         ]));
 });
 
-it('shares the overview in the studio and supports an overview-only reload', function () {
+it('keeps the studio song list and loads the overview from the dashboard', function () {
     overviewSong();
     overviewSong('Titlu de scenă', stage: true);
     $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page
         ->has('songs', 1)
+        ->missing('overview'));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->has('overview')
         ->reloadOnly('overview', fn (Assert $partial) => $partial->where('overview.totals.songs', 1)->missing('songs')));
-    $this->withServerVariables(['PHP_AUTH_USER' => 'echipa'])->get(route('studio'))
+    $this->withServerVariables(['PHP_AUTH_USER' => 'echipa'])->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('overview.totals.songs', 2));
 });
 
