@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 12:25
+Actualizat: sâm. 12 dec., 12:30
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -17,16 +17,17 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T8 · ecranul kitului (1f21333): QR pentru `/k/{token}?e=qr`, „Copiază linkul”, „Deschide kitul pe acest telefon”. Verificat pe simulator, pe date de probă.
 - Build-ul de dezvoltare e instalat pe „Bogdan's iPhone” (12:00), semnat cu echipa personală Apple. Nepornit încă pe telefon: trebuie „Trust” în Setări și aceeași rețea cu laptopul.
 - Piese comune pentru fan (fb22fe1): cheia de fan (`app/src/api/fan-key.ts`), kitul deschis ținut în memorie și constanta `CAPTURE_MODE` (`app/src/fan/kit-session.ts`), playerul cu cheie de fan și mărime mică.
+- T9 · fanul: „Scanează un kit” și invitația (45a4766). Verificat pe simulator, pe date de probă: un link de pe altă adresă e refuzat („Codul acesta nu e un kit Seed.”); linkul kitului de probă deschide invitația; „Deschide kitul pe acest telefon” de pe ecranul artistului ajunge la aceeași invitație. Scanarea cu camera nu e verificată (simulatorul nu are cameră).
 
 ## În lucru
-- T9 · fanul: „Scanează un kit” (QR, doar adrese ale serverului Seed) și invitația — Luna, worktree, pornit 12:20 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A4145bac3-d95e-4b4d-95a1-c0aca58a13c8`
 - T10 · fanul: „Ascultă fragmentul, apoi filmează” (selectorul de sistem), trimiterea multipart cu progres și reluare, așteptarea randării — Luna, worktree, pornit 12:22 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Abd8aa59b-ecbc-40bf-8bc2-269751c79ab6`
 
+- T11 · „Clipul tău e gata” (`/fan/clip/[id]`): playerul din fișierul local, „Salvează în galerie”, „Distribuie”, „Refilmează”, bifa pentru ecranul demo — Luna, worktree, pornit 12:28 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A4c1f950b-92da-4219-b83a-60e59536b9b7`
+
 ## Urmează (în ordine)
-1. T11 · „Clipul tău e gata”: playerul, „Salvează în galerie”, „Distribuie”, „Refilmează”, bifa pentru ecranul demo (`/fan/clip/[id]`).
-2. T12 · Camera din aplicație: numărătoarea 3, 2, 1, piesa care se aude, filmarea fără sunet, rândul de versuri (cere telefonul fizic; ține loc și de proba de captură). Până atunci `CAPTURE_MODE` e „selector”.
-3. Proba pe telefon: redarea unui MP4 de pe server cu antetul de acces și derulare, trimiterea pe date mobile, galeria (cere rutele lui W).
-4. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
+1. T12 · Camera din aplicație: numărătoarea 3, 2, 1, piesa care se aude, filmarea fără sunet, rândul de versuri (cere telefonul fizic; ține loc și de proba de captură). Până atunci `CAPTURE_MODE` e „selector”.
+2. Proba pe telefon: redarea unui MP4 de pe server cu antetul de acces și derulare, trimiterea pe date mobile, galeria (cere rutele lui W).
+3. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
 
 ## Ce aștept de la oameni
 - De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
@@ -45,6 +46,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 12:28 · Pe datele de probă, „clipul randat” al fanului e un fișier de test din `app/assets/fixtures/` (4 s, făcut cu ffmpeg), ca salvarea în galerie și distribuirea să se poată verifica înainte ca serverul să randeze. Pe server, clipul se descarcă o dată în cache și se redă local.
 - 12:20 · Fanul se construiește întâi în forma „selector de sistem” (ascultă fragmentul, apoi alege filmarea), fiindcă se poate verifica pe simulator; camera din aplicație vine după, pe telefon. Comutarea e constanta `CAPTURE_MODE`.
 - 12:15 · Playerul de clip are mărime fixă (cel mult 52% din înălțimea ecranului), nu lățimea întreagă: un cadru 9:16 lat cât ecranul îl umplea cu totul.
 - 12:00 · Semnarea: Apple ID-ul lui M în Xcode (echipa personală). Certificatul intermediar Apple WWDR G3 e în keychain, deci `security find-identity` vede acum o identitate validă și merge și build-ul prin Expo CLI.
