@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 10:56.
+Actualizat: sâmbătă, 12 dec, 11:20.
 
 ## Blocul curent
 
@@ -16,9 +16,14 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Tunelul ngrok spre `seed.test`, cu HTTP Basic; serverul are încredere în antetele proxy-ului.
 - `GET /api/ping` → `{"ok": true, "name": "Seed", "time": "<ISO 8601, UTC>"}`, fără cookie-uri. Verificată prin tunel: 401 fără parolă, 200 JSON cu parolă.
 
+- Prima pagină, varianta „wow” (cererea lui W): fotografie de festival pe tot ecranul, trei telefoane cu formatele de clip, GSAP 3.15 cu ScrollTrigger (titlu, paralaxă, scena fixată la derulare „Ce iese dintr-o piesă”).
+- Zece imagini generate cu AI pentru prima pagină (`web/public/images/landing/`), setul vesel de festival pe plajă. Fără text, logo-uri sau festival real; oamenii sunt fictivi. Pe pagină sunt marcate „Imagine generată cu AI” / „Conține imagini generate cu AI”.
+- Tunelul ngrok repornit la 11:16 și verificat din nou (401 fără parolă, 200 cu parolă pe `/api/ping`).
+
 ## În lucru
 
-- Nimic delegat acum.
+- Scena de derulare și banda de final a primei pagini (`StoryScene.vue`, `ClosingBand.vue`): implementator activ, taskId `…79902f15-4499-4a6a-a886-d918403dc285`.
+- După el: retușuri la scenă (scenă mai mare pe desktop, textul corecturii, imagini variate în rândul al doilea, codul QR, rândul fanilor, telefon), ștergerea paginii provizorii `/lab`, verificările complete și push.
 
 ## Urmează
 
@@ -39,6 +44,9 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - SQLite local la schelet: zero configurare; `plan/03` cere MySQL.
 - Fără Laravel Boost: ar fi scris fișiere de agent în `web/`, peste regulile din `AGENTS.md`.
 - Prima pagină completă e de nivelul 2 în `plan/02`; făcută acum la cererea lui W.
+- **Prima pagină înaintea motorului video (decizia lui W, ~11:00)**: „hai să terminăm landing-page-ul prima oară”. Risc: controlul de la 12:30 (primul MP4 în aplicație) nu are nimic în lucru.
+- Tonul primei pagini: vesel, hype, festival (cererea lui W). Fără numele, logoul sau un parteneriat al vreunui festival real (`plan/08`).
+- Skillul `dickwu/apple-design-skill` (MIT) folosit doar ca îndrumar de design; nimic copiat în repo.
 - **ngrok pentru server (decizia lui W, 10:44)**, ca W și M să lucreze pe același server. `plan/03` și `plan/09` acceptă un tunel doar ca ajutor de construcție și cer un hosting stabil la predare: rămâne de hotărât de oameni înainte de predare.
 - Lucrăm doar pe `main`, fără ramuri (decizia lui W): `git pull --rebase` înainte de fiecare push.
 - Parola e pusă de ngrok (politică de trafic), nu de Laravel: un singur utilizator deocamdată. Cei doi utilizatori (echipă / evaluatori) și `is_stage` vin în tura de noapte.
@@ -49,6 +57,8 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Vue 3, Vite / Vite+, Tailwind CSS 4, TypeScript (Apache-2.0), clsx, tailwind-merge: MIT, unde nu scrie altfel.
 - Pest, Larastan, Pint (doar dezvoltare): MIT.
 - Fontul Bricolage Grotesque: OFL 1.1 (servit din build, prin Bunny Fonts).
+- GSAP 3.15 (cu ScrollTrigger): licența standard „no charge” a GSAP, nu MIT.
+- Imaginile primei pagini: generate cu AI (Codex), de declarat ca atare.
 - ngrok: serviciu extern, folosit ca tunel.
 
 ## Adresa demo
