@@ -4,7 +4,18 @@ Seed turns a song into a short video that fans can make their own. An artist pic
 
 The live demo uses the **web studio for the artist** and the **iOS app for the fan**. The app also includes artist screens, and the same invitation opens in a browser. The interface is in Romanian. This guide keeps the on-screen labels in Romanian so you can follow along.
 
-[Try the iOS app](#try-the-ios-app) · [Run the studio](#run-the-studio) · [Connect an iPhone](#connect-an-iphone) · [Walk through the demo](#walk-through-the-demo) · [Architecture](#architecture) · [API](#api) · [Configuration](#configuration-reference) · [Checks](#checks) · [Troubleshooting](#troubleshooting)
+[Screenshots](#see-seed-in-action) · [Try the iOS app](#try-the-ios-app) · [Run the studio](#run-the-studio) · [Connect an iPhone](#connect-an-iphone) · [Architecture](#architecture) · [API](#api) · [Configuration](#configuration-reference) · [Checks](#checks) · [Troubleshooting](#troubleshooting)
+
+## See Seed in action
+
+<!-- PRESENTATION_VIDEO · Insert the approved YouTube watch link here once the recording is cleared for publication. -->
+**[Walk through the demo](#walk-through-the-demo)** · [AI and source disclosures](#ai-assistance-and-third-party-materials) · [Submission notes](docs/hackstage-submission.md)
+
+| 1 · Discover | 2 · Pick a song | 3 · Follow the words | 4 · Save the edit | 5 · Enter |
+| --- | --- | --- | --- | --- |
+| [![Festival home with the featured contest and music](docs/screenshots/festival.png)](docs/screenshots/festival.png) | [![Drumul de hârtie song page with filming prompt and prize](docs/screenshots/song.png)](docs/screenshots/song.png) | [![Waiting preview with the current lyric highlighted](docs/screenshots/lyrics.png)](docs/screenshots/lyrics.png) | [![Finished clip with AI disclosure, prize and save actions](docs/screenshots/result.png)](docs/screenshots/result.png) | [![Contest sheet above the paused clip](docs/screenshots/contest.png)](docs/screenshots/contest.png) |
+
+These are unedited screenshots of the iOS Release build on an iPhone 17e simulator. **Date de probă** means sample data. The festival, artist and campaign are fictional. The color bars come from the [four-second test clip](app/assets/fixtures/fan-clip-sample.mp4). Select any screen to see it at full size.
 
 ## Choose a starting point
 
@@ -287,6 +298,37 @@ Run commands from the directory in the first column. Use a disposable local envi
 | Photos saving was denied | Allow Seed to add photos in iOS Settings, then retry from the result. |
 | TypeScript rejects a route that exists under `app/src/app/` | Start `npx expo start --dev-client` from `app/` to refresh Expo Router’s generated route types. Rerun `npm run typecheck` once Metro has started. |
 | A native control or app icon looks out of date | Rebuild the native client after dependency or launch-asset changes. Confirm that the installed app uses the intended build and Metro port. |
+
+## AI assistance and third-party materials
+
+This disclosure covers development, the running prototype and the material used in testing. It accompanies the project description under [HackStage 2026 rules, Article 5.2](https://hackstage.ai/rules).
+
+### What AI contributed
+
+| Tool or workflow | Contribution |
+| --- | --- |
+| Anthropic Claude Code, including Claude Fable 5.2 and Opus 5.5 | Assisted the team with planning, coordinating development, coding, debugging, reviewing changes and preparing demo materials. |
+| OpenAI Codex, including GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra | Assisted with implementation across Laravel, Vue, React Native and TypeScript, tests, privacy reviews, interface copy, simulator checks and documentation. The team used T3 Code for agent coordination, separate checkouts and device testing. |
+| Codex image generation | Produced the [festival illustrations and fictional crowd imagery](web/public/images/landing/) for the web experience. It also helped explore icon concepts. The shipped mobile icon uses the [Seed studio mark](app/assets/brand/seed-icon.svg). |
+| Design and engineering skills | The [Apple design skill](https://github.com/dickwu/apple-design-skill) informed the iOS and studio design reviews. Expo skills `expo-native-ui`, `expo-ui`, `expo-design-system`, `expo-router` and `expo-animation` guided native components, navigation, motion and accessibility. These were development guides. |
+| [Codex CLI](https://github.com/openai/codex) on the server | The [Codex adapter](web/app/Ai/Codex/) proposes song fragments and interprets natural-language edit requests. The team tested GPT-6 Luna and GPT-6.2 Sol. The chosen model is configurable. Seed validates the plan, computes timing and renders with FFmpeg. The artist approves the version. |
+| [MLX Whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) with [Whisper large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo) | Optional local transcription provides words and timing for lyrics. Published lyrics can be compared with the transcription when lookup is enabled. |
+
+The server records `simulat` when rules supply the selection or interpretation. The mobile sample flow uses fixed responses. The player and exported clips carry an AI disclosure. Any clip containing generated imagery should carry the generated-image disclosure, including when a file was manually uploaded.
+
+### Data and media sources
+
+- **Reproducible sample.** The team created fictional song and campaign data, [Romanian timed lyrics](web/database/demo/lyrics.lrc), [API fixtures](app/src/fixtures/), [sample audio and video](app/assets/fixtures/) and abstract festival graphics. [The demo kit generator](web/app/Kits/SeedDemoKit.php) creates synthetic media with FFmpeg. The fictional festival illustrates a possible integration. No partnership is implied.
+- **Artist rehearsal.** Event testing used The Motans’ *Jackpot*, including audio, lyrics and footage from the official music video on YouTube. [LRCLIB](https://lrclib.net/) supplied synchronized lyrics for comparison with the local transcription. Those recordings and lyrics are separate from the fictional sample above. This disclosure gives no permission to reuse them.
+- **Fan and campaign data.** Fan recordings come from the camera or a selected file. The optional TikTok integration reads connected-account videos and post metrics. The team tested the integration in the TikTok sandbox. The screenshots use local fixtures. Sample counts do not represent audience results.
+
+### Software and licenses
+
+Seed started with the Laravel blank Vue starter kit (MIT) and the [Expo default template](app/LICENSE) (MIT). The studio uses Laravel, Inertia, Vue, Tailwind CSS, Vite Plus, Wayfinder, QRCode and GSAP with ScrollTrigger. The media pipeline uses FFmpeg, ffprobe, libx264, PHP GD and FreeType. Optional imports use yt-dlp. The iOS app uses React Native, Expo Router, Expo UI, Expo Camera, Expo Video, Gesture Handler and Reanimated.
+
+- [Complete dependency inventory](docs/dependencies.csv) lists resolved package names, versions, scope and license metadata for both npm projects, Composer and the iOS build. [Third-party notes](docs/third-party.md) explain the inventory and the additional media tools, services and licenses. GSAP has [its own terms](https://gsap.com/standard-license/).
+- [Mobile dependencies](app/THIRD_PARTY.md) and [CocoaPods notices](docs/licenses/iOS-acknowledgements.md) cover the native client. [Bricolage Grotesque](web/resources/fonts/OFL.txt) and [Unbounded](docs/licenses/Unbounded-OFL.txt) use the SIL Open Font License 1.1.
+- The [submission notes](docs/hackstage-submission.md) include a short project description, the link and access checks, and the distinction between event material and a recording cleared for publication.
 
 ## Project notes
 
