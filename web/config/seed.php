@@ -24,6 +24,14 @@ return [
         'home' => env('SEED_WHISPER_HOME'),
     ],
 
+    'link_import' => [
+        'enabled' => env('SEED_LINK_IMPORT', false),
+        'uvx' => env('SEED_UVX_BINARY', 'uvx'),
+        'home' => env('SEED_WHISPER_HOME'),
+        'timeout' => 150,
+        'max_seconds' => 600,
+    ],
+
     'ai' => [
         'driver' => $aiDriver,
         'mode' => env('SEED_AI_MODE', $aiDriver === 'codex' ? 'codex' : 'claude'),

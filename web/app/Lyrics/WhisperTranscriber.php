@@ -2,6 +2,7 @@
 
 namespace App\Lyrics;
 
+use App\Media\AudioProcessEnvironment;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -31,7 +32,10 @@ class WhisperTranscriber
 
             $binary = (string) config('seed.whisper.uvx', 'uvx');
             $ffmpeg = (string) config('seed.ffmpeg', 'ffmpeg');
-            $environment = $this->environment($binary, $ffmpeg);
+            $environment = [
+                ...AudioProcessEnvironment::for($binary, config('seed.whisper.home')),
+                'HF_HUB_OFFLINE' => '1',
+            ];
             $wav = $directory.'/audio.wav';
             $timeout = min(270, max(1, (int) config('seed.whisper.timeout', 240)));
             $deadline = hrtime(true) + $timeout * 1e9;
@@ -89,33 +93,6 @@ class WhisperTranscriber
                 File::deleteDirectory($directory);
             }
         }
-    }
-
-    private function environment(string $binary, string $ffmpeg): array
-    {
-        $home = config('seed.whisper.home') ?: getenv('HOME');
-        if (! $home && function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
-            $home = posix_getpwuid(posix_geteuid())['dir'] ?? '';
-        }
-
-        $path = [];
-        foreach ([$binary, $ffmpeg] as $executable) {
-            if (str_contains($executable, DIRECTORY_SEPARATOR)) {
-                $path[] = dirname($executable);
-            }
-        }
-        if ($home) {
-            $path[] = $home.'/.local/bin';
-        }
-        $path[] = config('seed.extra_path', '/opt/homebrew/bin:/usr/local/bin');
-        $path[] = getenv('PATH') ?: '/usr/bin:/bin';
-
-        return [
-            ...array_fill_keys(array_keys(getenv() + $_ENV), false),
-            'HOME' => (string) $home,
-            'PATH' => implode(PATH_SEPARATOR, array_filter($path)),
-            'HF_HUB_OFFLINE' => '1',
-        ];
     }
 
     private function failure(string $reason, string $prompt = '', ?Process $process = null): null

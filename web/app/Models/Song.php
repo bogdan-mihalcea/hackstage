@@ -22,6 +22,7 @@ class Song extends Model
         return [
             'duration' => 'float',
             'lyrics' => 'array',
+            'import_source' => 'array',
             'hook' => 'array',
             'is_demo' => 'boolean',
             'is_stage' => 'boolean',
