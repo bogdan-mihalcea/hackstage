@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -28,9 +29,28 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->extendBinaryPath();
+        $this->serveBuiltAssetsThroughTunnel();
 
         Route::bind('song', fn (string $id) => Song::visibleTo(app(Viewer::class))->find($id)
             ?? abort(404, 'Piesa nu există.'));
+    }
+
+    /**
+     * A page opened through the public tunnel cannot reach this machine's Vite
+     * dev server, so it gets the built assets even while `npm run dev` runs.
+     * Run `npm run build` after a frontend change for phones to see it.
+     */
+    protected function serveBuiltAssetsThroughTunnel(): void
+    {
+        if ($this->app->runningInConsole()) {
+            return;
+        }
+
+        $headers = $this->app->make('request')->headers;
+
+        if ($headers->has('X-Forwarded-Host') || $headers->has('X-Forwarded-For')) {
+            Vite::useHotFile(storage_path('framework/vite.hot.off'));
+        }
     }
 
     /**
