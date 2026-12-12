@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import QRCode from 'qrcode';
 import { onMounted, ref, watch } from 'vue';
 
@@ -109,7 +110,17 @@ async function copy() {
             <button type="button" :class="tonedButton" @click="copy">
                 Copiază linkul
             </button>
+            <Link
+                href="/campaigns"
+                :class="[tonedButton, 'inline-flex items-center']"
+            >
+                Creează o campanie
+            </Link>
             <span class="text-muted" aria-live="polite">{{ copyStatus }}</span>
         </div>
+        <p class="text-sm text-muted">
+            Campania leagă un premiu de kitul acestui clip. O pornești din
+            pagina de campanii, la „Pornește pe un kit”.
+        </p>
     </div>
 </template>
