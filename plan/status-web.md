@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 12:00.
+Actualizat: sâmbătă, 12 dec, 12:06.
 
 ## Blocul curent
 
@@ -24,7 +24,11 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 
 ## În lucru
 
-- Nimic delegat acum.
+W a respins „Formate”, „Cum merge” și „La festival” (12:02): vrea mai multe animații GSAP la derulare și scene compuse pe viewport, pornind de la ecranele din planul vechi (lotul, corectura, kitul, zidul live). Se refac ca scene fixate la derulare, verificate la 1920×1080, 1440×900, 1366×768, 1280×720, 390×844, 360×640 și 320×640.
+
+- „Cum merge” ca scenă orizontală cu patru panouri (`StoryScene.vue`, `components/story/`): taskId `…delegate-task:0aecdfeb-c788-49c2-b3f9-ee135a274c05`.
+- „Formate” (un telefon care trece prin cele trei formate) și „La festival” (fotografia se deschide, zidul se umple) (`FormatsSection.vue`, `FestivalSection.vue`): taskId `…delegate-task:54993cd4-f138-4322-81f7-088389c755a1`.
+- După ei: verificare la toate dimensiunile, ordinea scenelor fixate pe pagină, verificările complete și push.
 
 ## Urmează
 
