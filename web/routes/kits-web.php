@@ -1,6 +1,7 @@
 <?php
 
 use App\Campaigns\CampaignWebController;
+use App\Campaigns\TikTokConnectController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/campaigns', [CampaignWebController::class, 'index'])->name('campaigns.index');
@@ -9,3 +10,5 @@ Route::get('/campaigns/{id}', [CampaignWebController::class, 'show'])->name('cam
 Route::post('/campaigns/{campaign}/winners', [CampaignWebController::class, 'chooseWinners'])->name('campaigns.winners');
 Route::post('/campaigns/{campaign}/close', [CampaignWebController::class, 'close'])->name('campaigns.close');
 Route::post('/campaign-entries/{entry}/reject', [CampaignWebController::class, 'reject'])->name('campaign-entries.reject');
+Route::get('/tiktok/start', [TikTokConnectController::class, 'start'])->middleware('signed')->name('tiktok.start');
+Route::get('/tiktok/callback', [TikTokConnectController::class, 'callback'])->name('tiktok.callback');

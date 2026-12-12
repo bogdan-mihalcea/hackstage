@@ -3,6 +3,7 @@
 namespace App\Kits;
 
 use App\Campaigns\CampaignEntry;
+use App\Campaigns\TikTokAccount;
 use App\Kits\Render\FanClipRenderException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -265,8 +266,17 @@ class FanClipController
             'poster_url' => $posterUrl,
             'render_ms' => $clip->render_ms,
             'display_consent' => $clip->display_consent_at !== null,
+            'tiktok' => $this->tiktokPayload($clip),
             'entry' => CampaignEntry::query()->where('fan_clip_id', $clip->id)->first()?->forApi(),
         ];
+    }
+
+    /** @return array{display_name: string}|null */
+    private function tiktokPayload(FanClip $clip): ?array
+    {
+        $account = TikTokAccount::query()->where('key_hash', $clip->kitOpen->key_hash)->first();
+
+        return $account === null ? null : ['display_name' => $account->display_name];
     }
 
     private function ownedClip(Request $request, string $id, ?int $kitId = null): ?FanClip

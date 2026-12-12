@@ -18,10 +18,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class TikTokAccount extends Model
 {
+    protected $table = 'tiktok_accounts';
+
     /** @return HasMany<CampaignEntry, $this> */
     public function entries(): HasMany
     {
-        return $this->hasMany(CampaignEntry::class);
+        return $this->hasMany(CampaignEntry::class, 'tiktok_account_id');
     }
 
     /** @return array<string, string|array|null> */

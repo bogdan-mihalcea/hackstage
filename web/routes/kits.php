@@ -1,6 +1,7 @@
 <?php
 
 use App\Campaigns\CampaignEntryController;
+use App\Campaigns\TikTokConnectController;
 use App\Kits\FanClipController;
 use App\Kits\KitController;
 use Illuminate\Support\Facades\Route;
@@ -21,3 +22,5 @@ Route::get('/k/{token}/audio', [KitController::class, 'audio'])->name('kits.audi
 Route::get('/k/{token}/clip', [KitController::class, 'clip'])->name('kits.clip');
 Route::get('/k/{token}/poster', [KitController::class, 'poster'])->name('kits.poster');
 Route::post('/fan-clips/{id}/entry', [CampaignEntryController::class, 'store'])->name('campaign-entries.store');
+Route::post('/fan-clips/{fanClip}/tiktok/connect', [TikTokConnectController::class, 'connect'])->name('fan-clips.tiktok.connect');
+Route::get('/fan-clips/{fanClip}/tiktok/videos', [TikTokConnectController::class, 'videos'])->name('fan-clips.tiktok.videos');
