@@ -5,6 +5,9 @@ $aiDriver = env('SEED_AI_DRIVER');
 return [
     'ffmpeg' => env('SEED_FFMPEG', 'ffmpeg'),
     'ffprobe' => env('SEED_FFPROBE', 'ffprobe'),
+    // Public address used in links meant for phones (the kit link and its QR code).
+    'public_url' => env('SEED_PUBLIC_URL'),
+
     'team_users' => env('SEED_TEAM_USERS', ''),
 
     // On the laptop that runs the server: a request without an account that

@@ -37,5 +37,7 @@
         <env name="SEED_WHISPER" value="false"/>
         <env name="SEED_LOCAL_IS_TEAM" value="false"/>
         <env name="SEED_LINK_IMPORT" value="false"/>
+        <env name="SEED_PUBLIC_URL" value=""/>
+        <env name="SEED_LYRICS_LOOKUP" value="false"/>
     </php>
 </phpunit>

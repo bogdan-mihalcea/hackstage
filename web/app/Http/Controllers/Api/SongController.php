@@ -207,7 +207,8 @@ class SongController extends Controller
 
         return [
             'token' => $version->kit_token,
-            'url' => url('/k/'.$version->kit_token.'?e=qr'),
+            // Fans scan this from a phone: on the laptop the request host is not reachable.
+            'url' => rtrim((string) (config('seed.public_url') ?: url('/')), '/').'/k/'.$version->kit_token.'?e=qr',
         ];
     }
 
