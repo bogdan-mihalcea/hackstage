@@ -191,10 +191,18 @@ function updatePendingClip(token: string, changes: Partial<Pick<PendingFanClip, 
   return withStorage(async () => {
     const record = await readPendingClipAtKey(key, token);
     if (!record) return null;
-    const updated = { ...record, ...changes };
-    await SecureStore.setItemAsync(key, JSON.stringify(updated));
-    return updated;
+    return updatePendingClipAtKey(key, record, changes);
   });
+}
+
+async function updatePendingClipAtKey(
+  key: string,
+  record: PendingFanClip,
+  changes: Partial<Pick<PendingFanClip, "requestId" | "fanClipId">>,
+): Promise<PendingFanClip> {
+  const updated = { ...record, ...changes };
+  await SecureStore.setItemAsync(key, JSON.stringify(updated));
+  return updated;
 }
 
 export async function clearPendingClip(token: string): Promise<void> {
@@ -233,6 +241,16 @@ export function openPendingClipWait(token: string, clipId: number) {
 
   return {
     recording,
+    replaceRequestId(requestId: string): Promise<PendingFanClip | null> {
+      if (!UUID_PATTERN.test(requestId)) throw new TypeError("Invalid fan clip request id.");
+      return withStorage(async () => {
+        const record = await readOwnedRecording();
+        if (!record || !new File(record.fileUri).exists) return null;
+        const updated = await updatePendingClipAtKey(key, record, { requestId, fanClipId: null });
+        ownedRecording = updated;
+        return updated;
+      });
+    },
     discard() {
       return withStorage(async () => {
         const record = await readOwnedRecording();

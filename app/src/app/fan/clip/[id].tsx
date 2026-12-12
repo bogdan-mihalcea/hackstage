@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions, useHeaderHeight } from "expo-router/react-navigation";
+import * as Crypto from "expo-crypto";
 import { File } from "expo-file-system";
 import { useKeepAwake } from "expo-keep-awake";
 import { requestPermissionsAsync } from "expo-media-library";
@@ -33,7 +34,7 @@ type ClipScreenState =
   | { kind: "loading" }
   | { kind: "pending" }
   | { kind: "downloading" }
-  | { kind: "error"; message: string; action: "retry" | "refilm" }
+  | { kind: "error"; message: string; source: "load" | "render" }
   | { kind: "ready"; response: ReadyClip; localUri: string; fanKey: string; reveal: boolean };
 
 type SaveState = "idle" | "saving" | "saved" | "denied" | "error";
@@ -99,6 +100,7 @@ export default function FanClipResultScreen() {
   const [actionBarHeight, setActionBarHeight] = useState(0);
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
   const [waitingUri, setWaitingUri] = useState<string | null>(null);
+  const [preparingRetry, setPreparingRetry] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [isActive, setIsActive] = useState(AppState.currentState === "active");
   const [consent, setConsent] = useState(false);
@@ -117,6 +119,7 @@ export default function FanClipResultScreen() {
   const currentRequest = useRef("");
   const statusRef = useRef<FanClipResponse["status"] | null>(null);
   const pendingUpload = useRef<ReturnType<typeof openPendingClipWait> | null>(null);
+  const preparingRetryRef = useRef(false);
   const pendingClipId = useRef<number | null>(null);
   const revealHapticSent = useRef(false);
 
@@ -138,6 +141,7 @@ export default function FanClipResultScreen() {
       }
     }).catch(() => undefined);
     return () => {
+      if (pendingUpload.current !== wait) return;
       pendingUpload.current = null;
       void wait.discard().catch(() => undefined);
     };
@@ -179,10 +183,8 @@ export default function FanClipResultScreen() {
       }
 
       if (response.status === "eroare") {
-        await discardWaitingFootage().catch(() => undefined);
-        if (!mounted.current || currentRequest.current !== requestKey) return;
         statusRef.current = "eroare";
-        setClipState({ kind: "error", message: response.message, action: "refilm" });
+        setClipState({ kind: "error", message: response.message, source: "render" });
         return;
       }
 
@@ -207,10 +209,8 @@ export default function FanClipResultScreen() {
           return;
         }
         if (refreshed.status === "eroare") {
-          await discardWaitingFootage().catch(() => undefined);
-          if (!mounted.current || currentRequest.current !== requestKey) return;
           statusRef.current = "eroare";
-          setClipState({ kind: "error", message: refreshed.message, action: "refilm" });
+          setClipState({ kind: "error", message: refreshed.message, source: "render" });
           return;
         }
         if (!isReady(refreshed)) throw new Error(DOWNLOAD_ERROR);
@@ -231,14 +231,18 @@ export default function FanClipResultScreen() {
       setClipState({ kind: "ready", response: readyResponse, localUri, fanKey, reveal });
     } catch (error: unknown) {
       if (!mounted.current || currentRequest.current !== requestKey) return;
-      await discardWaitingFootage().catch(() => undefined);
+      if (error instanceof ApiRequestError && error.kind === "network") {
+        if (isPending(statusRef.current)) return;
+      } else {
+        await discardWaitingFootage().catch(() => undefined);
+      }
       if (!mounted.current || currentRequest.current !== requestKey) return;
       statusRef.current = null;
       if (isAccessError(error)) {
         redirectForAccess();
         return;
       }
-      setClipState({ kind: "error", message: displayError(error), action: "retry" });
+      setClipState({ kind: "error", message: displayError(error), source: "load" });
     } finally {
       requestInFlight.current = false;
     }
@@ -295,13 +299,50 @@ export default function FanClipResultScreen() {
   }, [clipState.kind, isActive, loadClip]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
-  const refilm = useCallback(() => {
+  const retryRender = useCallback(async () => {
+    const wait = pendingUpload.current;
+    if (!token || !wait || preparingRetryRef.current) return;
+    preparingRetryRef.current = true;
+    setPreparingRetry(true);
+    try {
+      const updated = await wait.replaceRequestId(Crypto.randomUUID());
+      if (!mounted.current || pendingUpload.current !== wait || !currentRequest.current) return;
+      if (!updated) {
+        await discardWaitingFootage();
+        return;
+      }
+
+      const requestKey = currentRequest.current;
+      currentRequest.current = "";
+      pendingUpload.current = null;
+      try {
+        router.replace({ pathname: "/fan/kit/[token]/filmare", params: { token } });
+      } catch (error: unknown) {
+        currentRequest.current = requestKey;
+        pendingUpload.current = wait;
+        throw error;
+      }
+    } catch {
+      if (mounted.current && currentRequest.current) {
+        Alert.alert("Nu pot relua montajul", "Încearcă din nou.");
+      }
+    } finally {
+      preparingRetryRef.current = false;
+      if (mounted.current) setPreparingRetry(false);
+    }
+  }, [discardWaitingFootage, router, token]);
+
+  const refilm = useCallback(async () => {
+    if (preparingRetryRef.current || !currentRequest.current) return;
+    currentRequest.current = "";
+    await discardWaitingFootage().catch(() => undefined);
+    if (!mounted.current) return;
     if (!token) {
       router.replace("/fan");
       return;
     }
     router.replace({ pathname: FILMING_PATH, params: { token } } as never);
-  }, [router, token]);
+  }, [discardWaitingFootage, router, token]);
 
   const toggleConsent = useCallback(async () => {
     if (consentInFlight.current || clipState.kind !== "ready") return;
@@ -374,6 +415,7 @@ export default function FanClipResultScreen() {
   }, [clipState, finish, saveClip, saveState]);
 
   const cancelWait = useCallback(async () => {
+    if (!currentRequest.current) return;
     currentRequest.current = "";
     setWaitingUri(null);
     await discardWaitingFootage().catch(() => undefined);
@@ -424,9 +466,14 @@ export default function FanClipResultScreen() {
   const isWaiting = clipState.kind === "pending" || clipState.kind === "downloading";
   const waitLabel = clipState.kind === "pending" ? "Montez clipul…" : "Descarc clipul…";
   const showWaitingPreview = isWaiting && isFocused && isActive && waitingUri && kit;
-  const canCancelWait = clipState.kind === "pending"
+  const renderFailed = clipState.kind === "error" && clipState.source === "render";
+  const canRetryRender = renderFailed && waitingUri !== null;
+  const canCancelWait = (clipState.kind === "error" && waitingUri !== null) || clipState.kind === "pending"
     || (clipState.kind === "downloading" && (freshUpload || waitingUri !== null))
     || (clipState.kind === "loading" && freshUpload);
+  const refilmLabel = !token ? "Scanează codul QR" : CAPTURE_MODE === "camera" ? "Filmează din nou" : "Alege altă filmare";
+  const refilmAccessibilityLabel = !token ? "Scanează codul QR."
+    : CAPTURE_MODE === "camera" ? "Filmează din nou pe aceeași piesă." : "Alege o altă filmare pentru aceeași piesă.";
   const entry = clipState.kind === "ready" ? clipState.response.entry : null;
   const contestAction = entry ? {
     label: "Vezi înscrierea",
@@ -476,22 +523,36 @@ export default function FanClipResultScreen() {
           <StateView
             kind="error"
             message={clipState.message}
-            onRetry={clipState.action === "refilm" ? refilm : retry}
-            retryLabel={clipState.action === "refilm"
-              ? !token
-                ? "Scanează codul QR"
-                : CAPTURE_MODE === "camera"
-                  ? "Filmează din nou"
-                  : "Alege altă filmare"
-              : "Încearcă din nou"}
-            retryAccessibilityLabel={clipState.action === "refilm"
-              ? !token
-                ? "Scanează codul QR."
-                : CAPTURE_MODE === "camera"
-                  ? "Filmează din nou pe aceeași piesă."
-                  : "Alege o altă filmare pentru aceeași piesă."
+            onRetry={canRetryRender ? undefined : renderFailed ? () => void refilm() : retry}
+            retryLabel={renderFailed ? refilmLabel : undefined}
+            retryAccessibilityLabel={renderFailed
+              ? refilmAccessibilityLabel
               : "Încearcă din nou descărcarea clipului."}
-          />
+          >
+            {canRetryRender ? (
+              <>
+                <Text style={styles.retryNote}>Filmarea e pe telefon. Poți încerca din nou.</Text>
+                <View style={styles.messageBlock}>
+                  <Button
+                    accessibilityLabel="Încearcă din nou montajul cu aceeași filmare."
+                    color="pink"
+                    disabled={preparingRetry}
+                    label="Încearcă din nou"
+                    onPress={() => void retryRender()}
+                    variant="filled"
+                  />
+                  <Button
+                    accessibilityLabel={refilmAccessibilityLabel}
+                    color="pink"
+                    disabled={preparingRetry}
+                    label={refilmLabel}
+                    onPress={() => void refilm()}
+                    variant="outline"
+                  />
+                </View>
+              </>
+            ) : null}
+          </StateView>
         ) : (
           <View style={styles.content}>
             <Heading />
@@ -556,7 +617,7 @@ export default function FanClipResultScreen() {
                 ? "Filmează din nou pe aceeași piesă."
                 : "Alege o altă filmare pentru aceeași piesă."}
               accessibilityRole="button"
-              onPress={refilm}
+              onPress={() => void refilm()}
               style={({ pressed }) => [styles.refilmButton, pressed && styles.pressed]}
             >
               <Text style={styles.refilmText}>{CAPTURE_MODE === "camera" ? "Filmează din nou" : "Alege altă filmare"}</Text>
@@ -694,6 +755,12 @@ const styles = StyleSheet.create({
   },
   messageBlock: {
     gap: theme.spacing.sm,
+  },
+  retryNote: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    textAlign: "center",
   },
   savedConfirmation: {
     color: theme.colors.muted,

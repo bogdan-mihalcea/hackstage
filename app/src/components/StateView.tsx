@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
@@ -12,6 +13,7 @@ interface StateViewProps {
   onRetry?: () => void;
   retryLabel?: string;
   retryAccessibilityLabel?: string;
+  children?: ReactNode;
 }
 
 export function StateView({
@@ -22,6 +24,7 @@ export function StateView({
   onRetry,
   retryLabel = "Încearcă din nou",
   retryAccessibilityLabel,
+  children,
 }: StateViewProps) {
   return (
     <View style={styles.container}>
@@ -34,6 +37,7 @@ export function StateView({
         <>
           <Icon name="exclamationmark.triangle" size={28} color={theme.colors.danger} />
           <Text accessibilityRole="alert" style={styles.text}>{message}</Text>
+          {children}
           {onRetry ? (
             <Button
               accessibilityLabel={retryAccessibilityLabel}

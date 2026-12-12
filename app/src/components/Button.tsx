@@ -4,7 +4,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { theme } from "@/theme";
 
 export type ButtonColor = "lime" | "violet" | "pink" | "neutral";
-export type ButtonVariant = "filled" | "toned";
+export type ButtonVariant = "filled" | "toned" | "outline";
 
 interface ButtonProps {
   label: string;
@@ -57,7 +57,7 @@ export function Button({
         icon && styles.buttonWithIcon,
         variant === "filled"
           ? { backgroundColor: accent, borderColor: accent }
-          : { backgroundColor: tonedBackgrounds[color], borderColor: accent },
+          : { backgroundColor: variant === "outline" ? "transparent" : tonedBackgrounds[color], borderColor: accent },
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
