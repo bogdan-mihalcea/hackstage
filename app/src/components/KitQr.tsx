@@ -1,6 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
+import { theme } from "@/theme";
+
 interface KitQrProps {
   value: string;
   size?: number;
@@ -16,8 +18,8 @@ export function KitQr({ value, size = 280, accessibilityLabel = "Cod QR pentru i
       style={styles.panel}
     >
       <QRCode
-        backgroundColor="#FFFFFF"
-        color="#130B26"
+        backgroundColor={theme.colors.text}
+        color={theme.colors.background}
         ecl="M"
         quietZone={18}
         size={size}
@@ -30,8 +32,8 @@ export function KitQr({ value, size = 280, accessibilityLabel = "Cod QR pentru i
 const styles = StyleSheet.create({
   panel: {
     alignSelf: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 16,
+    backgroundColor: theme.colors.text,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
   },
 });

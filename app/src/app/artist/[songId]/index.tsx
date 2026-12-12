@@ -212,7 +212,7 @@ function SkeletonLayout({ cardWidth }: { cardWidth: number }) {
 function ExportBadge() {
   return (
     <View accessibilityLabel="Clipul a trecut toate cele 13 verificări tehnice ale Seed." style={styles.exportBadge}>
-      <Icon name="checkmark" size={14} color={theme.colors.lime} />
+      <Icon name="checkmark" size={14} color={theme.colors.artist} />
       <Text style={styles.exportText}>Export 13/13</Text>
     </View>
   );
@@ -294,7 +294,7 @@ function VariantCard({
         </View>
         {approved ? (
           <View style={styles.approvedBadge}>
-            <Icon name="checkmark" size={14} color={theme.colors.onLime} />
+            <Icon name="checkmark" size={14} color={theme.colors.onAccent} />
             <Text style={styles.approvedText}>Aprobat</Text>
           </View>
         ) : null}
@@ -479,7 +479,7 @@ export default function ArtistSongLotScreen() {
                       style={styles.suggestionChip}
                     >
                       {fragmentNumberSymbol(fragment.position) ? (
-                        <Icon name={fragmentNumberSymbol(fragment.position)!} size={19} color={theme.colors.violet} />
+                        <Icon name={fragmentNumberSymbol(fragment.position)!} size={19} color={theme.colors.ai} />
                       ) : <Text style={styles.suggestionNumber}>{fragment.position}</Text>}
                       <Text style={styles.suggestionText}>{kindLabel(fragment.kind)} {formatInterval(fragment.start, fragment.end)}</Text>
                     </View>
@@ -577,31 +577,33 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   songTitle: {
+    ...theme.type.title,
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 30,
-    lineHeight: 36,
   },
   artist: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 16,
   },
   lotStatus: {
-    color: theme.colors.lime,
+    color: theme.colors.artist,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
     marginTop: theme.spacing.xs,
   },
   correctionSummary: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
   },
   batchBlock: {
     gap: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.studioBorder,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.surface,
   },
   batchTopRow: {
     flexDirection: "row",
@@ -611,9 +613,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   sectionTitle: {
+    ...theme.type.heading,
     color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 19,
   },
   aiBadge: {
     minHeight: 32,
@@ -622,12 +623,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.raised,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
   },
   aiBadgeText: {
-    color: theme.colors.violet,
-    fontSize: 13,
-    fontWeight: "700",
+    ...theme.type.overline,
+    color: theme.colors.ai,
   },
   suggestionChips: {
     gap: theme.spacing.sm,
@@ -644,14 +644,14 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
   },
   suggestionNumber: {
-    color: theme.colors.violet,
+    color: theme.colors.ai,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 16,
-    fontWeight: "700",
   },
   suggestionText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
-    fontWeight: "600",
   },
   batchActions: {
     minHeight: 44,
@@ -663,8 +663,8 @@ const styles = StyleSheet.create({
   },
   counter: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
   },
   regenerateButton: {
     minHeight: 44,
@@ -675,8 +675,8 @@ const styles = StyleSheet.create({
   },
   regenerateText: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
-    fontWeight: "600",
   },
   fragmentSection: {
     gap: theme.spacing.sm,
@@ -693,29 +693,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.violetSolid,
+    backgroundColor: theme.colors.aiSolid,
   },
   fragmentNumberText: {
-    color: theme.colors.text,
+    color: theme.colors.onAccent,
+    fontFamily: theme.fonts.title,
     fontSize: 19,
-    fontWeight: "800",
   },
   fragmentCopy: {
     flex: 1,
     gap: 2,
   },
   fragmentTitle: {
+    ...theme.type.heading,
     color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 20,
   },
   fragmentMeta: {
-    color: theme.colors.violet,
+    color: theme.colors.ai,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
   },
   reason: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -732,13 +732,13 @@ const styles = StyleSheet.create({
   card: {
     aspectRatio: 9 / 16,
     overflow: "hidden",
-    borderRadius: theme.radii.lg,
+    borderRadius: theme.radii.md,
     backgroundColor: theme.colors.raised,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
   approvedCard: {
-    borderColor: theme.colors.lime,
+    borderColor: theme.colors.artist,
     borderWidth: 2,
   },
   cardPressed: {
@@ -787,9 +787,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   versionText: {
+    ...theme.type.label,
     color: theme.colors.text,
-    fontSize: 13,
-    fontWeight: "800",
   },
   approvedBadge: {
     position: "absolute",
@@ -801,12 +800,11 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.lime,
+    backgroundColor: theme.colors.artist,
   },
   approvedText: {
-    color: theme.colors.onLime,
-    fontSize: 12,
-    fontWeight: "800",
+    ...theme.type.overline,
+    color: theme.colors.onAccent,
   },
   cardCaption: {
     position: "absolute",
@@ -828,8 +826,8 @@ const styles = StyleSheet.create({
   },
   cardState: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 13,
-    fontWeight: "700",
   },
   cardStateError: {
     color: theme.colors.danger,
@@ -843,6 +841,7 @@ const styles = StyleSheet.create({
   },
   cardError: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -868,8 +867,8 @@ const styles = StyleSheet.create({
   },
   stateText: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
   },
   shimmerBand: {
     position: "absolute",
@@ -877,7 +876,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     width: "70%",
-    backgroundColor: theme.colors.violet,
+    backgroundColor: theme.colors.ai,
     opacity: 0.12,
   },
   exportOverlay: {
@@ -894,12 +893,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: theme.colors.lime,
+    borderColor: theme.colors.artist,
   },
   exportText: {
-    color: theme.colors.lime,
-    fontSize: 12,
-    fontWeight: "800",
+    ...theme.type.label,
+    color: theme.colors.artist,
   },
   loadingLayout: {
     gap: theme.spacing.xl,
@@ -949,6 +947,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -969,11 +968,12 @@ const styles = StyleSheet.create({
   },
   retryText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
   },
   connectionNote: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
   },
   pressed: {

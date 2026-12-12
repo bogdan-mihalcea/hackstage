@@ -19,7 +19,7 @@ interface StateViewProps {
 export function StateView({
   kind,
   label,
-  loadingColor = theme.colors.violet,
+  loadingColor = theme.colors.ai,
   message,
   onRetry,
   retryLabel = "Încearcă din nou",

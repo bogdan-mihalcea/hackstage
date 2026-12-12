@@ -73,12 +73,12 @@ const styles = StyleSheet.create({
     bottom: theme.spacing.md,
     padding: theme.spacing.sm,
     borderRadius: theme.radii.md,
-    backgroundColor: "rgba(19, 11, 38, 0.8)",
+    backgroundColor: theme.colors.mediaScrim,
   },
   lyric: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 16,
-    fontWeight: "700",
     textAlign: "center",
   },
 });

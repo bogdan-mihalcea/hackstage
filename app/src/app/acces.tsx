@@ -208,7 +208,7 @@ export default function AccessScreen() {
             {source === "fixtures" ? (
               <Button
                 label="Revino la festival"
-                color="lime"
+                color="artist"
                 variant="filled"
                 disabled={operation !== null}
                 onPress={() => router.dismissTo("/")}
@@ -217,7 +217,7 @@ export default function AccessScreen() {
               <Button
                 accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
                 label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
-                color="lime"
+                color="artist"
                 variant="filled"
                 disabled={operation !== null || source === null}
                 onPress={() => void submit()}
@@ -262,10 +262,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   title: {
+    ...theme.type.title,
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
     textAlign: "center",
   },
   explanation: {
@@ -286,15 +284,14 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.body,
     fontSize: 14,
-    fontWeight: "600",
   },
   segments: {
     flexDirection: "row",
     gap: theme.spacing.xs,
     padding: theme.spacing.xs,
-    borderRadius: theme.radii.md,
+    borderRadius: theme.radii.pill,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.studioBorder,
     backgroundColor: theme.colors.surface,
   },
   segment: {
@@ -304,7 +301,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.sm,
+    borderRadius: theme.radii.pill,
   },
   selectedSegment: {
     backgroundColor: theme.colors.raised,
@@ -319,8 +316,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   selectedSegmentLabel: {
-    color: theme.colors.text,
-    fontWeight: "600",
+    color: theme.colors.artist,
   },
   hint: {
     color: theme.colors.muted,
@@ -330,7 +326,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 52,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.studioBorder,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
     paddingHorizontal: theme.spacing.md,

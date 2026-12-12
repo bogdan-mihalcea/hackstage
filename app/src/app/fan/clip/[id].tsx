@@ -508,7 +508,7 @@ export default function FanClipResultScreen() {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
         {historyNavigation ?? <DoneToolbar onPress={handleDone} />}
-        <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.pink} />
+        <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.fanText} />
       </Screen>
     );
   }
@@ -559,7 +559,7 @@ export default function FanClipResultScreen() {
         style={[styles.scrollView, clipState.kind === "ready" && { marginBottom: actionBarHeight }]}
       >
         {clipState.kind === "loading" ? (
-          <StateView kind="loading" label="Verific clipul…" loadingColor={theme.colors.pink} />
+          <StateView kind="loading" label="Verific clipul…" loadingColor={theme.colors.fanText} />
         ) : isWaiting ? (
           showWaitingPreview ? (
             <View style={styles.content}>
@@ -567,7 +567,7 @@ export default function FanClipResultScreen() {
               <WaitingClipPreview uri={waitingUri} kit={kit} label={waitLabel} />
             </View>
           ) : clipState.kind === "pending" ? (
-            <StateView kind="loading" label={waitLabel} loadingColor={theme.colors.pink} />
+            <StateView kind="loading" label={waitLabel} loadingColor={theme.colors.fanText} />
           ) : (
             <View style={styles.content}>
               <Text style={styles.title}>{waitLabel}</Text>
@@ -590,7 +590,7 @@ export default function FanClipResultScreen() {
                 <View style={styles.messageBlock}>
                   <Button
                     accessibilityLabel="Încearcă din nou montajul cu aceeași filmare."
-                    color="pink"
+                    color="fan"
                     disabled={preparingRetry}
                     label="Încearcă din nou"
                     onPress={() => void retryRender()}
@@ -598,7 +598,7 @@ export default function FanClipResultScreen() {
                   />
                   <Button
                     accessibilityLabel={refilmAccessibilityLabel}
-                    color="pink"
+                    color="fan"
                     disabled={preparingRetry}
                     label={refilmLabel}
                     onPress={() => void refilm()}
@@ -645,7 +645,7 @@ export default function FanClipResultScreen() {
                 {contestAction ? (
                   <Button
                     {...contestAction}
-                    color="pink"
+                    color="fan"
                     onPress={openContest}
                     variant="toned"
                   />
@@ -713,7 +713,7 @@ export default function FanClipResultScreen() {
           }
         >
           {barContestAction ? (
-            <Button {...barContestAction} color="pink" onPress={openContest} variant="filled" />
+            <Button {...barContestAction} color="fan" onPress={openContest} variant="filled" />
           ) : (
             <Button
               accessibilityLabel={saveState === "saved"
@@ -721,7 +721,7 @@ export default function FanClipResultScreen() {
                 : saveState === "saving"
                   ? undefined
                   : "Salvează clipul în aplicația Poze."}
-              color="pink"
+              color="fan"
               disabled={saveState === "saving" || saveState === "saved"}
               icon={saveState === "saved" ? "checkmark" : undefined}
               label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
@@ -731,7 +731,7 @@ export default function FanClipResultScreen() {
           )}
           <Button
             accessibilityLabel="Deschide opțiunile de partajare a clipului."
-            color="pink"
+            color="fan"
             label="Distribuie"
             onPress={() => void shareClip(clipState.localUri, token)}
             variant="toned"
@@ -778,10 +778,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   title: {
+    ...theme.type.title,
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
   },
   aiTag: {
     alignSelf: "center",
@@ -790,12 +788,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
   },
   aiTagText: {
-    color: theme.colors.violet,
-    fontSize: 13,
-    fontWeight: "700",
+    ...theme.type.overline,
+    color: theme.colors.ai,
     textAlign: "center",
   },
   warning: {
@@ -804,11 +801,13 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     backgroundColor: theme.colors.surface,
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
   },
   quietError: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
     textAlign: "center",
@@ -832,18 +831,16 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.pink,
+    borderColor: theme.colors.fanText,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
   },
   campaignTitle: {
+    ...theme.type.heading,
     color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 20,
-    lineHeight: 26,
   },
   campaignCode: {
-    color: theme.colors.pink,
+    color: theme.colors.fanText,
     fontFamily: theme.fonts.title,
     fontSize: 28,
     lineHeight: 34,
@@ -855,10 +852,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   campaignClosed: {
-    color: theme.colors.pink,
-    fontFamily: theme.fonts.body,
+    color: theme.colors.fanText,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
   },
   consentRow: {
     minHeight: 48,
@@ -871,11 +867,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   consentLabel: {
+    ...theme.type.overline,
     color: theme.colors.muted,
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   checkbox: {
     width: 24,
@@ -883,16 +876,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: theme.colors.pink,
+    borderColor: theme.colors.fanText,
     borderRadius: theme.radii.sm,
     backgroundColor: theme.colors.surface,
   },
   checkboxChecked: {
-    backgroundColor: theme.colors.pink,
+    backgroundColor: theme.colors.fanText,
   },
   consentText: {
     flex: 1,
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -903,9 +897,8 @@ const styles = StyleSheet.create({
   },
   refilmText: {
     color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
     textAlign: "center",
   },
   pressed: {

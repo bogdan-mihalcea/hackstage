@@ -30,6 +30,7 @@ interface ClipPlayerProps {
   maxFrameHeight?: number | null;
   /** Accessible name for an artist clip with a known format and version. */
   accessibilityLabel?: string;
+  accentColor?: string;
 }
 
 function isConfiguredMediaUrl(value: string | null): value is string {
@@ -45,7 +46,7 @@ function isConfiguredMediaUrl(value: string | null): value is string {
 function Placeholder({ label }: { label: string }) {
   return (
     <View style={styles.placeholder}>
-      <Icon name="play.fill" size={28} color={theme.colors.violet} />
+      <Icon name="play.fill" size={28} color={theme.colors.ai} />
       <Text style={styles.placeholderText}>{label}</Text>
     </View>
   );
@@ -60,12 +61,13 @@ function formatTime(seconds: number) {
 }
 
 function ClipPlayback({
-  player, posterSource, showTime, accessibilityLabel,
+  player, posterSource, showTime, accessibilityLabel, accentColor,
 }: {
   player: VideoPlayer;
   posterSource: { uri: string; headers: Record<string, string> } | null;
   showTime: boolean;
   accessibilityLabel?: string;
+  accentColor: string;
 }) {
   const { isPlaying: playing } = useEvent(player, "playingChange", { isPlaying: player.playing });
   const { muted } = useEvent(player, "mutedChange", { muted: player.muted });
@@ -168,7 +170,7 @@ function ClipPlayback({
       >
         {({ pressed }) => !isPlaying ? (
           <View style={[styles.playButton, pressed && styles.pressed]}>
-            <Icon name={ended ? "arrow.counterclockwise" : "play.fill"} size={20} color={theme.colors.pink} />
+            <Icon name={ended ? "arrow.counterclockwise" : "play.fill"} size={20} color={theme.colors.fanText} />
           </View>
         ) : null}
       </Pressable>
@@ -202,7 +204,7 @@ function ClipPlayback({
             style={styles.seekTarget}
           >
             <View pointerEvents="none" style={styles.track}>
-              <View style={[styles.progress, { width: `${duration ? (position / duration) * 100 : 0}%` }]} />
+              <View style={[styles.progress, { width: `${duration ? (position / duration) * 100 : 0}%`, backgroundColor: accentColor }]} />
             </View>
           </View>
           {showTime ? (
@@ -218,7 +220,7 @@ function ClipPlayback({
             onPress={() => { player.muted = !player.muted; }}
             style={({ pressed }) => [styles.muteButton, pressed && styles.pressed]}
           >
-            <Icon name={muted ? "speaker.slash.fill" : "speaker.wave.2.fill"} size={17} color={theme.colors.pink} />
+            <Icon name={muted ? "speaker.slash.fill" : "speaker.wave.2.fill"} size={17} color={accentColor} />
           </Pressable>
         </Animated.View>
       ) : null}
@@ -228,7 +230,7 @@ function ClipPlayback({
 
 export function ClipPlayer({
   videoUrl, posterUrl, localUri, loadingLabel, loadingPreview, autoPlay = false,
-  fanKey, compact = false, maxFrameHeight, accessibilityLabel,
+  fanKey, compact = false, maxFrameHeight, accessibilityLabel, accentColor = theme.colors.fanText,
 }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -305,7 +307,7 @@ export function ClipPlayer({
       <View style={placeholderStyle}>
         {loadingPreview ?? (loadingLabel ? (
           <View style={styles.loadingOverlay}>
-            <ActivityIndicator color={theme.colors.violet} />
+            <ActivityIndicator color={theme.colors.ai} />
             <Text style={styles.stateText}>{loadingLabel}</Text>
           </View>
         ) : <Placeholder label="Clipul nu e încă disponibil." />)}
@@ -338,7 +340,7 @@ export function ClipPlayer({
       <View style={frameStyle}>
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.loadingOverlay}>
-          <ActivityIndicator color={theme.colors.violet} />
+          <ActivityIndicator color={theme.colors.ai} />
           <Text style={styles.stateText}>Încarc clipul…</Text>
         </View>
       </View>
@@ -349,6 +351,7 @@ export function ClipPlayer({
     <View style={frameStyle}>
       <ClipPlayback
         accessibilityLabel={accessibilityLabel}
+        accentColor={accentColor}
         player={player}
         posterSource={posterSource}
         showTime={frameWidth >= 178}
@@ -376,6 +379,7 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -397,6 +401,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
@@ -406,14 +411,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radii.pill,
-    backgroundColor: "#B8ADD61A",
+    backgroundColor: theme.colors.raised,
     borderWidth: 1,
     borderColor: theme.colors.muted,
   },
   retryText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
   },
   playSurface: {
     ...StyleSheet.absoluteFill,
@@ -424,7 +429,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: theme.radii.pill,
-    backgroundColor: "rgba(19, 11, 38, 0.8)",
+    backgroundColor: theme.colors.mediaScrim,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -437,7 +442,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.spacing.sm,
     paddingLeft: theme.spacing.sm,
-    backgroundColor: "rgba(19, 11, 38, 0.8)",
+    backgroundColor: theme.colors.mediaScrim,
   },
   narrowControls: {
     gap: theme.spacing.xs,
@@ -457,7 +462,6 @@ const styles = StyleSheet.create({
   },
   progress: {
     height: "100%",
-    backgroundColor: theme.colors.pink,
   },
   time: {
     color: theme.colors.text,

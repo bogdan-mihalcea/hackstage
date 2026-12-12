@@ -171,7 +171,7 @@ export default function FanKitInvitationScreen() {
             accessibilityLabel={CAPTURE_MODE === "camera"
               ? "Deschide camera și filmează în timp ce asculți piesa."
               : "Ascultă fragmentul și alege o filmare din Poze."}
-            color="pink"
+            color="fan"
             label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Alege o filmare"}
             onPress={() => void startFilming()}
             variant="filled"
@@ -248,7 +248,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
           style={({ pressed }) => [styles.disclosure, pressed && styles.pressed]}
         >
           <Text style={styles.disclosureText}>{moreOpen ? "Mai puține" : "Mai multe"}</Text>
-          <Icon name={moreOpen ? "chevron.up" : "chevron.down"} size={18} color={theme.colors.pink} />
+          <Icon name={moreOpen ? "chevron.up" : "chevron.down"} size={18} color={theme.colors.fanText} />
         </Pressable>
         {moreOpen ? (
           <View style={styles.expandedNote}>
@@ -295,7 +295,7 @@ function FactChip({ children, prize = false, accessibilityLabel }: {
 function InstructionRow({ icon, children }: { icon: "timer" | "waveform"; children: string }) {
   return (
     <View style={styles.instructionRow}>
-      <Icon name={icon} size={20} color={theme.colors.pink} />
+      <Icon name={icon} size={20} color={theme.colors.fanText} />
       <Text style={styles.instruction}>{children}</Text>
     </View>
   );
@@ -326,15 +326,12 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   prompt: {
+    ...theme.type.title,
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 28,
-    lineHeight: 34,
   },
   kitMeta: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 14,
+    ...theme.type.overline,
+    color: theme.colors.fanText,
   },
   chips: {
     flexDirection: "row",
@@ -351,17 +348,16 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
   },
   prizeChip: {
-    backgroundColor: theme.colors.pink,
-    borderColor: theme.colors.pink,
+    backgroundColor: theme.colors.fan,
+    borderColor: theme.colors.fan,
   },
   chipText: {
     color: theme.colors.text,
-    fontFamily: theme.fonts.body,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 13,
-    fontWeight: "700",
   },
   prizeText: {
-    color: theme.colors.background,
+    color: theme.colors.onAccent,
   },
   campaignDetails: {
     gap: theme.spacing.xs,
@@ -373,10 +369,9 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   campaignClosed: {
-    color: theme.colors.pink,
-    fontFamily: theme.fonts.body,
+    color: theme.colors.fanText,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 13,
-    fontWeight: "700",
   },
   previewBlock: {
     alignItems: "center",
@@ -413,24 +408,21 @@ const styles = StyleSheet.create({
   },
   demoNoteTitle: {
     color: theme.colors.text,
-    fontFamily: theme.fonts.body,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "800",
   },
   aiTag: {
     alignSelf: "center",
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.surface,
   },
   aiTagText: {
-    color: theme.colors.violet,
-    fontFamily: theme.fonts.body,
-    fontSize: 11,
-    fontWeight: "700",
+    ...theme.type.overline,
+    color: theme.colors.ai,
   },
   previewNote: {
     color: theme.colors.muted,
@@ -447,10 +439,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm,
   },
   disclosureText: {
-    color: theme.colors.pink,
-    fontFamily: theme.fonts.body,
+    color: theme.colors.fanText,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
   },
   expandedNote: {
     gap: theme.spacing.sm,

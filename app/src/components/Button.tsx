@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { theme } from "@/theme";
 
-export type ButtonColor = "lime" | "violet" | "pink" | "neutral";
+export type ButtonColor = "artist" | "ai" | "fan" | "neutral";
 export type ButtonVariant = "filled" | "toned" | "outline";
 
 interface ButtonProps {
@@ -18,17 +18,10 @@ interface ButtonProps {
 }
 
 const buttonColors: Record<ButtonColor, string> = {
-  lime: theme.colors.lime,
-  violet: theme.colors.violet,
-  pink: theme.colors.pink,
+  artist: theme.colors.artist,
+  ai: theme.colors.ai,
+  fan: theme.colors.fanText,
   neutral: theme.colors.muted,
-};
-
-const tonedBackgrounds: Record<ButtonColor, string> = {
-  lime: "#C8F73A1A",
-  violet: "#B39DFF1A",
-  pink: "#FF7AB81A",
-  neutral: "#B8ADD61A",
 };
 
 export function Button({
@@ -42,7 +35,9 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const accent = buttonColors[color];
-  const labelColor = variant === "filled" ? theme.colors.background : accent;
+  const fill = color === "fan" ? theme.colors.fan : accent;
+  const filled = variant === "filled";
+  const labelColor = disabled ? theme.colors.muted : filled ? theme.colors.onAccent : accent;
 
   return (
     <Pressable
@@ -55,9 +50,12 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         icon && styles.buttonWithIcon,
-        variant === "filled"
-          ? { backgroundColor: accent, borderColor: accent }
-          : { backgroundColor: variant === "outline" ? "transparent" : tonedBackgrounds[color], borderColor: accent },
+        filled
+          ? { backgroundColor: fill, borderColor: fill }
+          : {
+              backgroundColor: variant === "outline" ? theme.colors.background : `${accent}1A`,
+              borderColor: `${accent}73`,
+            },
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -73,7 +71,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 12,
     paddingVertical: theme.spacing.sm,
     borderWidth: 1,
     borderRadius: theme.radii.pill,
@@ -83,15 +81,16 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   label: {
-    fontFamily: theme.fonts.body,
-    fontSize: 16,
-    fontWeight: "700",
+    ...theme.type.label,
+    minWidth: 0,
+    flexShrink: 1,
     textAlign: "center",
   },
   pressed: {
     opacity: 0.78,
   },
   disabled: {
-    opacity: 0.5,
+    backgroundColor: theme.colors.raised,
+    borderColor: theme.colors.border,
   },
 });

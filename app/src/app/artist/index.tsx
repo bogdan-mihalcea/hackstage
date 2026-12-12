@@ -117,29 +117,29 @@ export default function ArtistSongsScreen() {
                 ]}
               >
                 <View style={styles.songCopy}>
-                  <Text style={[styles.songTitle, isPrimary && styles.primaryText]}>
+                  <Text style={styles.songTitle}>
                     {song.title}
                   </Text>
-                  <Text style={[styles.artist, isPrimary && styles.primaryMuted]}>
+                  <Text style={styles.artist}>
                     {song.artist}
                   </Text>
-                  <Text style={[styles.songStatus, isPrimary && styles.primaryMuted]}>
+                  <Text style={[styles.songStatus, isPrimary && styles.primaryStatus]}>
                     {statusLabel(song.status)}
                   </Text>
                   {explanation ? (
-                    <Text style={[styles.stageLabel, isPrimary && styles.primaryMuted]}>
+                    <Text style={styles.stageLabel}>
                       {explanation}
                     </Text>
                   ) : null}
                   {song.is_stage ? (
-                    <Text style={[styles.stageLabel, isPrimary && styles.primaryMuted]}>
+                    <Text style={styles.stageLabel}>
                       Pentru scenă
                     </Text>
                   ) : null}
                 </View>
                 {isReady ? (
-                  <View style={styles.chevron}>
-                    <Icon name="chevron.right" size={20} color={theme.colors.background} />
+                  <View style={[styles.chevron, isPrimary && styles.primaryChevron]}>
+                    <Icon name="chevron.right" size={18} color={isPrimary ? theme.colors.onAccent : theme.colors.artist} />
                   </View>
                 ) : null}
               </Pressable>
@@ -170,13 +170,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    backgroundColor: theme.colors.surface,
   },
   songCardPrimary: {
-    backgroundColor: theme.colors.lime,
-    borderColor: theme.colors.lime,
+    borderColor: theme.colors.studioBorder,
   },
   songCardToned: {
-    backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
   },
   songCopy: {
@@ -184,9 +183,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   songTitle: {
+    ...theme.type.heading,
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 18,
   },
   artist: {
     color: theme.colors.muted,
@@ -202,16 +200,21 @@ const styles = StyleSheet.create({
     color: theme.colors.muted,
     fontFamily: theme.fonts.body,
     fontSize: 12,
-    fontWeight: "600",
   },
-  primaryText: {
-    color: theme.colors.background,
-  },
-  primaryMuted: {
-    color: "#3A4B08",
+  primaryStatus: {
+    color: theme.colors.artist,
   },
   chevron: {
     marginLeft: theme.spacing.sm,
+    width: 40,
+    height: 40,
+    borderRadius: theme.radii.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.raised,
+  },
+  primaryChevron: {
+    backgroundColor: theme.colors.artist,
   },
   pressed: {
     opacity: 0.8,

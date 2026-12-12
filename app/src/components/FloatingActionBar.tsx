@@ -27,7 +27,7 @@ export function FloatingActionBar({ children, onHeightChange, status }: Floating
             glassEffectStyle="regular"
             pointerEvents="none"
             style={styles.glass}
-            tintColor="#302258DB"
+            tintColor={theme.colors.glass}
           />
         )}
         {Children.map(children, (child) => child ? <View style={styles.action}>{child}</View> : null)}
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 30,
     borderWidth: 1,
-    borderColor: "#FFFFFF26",
+    borderColor: theme.colors.studioBorder,
     overflow: "hidden",
   },
   glass: {
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     borderRadius: 30,
   },
   fallback: {
-    backgroundColor: "rgba(48, 34, 88, 0.86)",
+    backgroundColor: theme.colors.raised,
   },
   action: {
     flex: 1,

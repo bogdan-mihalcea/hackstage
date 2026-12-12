@@ -98,8 +98,8 @@ export default function RootLayout() {
           headerTransparent: true,
           headerShadowVisible: false,
           headerTintColor: theme.colors.text,
-          headerTitleStyle: { fontFamily: theme.fonts.titleSemi },
-          headerLargeTitleStyle: { fontFamily: theme.fonts.title },
+          headerTitleStyle: { fontFamily: theme.fonts.titleSemi, fontSize: 15 },
+          headerLargeTitleStyle: { fontFamily: theme.fonts.title, fontSize: 28 },
           headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: theme.colors.background },
         }}
@@ -152,10 +152,9 @@ const styles = StyleSheet.create({
   app: { flex: 1 },
   fixtureBanner: { backgroundColor: theme.colors.surface },
   fixtureLabel: {
-    color: theme.colors.lime,
+    color: theme.colors.artist,
     fontFamily: theme.fonts.body,
     fontSize: 13,
-    fontWeight: "600",
     paddingVertical: theme.spacing.xs,
     textAlign: "center",
   },

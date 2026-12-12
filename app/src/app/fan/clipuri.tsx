@@ -54,7 +54,7 @@ export default function FanClipHistoryScreen() {
   return (
     <Screen headerInset>
       {state.kind === "loading" ? (
-        <StateView kind="loading" label="Încarc clipurile…" loadingColor={theme.colors.pink} />
+        <StateView kind="loading" label="Încarc clipurile…" loadingColor={theme.colors.fanText} />
       ) : state.kind === "error" ? (
         <StateView kind="error" message="Nu pot încărca istoricul clipurilor." onRetry={() => setAttempt((value) => value + 1)} />
       ) : state.clips.length === 0 ? (
@@ -75,7 +75,7 @@ export default function FanClipHistoryScreen() {
                 <Text style={styles.artist}>{artist} · {dateFormat.format(readyAt)}</Text>
                 <Text style={styles.aiLabel}>Montaj asistat de AI</Text>
               </View>
-              <Icon name="chevron.right" size={16} color={theme.colors.pink} />
+              <Icon name="chevron.right" size={16} color={theme.colors.fanText} />
             </Pressable>
           ))}
         </ScrollView>
@@ -98,7 +98,16 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   details: { flex: 1, gap: theme.spacing.xs },
-  title: { color: theme.colors.text, fontSize: 18, fontFamily: theme.fonts.titleSemi },
+  title: { ...theme.type.heading, color: theme.colors.text },
   artist: { color: theme.colors.muted, fontSize: 14, fontFamily: theme.fonts.body },
-  aiLabel: { color: theme.colors.violet, fontSize: 13, fontFamily: theme.fonts.body },
+  aiLabel: {
+    ...theme.type.overline,
+    alignSelf: "flex-start",
+    borderColor: theme.colors.ai + "59",
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    color: theme.colors.ai,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+  },
 });

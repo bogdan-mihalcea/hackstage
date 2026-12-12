@@ -106,7 +106,7 @@ function StepCard({ number, title, done, children }: {
     <View style={styles.stepCard}>
       <View style={styles.stepHeading}>
         <View style={[styles.stepMarker, !done && styles.stepNumber]}>
-          {done ? <Icon name="checkmark" size={18} color={theme.colors.lime} /> : (
+          {done ? <Icon name="checkmark" size={18} color={theme.colors.artist} /> : (
             <Text style={styles.stepNumberText}>{number}</Text>
           )}
         </View>
@@ -426,7 +426,7 @@ export default function FanContestScreen() {
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.screen} headerInset>
-        <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.pink} />
+        <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.fanText} />
       </Screen>
     );
   }
@@ -462,7 +462,7 @@ export default function FanContestScreen() {
           ) : null}
 
           {contestState.kind === "loading" ? (
-            <StateView kind="loading" label="Încarc înscrierea…" loadingColor={theme.colors.pink} />
+            <StateView kind="loading" label="Încarc înscrierea…" loadingColor={theme.colors.fanText} />
           ) : contestState.kind === "error" ? (
             <StateView
               kind="error"
@@ -477,7 +477,7 @@ export default function FanContestScreen() {
                   <>
                     <Button
                       accessibilityLabel={isSharing ? undefined : "Deschide foaia de partajare ca să postezi clipul pe TikTok."}
-                      color="pink"
+                      color="fan"
                       disabled={isSharing}
                       label={isSharing ? "Pregătesc clipul…" : "Postează pe TikTok"}
                       onPress={() => void shareClip(contestState.videoUrl)}
@@ -496,7 +496,7 @@ export default function FanContestScreen() {
                     {campaign?.hashtag ? (
                       <Button
                         accessibilityLabel={copied ? `Hashtagul ${campaign.hashtag} a fost copiat.` : `Copiază hashtagul ${campaign.hashtag} în clipboard.`}
-                        color="pink"
+                        color="fan"
                         label={copied ? "Copiat" : `Copiază ${campaign.hashtag}`}
                         onPress={() => void copyHashtag()}
                         variant="toned"
@@ -533,7 +533,7 @@ export default function FanContestScreen() {
                     {connectionError ? <Text accessibilityRole="alert" style={styles.errorText}>{connectionError}</Text> : null}
                     <Button
                       accessibilityLabel={isConnecting ? "Deschid TikTok ca să conectezi contul tău." : "Conectează contul tău TikTok pentru a înscrie o postare la concurs."}
-                      color="pink"
+                      color="fan"
                       disabled={isConnecting}
                       label={isConnecting ? "Deschid TikTok…" : "Conectează TikTok"}
                       onPress={() => void connectTikTok()}
@@ -549,7 +549,7 @@ export default function FanContestScreen() {
                 ) : (
                   <>
                     {videoList.kind === "loading" ? (
-                      <StateView kind="loading" label="Caut postările tale…" loadingColor={theme.colors.pink} />
+                      <StateView kind="loading" label="Caut postările tale…" loadingColor={theme.colors.fanText} />
                     ) : videoList.kind === "error" ? (
                       <StateView
                         kind="error"
@@ -670,7 +670,7 @@ function VideoRow({ video, selected, showFixtureTag, disabled, onPress }: {
         <Image accessible={false} contentFit="cover" source={{ uri: video.cover_image_url }} style={styles.videoCover} />
       ) : (
         <View style={styles.videoCover}>
-          <Icon name="play.rectangle" color={theme.colors.violet} />
+          <Icon name="play.rectangle" color={theme.colors.fanText} />
         </View>
       )}
       <View style={styles.videoText}>
@@ -683,7 +683,7 @@ function VideoRow({ video, selected, showFixtureTag, disabled, onPress }: {
           </View>
         ) : null}
       </View>
-      <Icon name={selected ? "largecircle.fill.circle" : "circle"} color={selected ? theme.colors.pink : theme.colors.muted} />
+      <Icon name={selected ? "largecircle.fill.circle" : "circle"} color={selected ? theme.colors.fanText : theme.colors.muted} />
     </Pressable>
   );
 }
@@ -700,7 +700,7 @@ function EntryButton({ disabled, sending, error, onPress, variant }: {
       {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
       <Button
         accessibilityLabel={sending ? "Înscriu postarea ta de pe TikTok." : "Înscrie postarea ta de pe TikTok la concurs."}
-        color="pink"
+        color="fan"
         disabled={disabled}
         label={sending ? "Înscriu postarea…" : "Înscrie postarea"}
         onPress={onPress}
@@ -789,21 +789,21 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.pink,
+    borderColor: theme.colors.fanText,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
   },
-  resultTitle: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, lineHeight: 34 },
+  resultTitle: { ...theme.type.title, color: theme.colors.text },
   campaignHeader: {
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.pink,
+    borderColor: theme.colors.fanText,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
   },
-  campaignEyebrow: { color: theme.colors.pink, fontFamily: theme.fonts.titleSemi, fontSize: 17, lineHeight: 22 },
-  campaignReward: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  campaignEyebrow: { ...theme.type.overline, color: theme.colors.fanText },
+  campaignReward: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 15 },
   stepCard: {
     gap: theme.spacing.md,
     padding: theme.spacing.md,
@@ -822,10 +822,10 @@ const styles = StyleSheet.create({
   stepNumber: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: theme.colors.pink,
+    borderColor: theme.colors.fanText,
   },
-  stepNumberText: { color: theme.colors.pink, fontFamily: theme.fonts.titleSemi, fontSize: 16 },
-  stepTitle: { flex: 1, color: theme.colors.text, fontFamily: theme.fonts.titleSemi, fontSize: 18, lineHeight: 24 },
+  stepNumberText: { color: theme.colors.fanText, fontFamily: theme.fonts.titleSemi, fontSize: 16 },
+  stepTitle: { ...theme.type.heading, flex: 1, color: theme.colors.text },
   bodyText: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
   videoRow: {
     minHeight: 88,
@@ -837,7 +837,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
     borderRadius: theme.radii.md,
   },
-  selectedVideo: { borderColor: theme.colors.pink, backgroundColor: theme.colors.raised },
+  selectedVideo: { borderColor: theme.colors.fanText, backgroundColor: theme.colors.raised },
   pressed: { opacity: 0.78 },
   videoCover: {
     width: 45,
@@ -848,11 +848,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   videoText: { flex: 1, gap: theme.spacing.xs },
-  videoTitle: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  videoTitle: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 15 },
   videoMeta: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 12, lineHeight: 17 },
   videoTags: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs },
   fallbackToggle: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  fallbackToggleText: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 14, textAlign: "center" },
+  fallbackToggleText: { color: theme.colors.fanText, fontFamily: theme.fonts.body, fontSize: 14, textAlign: "center" },
   fallbackForm: { gap: theme.spacing.sm },
   input: {
     minHeight: 52,
@@ -867,24 +867,23 @@ const styles = StyleSheet.create({
   },
   errorText: { color: theme.colors.danger, fontFamily: theme.fonts.body, fontSize: 13, lineHeight: 19 },
   entryDetails: { gap: theme.spacing.sm },
-  codeLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14 },
-  entryCode: { color: theme.colors.pink, fontFamily: theme.fonts.title, fontSize: 34, lineHeight: 42 },
-  entryStatus: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 14, fontWeight: "700" },
+  codeLabel: { ...theme.type.overline, color: theme.colors.muted },
+  entryCode: { color: theme.colors.fanText, fontFamily: theme.fonts.title, fontSize: 34, lineHeight: 42 },
+  entryStatus: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 14 },
   postPreview: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md, marginTop: theme.spacing.sm },
   thumbnail: { width: 72, height: 72, borderRadius: theme.radii.sm, backgroundColor: theme.colors.raised },
   postText: { flex: 1, gap: theme.spacing.xs },
-  postAuthor: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 13, fontWeight: "700" },
+  postAuthor: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 13 },
   postTitle: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13, lineHeight: 18 },
-  connectedText: { color: theme.colors.lime, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  connectedText: { color: theme.colors.artist, fontFamily: theme.fonts.emphasis, fontSize: 15 },
   metricsBlock: { gap: theme.spacing.sm, marginTop: theme.spacing.sm, paddingTop: theme.spacing.md, borderTopWidth: 1, borderTopColor: theme.colors.border },
-  metricsHeading: { minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm },
-  metricsTitle: { color: theme.colors.text, fontFamily: theme.fonts.titleSemi, fontSize: 16 },
+  metricsHeading: { minHeight: 32, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm },
+  metricsTitle: { ...theme.type.heading, color: theme.colors.text },
   tag: {
-    color: theme.colors.violet,
-    fontFamily: theme.fonts.body,
-    fontSize: 11,
+    ...theme.type.overline,
+    color: theme.colors.muted,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.border,
     borderRadius: theme.radii.pill,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
@@ -898,9 +897,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     backgroundColor: theme.colors.raised,
   },
-  featuredTile: { borderWidth: 1, borderColor: theme.colors.violet },
+  featuredTile: { borderWidth: 1, borderColor: theme.colors.fanText + "73" },
   metricValue: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 22 },
-  featuredValue: { fontSize: 30 },
+  featuredValue: { fontSize: 28 },
   metricLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13 },
   readTime: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 12, lineHeight: 18 },
 });

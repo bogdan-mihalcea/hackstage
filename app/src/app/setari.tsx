@@ -173,7 +173,7 @@ export default function DemoSettingsScreen() {
             <Text style={styles.status}>Conectat · {server.label} · {displayTime(pingState.time)}</Text>
           )}
 
-          <Button label="Server și acces" disabled={resetting} onPress={() => router.push("/acces")} />
+          <Button color="artist" label="Server și acces" disabled={resetting} onPress={() => router.push("/acces")} />
           {source !== null ? (
             <Button
               accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
@@ -222,7 +222,12 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
   },
   settings: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.studioBorder,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
     gap: theme.spacing.sm,
+    padding: theme.spacing.md,
   },
   reserve: {
     borderTopColor: theme.colors.border,
@@ -236,10 +241,8 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
   },
   reserveLabel: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    fontWeight: "600",
+    ...theme.type.label,
+    color: theme.colors.artist,
     textAlign: "center",
   },
   pressed: {

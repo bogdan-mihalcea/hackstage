@@ -423,7 +423,7 @@ export default function FanKitCameraScreen() {
     return (
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
-          <ActivityIndicator color={theme.colors.pink} />
+          <ActivityIndicator color={theme.colors.fanText} />
           <Text style={styles.status}>Verific invitația…</Text>
         </SafeAreaView>
       </View>
@@ -438,7 +438,7 @@ export default function FanKitCameraScreen() {
             Camera nu e disponibilă. Alege o filmare din Poze.
           </Text>
           <Button
-            color="pink"
+            color="fan"
             accessibilityLabel="Alege o filmare din aplicația Poze."
             label="Alege din Poze"
             onPress={() => router.replace({ pathname: "/fan/kit/[token]/filmare", params: { token } } as never)}
@@ -453,7 +453,7 @@ export default function FanKitCameraScreen() {
     return (
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
-          <ActivityIndicator color={theme.colors.pink} />
+          <ActivityIndicator color={theme.colors.fanText} />
           <Text style={styles.status}>Verific accesul la cameră…</Text>
         </SafeAreaView>
       </View>
@@ -465,7 +465,7 @@ export default function FanKitCameraScreen() {
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
           <Pressable accessibilityLabel="Înapoi la invitație" accessibilityRole="button" onPress={returnToInvitation} style={styles.permissionClose}>
-            <Icon name="xmark" size={23} color="white" />
+            <Icon name="xmark" size={23} color={theme.colors.text} />
           </Pressable>
           <Text style={styles.permissionMessage}>
             {permission.canAskAgain
@@ -475,7 +475,7 @@ export default function FanKitCameraScreen() {
           {permission.canAskAgain ? (
             <Button
               accessibilityLabel="Continuă la cererea de acces la cameră."
-              color="pink"
+              color="fan"
               label="Continuă"
               onPress={() => void requestPermission()}
               variant="filled"
@@ -483,7 +483,7 @@ export default function FanKitCameraScreen() {
           ) : (
             <Button
               accessibilityLabel="Deschide Configurări pentru a permite accesul Seed la cameră."
-              color="pink"
+              color="fan"
               label="Deschide Configurări"
               onPress={() => void Linking.openSettings().catch(() => undefined)}
               variant="filled"
@@ -525,7 +525,7 @@ export default function FanKitCameraScreen() {
                 <Text accessibilityRole="alert" style={styles.permissionMessage}>{preparationError}</Text>
                 <Button
                   accessibilityLabel="Încearcă din nou încărcarea piesei."
-                  color="pink"
+                  color="fan"
                   label="Încearcă din nou"
                   onPress={retryPreparation}
                   variant="filled"
@@ -533,14 +533,14 @@ export default function FanKitCameraScreen() {
               </>
             ) : (
               <>
-                <ActivityIndicator color={theme.colors.pink} />
+                <ActivityIndicator color={theme.colors.fanText} />
                 <Text style={styles.status}>Pregătesc piesa…</Text>
               </>
             )}
           </View>
         ) : phase === "salvare" ? (
           <View style={styles.centeredContent}>
-            <ActivityIndicator color={theme.colors.pink} />
+            <ActivityIndicator color={theme.colors.fanText} />
             <Text style={styles.status}>Pregătesc filmarea…</Text>
           </View>
         ) : isCameraPhase ? (
@@ -554,7 +554,7 @@ export default function FanKitCameraScreen() {
                 onPress={returnToInvitation}
                 style={styles.roundControl}
               >
-                <Icon name="xmark" size={23} color="white" />
+                <Icon name="xmark" size={23} color={theme.colors.text} />
               </Pressable>
               <Text numberOfLines={1} style={styles.topCaption}>Auzi piesa cât filmezi</Text>
               <View style={styles.roundControl} />
@@ -621,7 +621,7 @@ export default function FanKitCameraScreen() {
                         rotation={-90}
                         originX={50}
                         originY={50}
-                        stroke={theme.colors.pink}
+                        stroke={theme.colors.fanText}
                         strokeDasharray={`${ringCircumference}`}
                         strokeDashoffset={ringCircumference * (1 - progress)}
                         strokeLinecap="round"
@@ -667,7 +667,7 @@ export default function FanKitCameraScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#09070D",
+    backgroundColor: theme.colors.background,
   },
   safeArea: {
     flex: 1,
@@ -682,14 +682,14 @@ const styles = StyleSheet.create({
   },
   status: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 16,
-    fontWeight: "600",
     textAlign: "center",
   },
   permissionMessage: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 17,
-    fontWeight: "600",
     lineHeight: 25,
     textAlign: "center",
   },
@@ -715,13 +715,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.pill,
-    backgroundColor: "rgba(19, 11, 38, 0.68)",
+    backgroundColor: theme.colors.mediaScrim,
   },
   topCaption: {
     flex: 1,
-    color: "white",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.8)",
     textShadowOffset: { width: 0, height: 1 },
@@ -733,9 +733,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   countdownText: {
-    color: "white",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.title,
     fontSize: 132,
-    fontWeight: "800",
     textShadowColor: "rgba(0, 0, 0, 0.8)",
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 12,
@@ -749,9 +749,9 @@ const styles = StyleSheet.create({
   },
   instruction: {
     maxWidth: 330,
-    color: "white",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 15,
-    fontWeight: "600",
     lineHeight: 22,
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.9)",
@@ -760,9 +760,9 @@ const styles = StyleSheet.create({
   },
   recordingMessage: {
     maxWidth: 340,
-    color: "white",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.9)",
     textShadowOffset: { width: 0, height: 1 },
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 4,
-    borderColor: "white",
+    borderColor: theme.colors.text,
     borderRadius: theme.radii.pill,
     backgroundColor: "rgba(255, 255, 255, 0.12)",
   },
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: theme.radii.pill,
-    backgroundColor: "#F13D58",
+    backgroundColor: theme.colors.record,
   },
   disabledRecordButton: {
     opacity: 0.45,
@@ -793,12 +793,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.pill,
-    backgroundColor: "rgba(19, 11, 38, 0.72)",
+    backgroundColor: theme.colors.mediaScrim,
   },
   recordingBadgeText: {
-    color: "white",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "800",
   },
   lyricFrame: {
     position: "absolute",
@@ -806,8 +806,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   lyricText: {
-    color: "white",
-    fontWeight: "800",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.95)",
     textShadowOffset: { width: 0, height: 2 },
@@ -820,9 +820,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   stopHint: {
-    color: "white",
+    color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
     textShadowColor: "rgba(0, 0, 0, 0.9)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,
@@ -837,7 +837,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: theme.radii.sm,
-    backgroundColor: "#F13D58",
+    backgroundColor: theme.colors.record,
   },
   pressed: {
     opacity: 0.78,

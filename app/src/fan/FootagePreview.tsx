@@ -143,7 +143,7 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
           style={StyleSheet.absoluteFill}
         />
         {!ready && videoStatus !== "error" && (
-          <ActivityIndicator accessibilityLabel="Pregătesc redarea…" color={theme.colors.pink} style={styles.loading} />
+          <ActivityIndicator accessibilityLabel="Pregătesc redarea…" color={theme.colors.fanText} style={styles.loading} />
         )}
         {ready && (
           <Pressable
@@ -153,7 +153,7 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
             onPress={() => setWantsPlayback(!wantsPlayback)}
             style={styles.playControl}
           >
-            <Icon name={wantsPlayback ? "pause.fill" : "play.fill"} size={20} color={theme.colors.pink} />
+            <Icon name={wantsPlayback ? "pause.fill" : "play.fill"} size={20} color={theme.colors.fanText} />
           </Pressable>
         )}
       </View>
@@ -193,6 +193,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.background,
   },
-  lyric: { minHeight: 22, color: theme.colors.text, fontSize: 16, lineHeight: 22, fontWeight: "700", textAlign: "center" },
+  lyric: { minHeight: 22, color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 16, lineHeight: 22, textAlign: "center" },
   hint: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
 });

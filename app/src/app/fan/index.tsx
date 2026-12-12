@@ -136,7 +136,7 @@ export default function FanScannerScreen() {
           Seed nu are acces la cameră. Îl poți activa în Configurări.
         </Text>
         <Button
-          color="pink"
+          color="fan"
           accessibilityLabel="Deschide Configurări pentru a permite accesul Seed la cameră."
           label="Deschide Configurări"
           onPress={() => void Linking.openSettings().catch(() => undefined)}
@@ -149,7 +149,7 @@ export default function FanScannerScreen() {
           Seed folosește camera ca să scanezi codul QR.
         </Text>
         <Button
-          color="pink"
+          color="fan"
           accessibilityLabel="Continuă la cererea de acces la cameră."
           label="Continuă"
           onPress={() => void requestPermission()}
@@ -225,11 +225,10 @@ export default function FanScannerScreen() {
           />
           <Button
             accessibilityLabel="Deschide invitația din linkul introdus."
-            color="pink"
+            color="fan"
             disabled={pastedLink.trim().length === 0}
             label="Deschide invitația"
             onPress={() => void openPastedLink()}
-            variant="filled"
           />
         </View>
       ) : null}
@@ -250,6 +249,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
   cameraOverlay: {
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: theme.spacing.md,
-    backgroundColor: "rgba(19, 11, 38, 0.16)",
+    backgroundColor: "#00000029",
   },
   scanFrame: {
     width: 230,
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: 34,
     height: 34,
-    borderColor: theme.colors.pink,
+    borderColor: theme.colors.fanText,
   },
   topLeft: {
     top: 0,
@@ -301,10 +302,13 @@ const styles = StyleSheet.create({
   scanHint: {
     position: "absolute",
     bottom: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.mediaScrim,
     color: theme.colors.text,
     fontFamily: theme.fonts.body,
     fontSize: 14,
-    fontWeight: "600",
     textAlign: "center",
   },
   permissionContent: {
@@ -335,6 +339,7 @@ const styles = StyleSheet.create({
   },
   devInput: {
     flex: 1,
+    minWidth: 0,
     minHeight: 48,
     paddingHorizontal: theme.spacing.md,
     borderWidth: 1,

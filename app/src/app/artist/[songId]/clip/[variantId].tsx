@@ -142,7 +142,7 @@ function VersionPill({
 }) {
   const artistVersion = version.author === "artist";
   const authorText = artistVersion ? "corectura ta" : aiMode === "simulat" ? "AI simulat" : "Claude";
-  const accent = artistVersion ? theme.colors.lime : theme.colors.violet;
+  const accent = artistVersion ? theme.colors.artist : theme.colors.ai;
   const label = `v${version.number} · ${authorText}`;
 
   return (
@@ -151,7 +151,12 @@ function VersionPill({
       accessibilityLabel={`Vezi versiunea ${version.number}, ${artistVersion ? "cu corectura ta" : `propusă de ${authorText}`}.`}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.versionPill, selected && styles.versionPillSelected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.versionPill,
+        selected && styles.versionPillSelected,
+        selected && { borderColor: accent },
+        pressed && styles.pressed,
+      ]}
     >
       <View style={[styles.authorDot, { backgroundColor: accent }]} />
       <Text style={styles.versionPillText}>{label}</Text>
@@ -162,7 +167,7 @@ function VersionPill({
 function AuthorTag({ artist }: { artist: boolean }) {
   return (
     <View style={[styles.authorTag, artist ? styles.artistTag : styles.aiTag]}>
-      <Text style={[styles.authorTagText, { color: artist ? theme.colors.lime : theme.colors.violet }]}>
+      <Text style={[styles.authorTagText, { color: artist ? theme.colors.artist : theme.colors.ai }]}>
         {artist ? "Tu" : "Seed"}
       </Text>
     </View>
@@ -186,7 +191,7 @@ function CompositionRow({ label, chosenBy, accessibilityLabel }: {
 function ExportBadge() {
   return (
     <View accessibilityLabel="Clipul a trecut toate cele 13 verificări tehnice ale Seed." style={styles.exportChip}>
-      <Icon name="checkmark" size={14} color={theme.colors.lime} />
+      <Icon name="checkmark" size={14} color={theme.colors.artist} />
       <Text style={styles.exportChipText}>Export 13/13</Text>
     </View>
   );
@@ -204,14 +209,16 @@ function ClipAction({
 }: {
   label: string;
   accessibilityLabel: string;
-  color?: "lime" | "violet" | "neutral";
+  color?: "artist" | "ai" | "neutral";
   filled?: boolean;
   busy?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   onPress: () => void;
 }) {
-  const accent = color === "lime" ? theme.colors.lime : color === "violet" ? theme.colors.violet : theme.colors.muted;
+  const accent = color === "artist" ? theme.colors.artist : color === "ai" ? theme.colors.ai : theme.colors.muted;
+  const unavailable = busy || disabled;
+  const labelColor = unavailable ? theme.colors.muted : filled ? theme.colors.onAccent : accent;
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -222,12 +229,12 @@ function ClipAction({
       style={({ pressed }) => [
         styles.clipAction,
         style,
-        { backgroundColor: filled ? accent : theme.colors.raised, borderColor: accent },
-        pressed && !busy && !disabled && styles.pressed,
-        (busy || disabled) && styles.disabled,
+        { backgroundColor: filled ? accent : `${accent}1A`, borderColor: filled ? accent : `${accent}73` },
+        pressed && !unavailable && styles.pressed,
+        unavailable && styles.clipActionDisabled,
       ]}
     >
-      <Text style={[styles.clipActionText, { color: filled ? theme.colors.background : accent }]}>{label}</Text>
+      <Text style={[styles.clipActionText, { color: labelColor }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -522,8 +529,8 @@ export default function ArtistClipScreen() {
                       <View style={styles.changeList}>
                         {changes.changed.map((item, index) => (
                           <View accessibilityLabel={`Am schimbat ${changeForVoice(item)}.`} key={`changed-${index}`} style={styles.changeRow}>
-                            <Icon name="checkmark" size={18} color={theme.colors.lime} />
-                            <Text style={styles.bodyText}>{item}</Text>
+                            <Icon name="checkmark" size={18} color={theme.colors.artist} />
+                            <Text style={[styles.bodyText, styles.changeText]}>{item}</Text>
                           </View>
                         ))}
                       </View>
@@ -540,7 +547,7 @@ export default function ArtistClipScreen() {
                           style={({ pressed }) => [styles.expandButton, pressed && styles.pressed]}
                         >
                           <Text style={styles.expandText}>Am păstrat {formatElementCount(changes.kept.length)}</Text>
-                          <Icon name={keptExpanded ? "chevron.up" : "chevron.down"} size={20} color={theme.colors.violet} />
+                          <Icon name={keptExpanded ? "chevron.up" : "chevron.down"} size={20} color={theme.colors.ai} />
                         </Pressable>
                         {keptExpanded ? changes.kept.map((item, index) => (
                           <Text key={`kept-${index}`} style={styles.keptItem}>· {item}</Text>
@@ -558,6 +565,7 @@ export default function ArtistClipScreen() {
                   </View>
                 ) : null}
                 <ClipPlayer
+                  accentColor={theme.colors.artist}
                   accessibilityLabel={`Clipul ${formatLabel(variant.format)}, versiunea ${selectedVersion.number}.`}
                   loadingLabel={selectedVersion.render_status === "in_coada"
                     ? "În așteptare"
@@ -620,9 +628,9 @@ export default function ArtistClipScreen() {
               {isApproved ? (
                 <View style={styles.approvedActions}>
                   <Text accessibilityLabel={`Ai aprobat versiunea ${selectedVersion.number}.`} accessibilityLiveRegion="polite" style={styles.approvedStatus}>v{selectedVersion.number} · Aprobată</Text>
-                  <ClipAction
+                  <Button
                     accessibilityLabel="Vezi kitul de fan pentru versiunea aprobată."
-                    color="violet"
+                    color="fan"
                     label="Vezi kitul"
                     onPress={openKit}
                   />
@@ -631,7 +639,7 @@ export default function ArtistClipScreen() {
                 <ClipAction
                   accessibilityLabel={`Se aprobă versiunea ${selectedVersion.number}.`}
                   busy
-                  color="lime"
+                  color="artist"
                   filled
                   label="Se aprobă…"
                   onPress={() => undefined}
@@ -642,7 +650,7 @@ export default function ArtistClipScreen() {
                     accessibilityLabel={`Cere o corectură pentru versiunea ${selectedVersion.number}.`}
                     label="Corectează"
                     style={styles.clipActionInRow}
-                    color="violet"
+                    color="ai"
                     disabled={isCorrecting || pendingCorrection !== null}
                     onPress={() => { setCorrectionOpen(true); setActionError(null); }}
                   />
@@ -650,7 +658,7 @@ export default function ArtistClipScreen() {
                     label={`Aprobă v${selectedVersion.number}`}
                     accessibilityLabel={`Aprobă versiunea ${selectedVersion.number} și creează kitul de fan.`}
                     style={styles.clipActionInRow}
-                    color="lime"
+                    color="artist"
                     filled
                     disabled={isCorrecting || pendingCorrection !== null}
                     onPress={() => void approve()}
@@ -664,7 +672,7 @@ export default function ArtistClipScreen() {
                     accessibilityLabel={pendingCorrection
                       ? "Corectura este încă în curs."
                       : `Cere o corectură pentru versiunea ${selectedVersion.number}.`}
-                    color="violet"
+                    color="ai"
                     disabled={isCorrecting || pendingCorrection !== null}
                     onPress={() => { setCorrectionOpen(true); setActionError(null); }}
                   />
@@ -778,7 +786,7 @@ export default function ArtistClipScreen() {
                     ? `Aplică această corectură versiunii ${selectedVersion.number}.`
                     : "Aplică această corectură."}
                   label={isCorrecting ? "Citesc cererea…" : "Aplică corectura"}
-                  color="violet"
+                  color="ai"
                   filled
                   disabled={isCorrecting || pendingCorrection !== null || !instruction.trim() || !selectedVersion}
                   onPress={() => void applyCorrection()}
@@ -811,10 +819,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   title: {
+    ...theme.type.title,
     color: theme.colors.text,
-    fontFamily: theme.fonts.title,
-    fontSize: 26,
-    lineHeight: 34,
+    fontSize: 22,
+    lineHeight: 30,
   },
   formatBadge: {
     minHeight: 40,
@@ -824,21 +832,18 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.raised,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
   },
   formatLabel: {
-    color: theme.colors.violet,
-    fontSize: 15,
-    fontWeight: "700",
+    ...theme.type.overline,
+    color: theme.colors.ai,
   },
   versionSection: {
     gap: theme.spacing.sm,
   },
   sectionTitle: {
+    ...theme.type.overline,
     color: theme.colors.muted,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.6,
   },
   versionPills: {
     gap: theme.spacing.sm,
@@ -856,7 +861,6 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
   },
   versionPillSelected: {
-    borderColor: theme.colors.violet,
     backgroundColor: theme.colors.raised,
   },
   authorDot: {
@@ -866,11 +870,12 @@ const styles = StyleSheet.create({
   },
   versionPillText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
   },
   renderStatus: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -882,12 +887,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.raised,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
   },
   aiLabelText: {
-    color: theme.colors.violet,
-    fontSize: 13,
-    fontWeight: "700",
+    ...theme.type.overline,
+    color: theme.colors.ai,
   },
   infoBlock: {
     gap: theme.spacing.sm,
@@ -909,13 +913,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.studioBorder,
   },
   cardTitle: {
+    ...theme.type.heading,
     color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 20,
-    lineHeight: 26,
   },
   authorTag: {
     minHeight: 32,
@@ -925,9 +927,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.raised,
   },
   authorTagText: {
-    color: theme.colors.violet,
-    fontSize: 12,
-    fontWeight: "800",
+    ...theme.type.overline,
+    color: theme.colors.ai,
   },
   artistTag: {
     backgroundColor: theme.colors.raised,
@@ -937,6 +938,7 @@ const styles = StyleSheet.create({
   },
   bodyText: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 15,
     lineHeight: 22,
   },
@@ -947,6 +949,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: theme.spacing.sm,
+  },
+  changeText: {
+    flex: 1,
   },
   expandButton: {
     minHeight: 44,
@@ -959,12 +964,13 @@ const styles = StyleSheet.create({
   },
   expandText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "700",
     flexShrink: 1,
   },
   keptItem: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
     paddingLeft: theme.spacing.sm,
@@ -979,25 +985,24 @@ const styles = StyleSheet.create({
   },
   rejectedTitle: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-    fontWeight: "800",
   },
   rejectedText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
   interpretedNote: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
   },
   tableSubheading: {
+    ...theme.type.overline,
     color: theme.colors.muted,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
   compositionRow: {
     minHeight: 48,
@@ -1012,6 +1017,7 @@ const styles = StyleSheet.create({
   compositionLabel: {
     flex: 1,
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -1031,18 +1037,19 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.pill,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
     backgroundColor: theme.colors.raised,
   },
   suggestionText: {
-    color: theme.colors.violet,
+    color: theme.colors.ai,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: "700",
   },
   textInput: {
     minHeight: 126,
     color: theme.colors.text,
+    fontFamily: theme.fonts.body,
     fontSize: 16,
     lineHeight: 23,
     padding: theme.spacing.md,
@@ -1059,13 +1066,13 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     borderRadius: theme.radii.md,
     borderWidth: 1,
-    borderColor: theme.colors.violet,
+    borderColor: theme.colors.ai,
     backgroundColor: theme.colors.raised,
   },
   rejectionTitle: {
-    color: theme.colors.violet,
+    color: theme.colors.ai,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 16,
-    fontWeight: "800",
   },
   actionErrorBox: {
     gap: theme.spacing.sm,
@@ -1075,11 +1082,13 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
   connectionNote: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 13,
     textAlign: "center",
   },
@@ -1107,8 +1116,8 @@ const styles = StyleSheet.create({
   },
   retryStateText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
   },
   bottomBar: {
     gap: theme.spacing.sm,
@@ -1121,6 +1130,7 @@ const styles = StyleSheet.create({
   },
   approvalErrorText: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -1138,13 +1148,14 @@ const styles = StyleSheet.create({
   },
   approvedStatus: {
     flex: 1,
-    color: theme.colors.lime,
+    color: theme.colors.artist,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "800",
   },
   bottomState: {
     flex: 1,
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
   },
   exportChip: {
@@ -1158,29 +1169,32 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: theme.colors.lime,
+    borderColor: theme.colors.artist,
   },
   exportChipText: {
-    color: theme.colors.lime,
+    color: theme.colors.artist,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 12,
-    fontWeight: "800",
   },
   clipAction: {
     minHeight: 48,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 12,
     paddingVertical: theme.spacing.sm,
     borderWidth: 1,
     borderRadius: theme.radii.pill,
   },
   clipActionInRow: {
     flex: 1,
+    minWidth: 0,
+  },
+  clipActionDisabled: {
+    backgroundColor: theme.colors.raised,
+    borderColor: theme.colors.border,
   },
   clipActionText: {
-    fontSize: 15,
-    lineHeight: 19,
-    fontWeight: "700",
+    ...theme.type.label,
     textAlign: "center",
   },
   loadingLayout: {
@@ -1213,6 +1227,7 @@ const styles = StyleSheet.create({
   loadingLabel: {
     alignSelf: "center",
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
   },
   sheetScreen: {
@@ -1234,9 +1249,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   sheetTitle: {
+    ...theme.type.heading,
+    flexShrink: 1,
     color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 22,
   },
   dismissButton: {
     minHeight: 44,
@@ -1244,15 +1259,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm,
   },
   dismissText: {
-    color: theme.colors.violet,
+    color: theme.colors.ai,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
   },
   sheetQuestion: {
+    ...theme.type.heading,
     color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 19,
-    lineHeight: 26,
   },
   sheetScrollContent: {
     gap: theme.spacing.md,
@@ -1276,8 +1289,8 @@ const styles = StyleSheet.create({
   },
   retryCorrectionText: {
     color: theme.colors.text,
+    fontFamily: theme.fonts.emphasis,
     fontSize: 15,
-    fontWeight: "700",
   },
   pressed: {
     opacity: 0.76,

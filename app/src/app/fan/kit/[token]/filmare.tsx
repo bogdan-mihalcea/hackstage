@@ -480,7 +480,7 @@ export default function FanFilmingScreen() {
       <Screen headerInset>
         <Stack.Screen options={{ title: "Filmare" }} />
         <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
-        <View style={styles.center}><ActivityIndicator color={theme.colors.pink} /></View>
+        <View style={styles.center}><ActivityIndicator color={theme.colors.fanText} /></View>
       </Screen>
     );
   }
@@ -503,7 +503,7 @@ export default function FanFilmingScreen() {
       >
         {screenState === "loading" ? (
           <View style={styles.statusBlock}>
-            <ActivityIndicator color={theme.colors.pink} />
+            <ActivityIndicator color={theme.colors.fanText} />
             <Text style={styles.helper}>Verific invitația…</Text>
           </View>
         ) : null}
@@ -523,7 +523,7 @@ export default function FanFilmingScreen() {
                   onPress={playPause}
                   style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}
                 >
-                  <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={20} color={theme.colors.pink} />
+                  <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={20} color={theme.colors.fanText} />
                   <Text style={styles.audioLabel}>{isPlaying ? "Pauză" : "Ascultă fragmentul"}</Text>
                 </Pressable>
               ) : (
@@ -532,11 +532,11 @@ export default function FanFilmingScreen() {
             </View>
             <View style={styles.instructionList}>
               <View style={styles.instructionRow}>
-                <Icon name="shippingbox" size={20} color={theme.colors.pink} />
+                <Icon name="shippingbox" size={20} color={theme.colors.fanText} />
                 <Text style={styles.instructions}>Doar un obiect, fără oameni în cadru.</Text>
               </View>
               <View style={styles.instructionRow}>
-                <Icon name="timer" size={20} color={theme.colors.pink} />
+                <Icon name="timer" size={20} color={theme.colors.fanText} />
                 <Text style={styles.instructions}>
                   Alege o filmare verticală. Dacă are peste {secondsLabel(kit.limits.max_seconds)}, alegi partea pe care o păstrezi.
                 </Text>
@@ -577,14 +577,14 @@ export default function FanFilmingScreen() {
         {screenState === "retea" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage ?? "S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou."}</Text>
-            <Button accessibilityLabel="Încearcă din nou trimiterea aceleiași filmări." label="Încearcă din nou" onPress={retryUpload} variant="filled" color="pink" />
+            <Button accessibilityLabel="Încearcă din nou trimiterea aceleiași filmări." label="Încearcă din nou" onPress={retryUpload} variant="filled" color="fan" />
           </View>
         )}
 
         {screenState === "refuzata" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
-            <Button accessibilityLabel="Alege o altă filmare pentru acest clip." label="Alege altă filmare" onPress={() => void chooseAnother()} variant="filled" color="pink" />
+            <Button accessibilityLabel="Alege o altă filmare pentru acest clip." label="Alege altă filmare" onPress={() => void chooseAnother()} variant="filled" color="fan" />
           </View>
         )}
 
@@ -599,7 +599,7 @@ export default function FanFilmingScreen() {
             label={isSelecting ? "Deschid Poze…" : "Alege din Poze"}
             onPress={() => void chooseFromGallery()}
             variant="filled"
-            color="pink"
+            color="fan"
             disabled={isSelecting}
           />
           {SYSTEM_CAMERA_BUTTON && (
@@ -607,7 +607,7 @@ export default function FanFilmingScreen() {
               accessibilityLabel="Deschide camera telefonului ca să filmezi un obiect."
               label="Deschide camera"
               onPress={() => void chooseWithCamera()}
-              color="pink"
+              color="fan"
               disabled={isSelecting}
             />
           )}
@@ -623,14 +623,14 @@ export default function FanFilmingScreen() {
             label="Trimite filmarea"
             onPress={() => void submitAsset()}
             variant="filled"
-            color="pink"
+            color="fan"
             disabled={isSelecting}
           />
           <Button
             accessibilityLabel="Alege din nou filmarea sau altă parte din ea."
             label="Alege altă parte"
             onPress={() => void chooseFromGallery()}
-            color="pink"
+            color="fan"
             disabled={isSelecting}
           />
         </FloatingActionBar>
@@ -645,11 +645,11 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
   contentTopAligned: { justifyContent: "flex-start", paddingTop: theme.spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, lineHeight: 34 },
-  card: { padding: theme.spacing.lg, borderRadius: theme.radii.lg, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: theme.spacing.md },
-  prompt: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 21, lineHeight: 28 },
+  title: { ...theme.type.title, color: theme.colors.text },
+  card: { padding: theme.spacing.lg, borderRadius: theme.radii.md, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: theme.spacing.md },
+  prompt: { ...theme.type.heading, color: theme.colors.text },
   audioControl: { minHeight: 48, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
-  audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 15 },
   helper: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
   instructionList: { gap: theme.spacing.md },
   instructionRow: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.md },
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
   busyStatusBlock: { alignItems: "center" },
   statusTitle: { textAlign: "center" },
   progressTrack: { alignSelf: "stretch", height: 12, overflow: "hidden", borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
-  progressFill: { height: "100%", borderRadius: theme.radii.pill, backgroundColor: theme.colors.pink },
-  progressLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700", textAlign: "center" },
+  progressFill: { height: "100%", borderRadius: theme.radii.pill, backgroundColor: theme.colors.fanText },
+  progressLabel: { color: theme.colors.muted, fontFamily: theme.fonts.emphasis, fontSize: 15, textAlign: "center" },
   pressed: { opacity: 0.75 },
 });

@@ -168,7 +168,7 @@ export default function ArtistFanKitScreen() {
               </Text>
               <Button
                 accessibilityLabel="Copiază linkul invitației pentru fani."
-                color="lime"
+                color="artist"
                 label={isCopied ? "Link copiat" : "Copiază linkul"}
                 onPress={() => void handleCopy(kitDetails.link)}
                 variant="filled"
@@ -182,7 +182,7 @@ export default function ArtistFanKitScreen() {
 
             <Button
               accessibilityLabel="Deschide invitația pe acest telefon, fără scanare."
-              color="pink"
+              color="fan"
               label="Deschide kitul aici"
               onPress={() =>
                 router.push({
@@ -219,22 +219,21 @@ const styles = StyleSheet.create({
   promptBlock: {
     gap: theme.spacing.xs,
     borderLeftWidth: 3,
-    borderLeftColor: theme.colors.pink,
+    borderLeftColor: theme.colors.fanText,
     paddingLeft: theme.spacing.md,
   },
   promptLabel: {
-    color: theme.colors.pink,
-    fontSize: 15,
-    fontWeight: "700",
+    ...theme.type.overline,
+    color: theme.colors.fanText,
   },
   promptText: {
-    color: theme.colors.pink,
-    fontSize: 18,
-    fontWeight: "600",
+    ...theme.type.heading,
+    color: theme.colors.fanText,
   },
   scanHint: {
     alignSelf: "center",
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 15,
     textAlign: "center",
   },
@@ -243,7 +242,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     alignSelf: "stretch",
-    color: theme.colors.pink,
+    color: theme.colors.fanText,
     fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
     fontSize: 14,
     fontVariant: ["tabular-nums"],
@@ -251,8 +250,8 @@ const styles = StyleSheet.create({
   },
   approvedVersion: {
     color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
-    fontWeight: "600",
     textAlign: "center",
   },
   stateBlock: {
@@ -265,6 +264,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: theme.colors.danger,
+    fontFamily: theme.fonts.body,
     fontSize: 14,
     textAlign: "center",
   },
