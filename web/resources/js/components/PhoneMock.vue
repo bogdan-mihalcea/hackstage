@@ -5,12 +5,19 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const props = defineProps<{
     variant: 'pov' | 'mesaj' | 'tranzitie';
+    image?: string;
 }>();
 
 const imageSources = {
     pov: '/images/landing/clip-pov.webp',
     mesaj: '/images/landing/clip-mesaj.webp',
     tranzitie: '/images/landing/clip-tranzitie.webp',
+} as const;
+
+const formatNames = {
+    pov: 'Scenă POV',
+    mesaj: 'Mesaj netrimis',
+    tranzitie: 'Tranziție pe accent',
 } as const;
 
 function hideFailedImage(event: Event) {
@@ -62,6 +69,11 @@ onMounted(() => {
             gsap.set(orderedWords[0], { opacity: 1 });
             const lyrics = gsap.timeline({ repeat: -1, repeatDelay: 0.8 });
             orderedWords.forEach((word, index) => {
+                lyrics.call(() => {
+                    words.forEach((item) =>
+                        item.classList.toggle('is-bright', item === word),
+                    );
+                });
                 if (index === 0) {
                     lyrics.to(word, { opacity: 1, duration: 0.45 });
                 } else {
@@ -100,7 +112,7 @@ onBeforeUnmount(() => mm?.revert());
                 :class="`footage-${variant}`"
             ></div>
             <img
-                :src="imageSources[props.variant]"
+                :src="props.image ?? imageSources[props.variant]"
                 alt=""
                 decoding="async"
                 class="phone-image absolute inset-0 h-full w-full object-cover"
@@ -118,9 +130,16 @@ onBeforeUnmount(() => mm?.revert());
             </template>
             <div class="legibility-overlay absolute inset-0"></div>
             <div
-                class="absolute inset-x-1.5 top-2 z-10 text-center text-[4.6cqw] leading-none font-semibold text-white/90"
+                class="absolute inset-x-2 top-2 z-10 flex flex-col items-start gap-1"
             >
-                Conține imagini generate cu AI
+                <span
+                    class="format-chip rounded-full bg-night/75 px-2 py-1 text-[5cqw] leading-none font-bold text-white"
+                    >{{ formatNames[props.variant] }}</span
+                >
+                <span
+                    class="text-[4.1cqw] leading-none font-semibold text-white"
+                    >Conține imagini generate cu AI</span
+                >
             </div>
 
             <template v-if="variant === 'pov'">
@@ -174,6 +193,14 @@ onBeforeUnmount(() => mm?.revert());
                     <span class="lyric-word">sus</span>
                 </p>
             </template>
+            <div
+                class="absolute inset-x-2 bottom-2 z-10 text-[4.2cqw] leading-none font-semibold text-white"
+            >
+                Montaj asistat de AI
+            </div>
+            <div class="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/25">
+                <div class="progress h-full w-0 bg-white"></div>
+            </div>
         </div>
     </div>
 </template>
@@ -243,5 +270,10 @@ onBeforeUnmount(() => mm?.revert());
 
 .lyric-word.is-bright {
     opacity: 1;
+    display: inline-block;
+    border-radius: 0.12em;
+    background: var(--color-artist);
+    padding-inline: 0.08em;
+    color: var(--color-on-artist);
 }
 </style>
