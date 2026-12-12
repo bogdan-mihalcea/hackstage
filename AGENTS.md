@@ -33,9 +33,9 @@ Commands (fill in once the projects exist):
 |---|---|---|
 | Orchestrator | Claude Fable 5.2 (thread model) | n/a |
 | Consultant ("Astra") | `gpt-6.3-astra` | `{providerInstanceId: "codex", model: "gpt-6.3-astra", options: {reasoningEffort: "xhigh", serviceTier: "priority"}}` |
-| Implementer ("Luna") | `gpt-6-luna` | `{providerInstanceId: "codex", model: "gpt-6-luna", options: {reasoningEffort: "xhigh", serviceTier: "priority"}}` |
+| Implementer ("Sol") | `gpt-6.2-sol` | `{providerInstanceId: "codex", model: "gpt-6.2-sol", options: {reasoningEffort: "high", serviceTier: "ultrafast"}}` |
 
-Always pass `serviceTier: "priority"` (Codex fast mode) on every Codex delegation: speed matters more than cost in this window.
+Since Sat 15:50 (M's decision, for speed) implementers run on Sol with `serviceTier: "ultrafast"`; use `reasoningEffort: "xhigh"` only for delicate areas (access to private clips, login, the queue). The consultant stays on Astra with `serviceTier: "priority"`. Speed matters more than cost in this window.
 
 ---
 
