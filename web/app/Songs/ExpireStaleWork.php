@@ -9,6 +9,7 @@ use App\Models\Variant;
 use App\Models\Version;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 class ExpireStaleWork
 {
@@ -19,6 +20,17 @@ class ExpireStaleWork
     public static function cutoff(): CarbonInterface
     {
         return now()->subMinutes((int) config('seed.stale_minutes', 10));
+    }
+
+    /**
+     * The polling routes call this every two seconds; the sweep itself runs at
+     * most once in the given window, because it scans versions and requests.
+     */
+    public function runThrottled(?Builder $songs = null, string $scope = 'all', int $seconds = 20): void
+    {
+        if (Cache::add('seed:expire-stale-work:'.$scope, true, $seconds)) {
+            $this->run($songs);
+        }
     }
 
     public function run(?Builder $songs = null): void

@@ -134,7 +134,7 @@ class StudioSongController extends Controller
 
     public function show(Song $song, ExpireStaleWork $expiry): Response
     {
-        $expiry->run(Song::query()->whereKey($song->id));
+        $expiry->runThrottled(Song::query()->whereKey($song->id), 'song:'.$song->id);
         $song->refresh();
 
         return Inertia::render('songs/Show', [

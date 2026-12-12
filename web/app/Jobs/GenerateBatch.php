@@ -21,6 +21,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -77,6 +78,13 @@ class GenerateBatch implements ShouldQueue
                     ->update(['status' => 'analiza', 'error' => null]);
             }
 
+            // The stale-work window counts from the moment the job really starts, not from
+            // the request: a job that waited in the queue must not expire during its AI call.
+            Song::query()->whereKey($song->id)->update(['updated_at' => now()]);
+            if ($this->apiRequestId !== null) {
+                ApiRequest::query()->whereKey($this->apiRequestId)->update(['updated_at' => now()]);
+            }
+
             $lyrics = $song->lyrics ?? [];
             $answer = $this->chooseFragments($song, $lyrics);
 
@@ -91,6 +99,19 @@ class GenerateBatch implements ShouldQueue
                 $aiFragments = $answer !== null && ($song->lyrics ?? []) === $lyrics
                     ? (new FragmentsFromAi($picker))->normalize($song, $answer)
                     : null;
+                if ($answer !== null && $aiFragments === null) {
+                    // Say why the batch is "simulat" although the AI answered.
+                    Log::warning('AI fragment choice rejected by validation; using rules', [
+                        'lyrics_changed' => ($song->lyrics ?? []) !== $lyrics,
+                        'fragments' => array_map(
+                            fn ($fragment): array => is_array($fragment)
+                                ? ['kind' => $fragment['kind'] ?? null, 'line_ids' => $fragment['line_ids'] ?? null]
+                                : [],
+                            is_array($answer['fragments'] ?? null) ? $answer['fragments'] : [],
+                        ),
+                    ]);
+                }
+
                 $selections = $aiFragments === null ? $picker->pick($song) : array_column($aiFragments, 'attributes');
 
                 $batch = Batch::query()->create([
@@ -182,7 +203,9 @@ class GenerateBatch implements ShouldQueue
                 ->all();
 
             return app(ChoosesFragments::class)->choose($lyrics, $footages);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            Log::warning('AI fragment choice failed; using rules', ['error' => $exception::class.': '.$exception->getMessage()]);
+
             return null;
         }
     }

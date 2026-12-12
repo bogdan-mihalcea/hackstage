@@ -23,7 +23,7 @@ class SongController extends Controller
     public function index(Viewer $viewer, ExpireStaleWork $expiry): JsonResponse
     {
         $songs = Song::visibleTo($viewer);
-        $expiry->run($songs);
+        $expiry->runThrottled($songs, 'list');
 
         return response()->json([
             'songs' => $songs->orderBy('id')->get([
@@ -44,7 +44,7 @@ class SongController extends Controller
     public function lot(int $id, Viewer $viewer, ExpireStaleWork $expiry): JsonResponse
     {
         $songs = Song::visibleTo($viewer)->whereKey($id);
-        $expiry->run($songs);
+        $expiry->runThrottled($songs, 'song:'.$id);
 
         $song = $songs->with([
             'batch.fragments.variants.versions' => fn ($query) => $query->orderBy('number'),

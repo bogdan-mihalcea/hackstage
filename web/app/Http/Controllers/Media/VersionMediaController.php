@@ -22,6 +22,11 @@ class VersionMediaController extends Controller
             return response()->json(['message' => 'Fișierul nu există.'], 404);
         }
 
-        return response()->file($path);
+        // Never let a shared cache keep a clip: the stage song's files are for the team only.
+        $response = response()->file($path);
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 }
