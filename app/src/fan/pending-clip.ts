@@ -93,7 +93,7 @@ export async function savePendingClip(input: NewPendingFanClip): Promise<Pending
   if (existing !== null) throw new Error("A pending fan clip already exists for this kit.");
 
   const fileName = `${input.requestId}-${safeFileName(input.fileName)}`;
-  const destination = Paths.document.createFile(fileName, input.mimeType);
+  const destination = new File(Paths.document, fileName);
   try {
     await new File(input.sourceUri).copy(destination);
     const record: PendingFanClip = {
@@ -146,8 +146,9 @@ export async function replacePendingClipRequestId(token: string, requestId: stri
 
 export async function clearPendingClip(token: string): Promise<void> {
   const record = await readPendingClip(token);
+  if (record) {
+    const file = new File(record.fileUri);
+    if (file.exists) file.delete();
+  }
   await SecureStore.deleteItemAsync(storageKey(token));
-  if (!record) return;
-  const file = new File(record.fileUri);
-  if (file.exists) file.delete();
 }

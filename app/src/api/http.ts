@@ -9,6 +9,7 @@ export type ApiErrorKind = "access" | "network" | "server";
 const ACCESS_ERROR = "Cod de acces greșit";
 const NETWORK_ERROR = "Nu ajung la server. Verifică rețeaua și încearcă din nou.";
 const REQUEST_TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 export class ApiRequestError extends Error {
   readonly kind: ApiErrorKind;
@@ -160,6 +161,12 @@ export async function uploadFanClipFile<T>(
   };
   options.onProgress?.(0);
 
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener("abort", abortFromCaller, { once: true });
+  const timeout = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
+
   try {
     const result = await file.createUploadTask(url, {
       httpMethod: "POST",
@@ -168,7 +175,7 @@ export async function uploadFanClipFile<T>(
       mimeType: options.mimeType,
       parameters: options.fields,
       headers,
-      signal: options.signal,
+      signal: controller.signal,
       sessionType: "foreground",
       onProgress: ({ bytesSent, totalBytes }) => {
         if (totalBytes > 0) {
@@ -194,6 +201,9 @@ export async function uploadFanClipFile<T>(
   } catch (error: unknown) {
     if (error instanceof ApiRequestError) throw error;
     throw new ApiRequestError(NETWORK_ERROR, "network");
+  } finally {
+    clearTimeout(timeout);
+    options.signal?.removeEventListener("abort", abortFromCaller);
   }
 }
 

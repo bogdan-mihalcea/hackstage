@@ -1,0 +1,541 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as Crypto from "expo-crypto";
+import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
+import { CameraType, launchCameraAsync, launchImageLibraryAsync } from "expo-image-picker";
+import { useKeepAwake } from "expo-keep-awake";
+import { useLocalSearchParams, useRouter } from "expo-router";
+
+import { api } from "@/api";
+import { API_ORIGIN } from "@/config";
+import { getFanKey } from "@/api/fan-key";
+import { clearAccess } from "@/api/access";
+import { ApiRequestError, mediaHeaders } from "@/api/http";
+import type { FanClipSource } from "@/api/types";
+import { Button } from "@/components/Button";
+import { Screen } from "@/components/Screen";
+import { recallKit } from "@/fan/kit-session";
+import {
+  clearPendingClip,
+  readPendingClip,
+  replacePendingClipRequestId,
+  savePendingClip,
+  updatePendingClipId,
+  type PendingFanClip,
+} from "@/fan/pending-clip";
+import { useRequireAccess } from "@/hooks/use-require-access";
+import { theme } from "@/theme";
+
+const SYSTEM_CAMERA_BUTTON = false; // Enable only after testing on an iPhone build without microphone permission.
+const POLL_INTERVAL_MS = 2_000;
+
+type ScreenState = "loading" | "alege" | "trimit" | "montez" | "retea" | "refuzata" | "randare-eroare";
+
+function secondsLabel(seconds: number): string {
+  const value = Number.isInteger(seconds) ? String(seconds) : String(seconds).replace(".", ",");
+  return `${value} s`;
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return "Serverul a răspuns cu o eroare.";
+}
+
+function isAccessError(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.kind === "access";
+}
+
+function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.kind === "network";
+}
+
+function hasConfiguredOrigin(url: string): boolean {
+  try {
+    return new URL(url).origin === new URL(API_ORIGIN).origin;
+  } catch {
+    return false;
+  }
+}
+
+function BusyKeepAwake() {
+  useKeepAwake("fan-clip-upload-wait");
+  return null;
+}
+
+export default function FanFilmingScreen() {
+  const { token: tokenParam } = useLocalSearchParams<{ token?: string | string[] }>();
+  const token = Array.isArray(tokenParam) ? tokenParam[0] ?? "" : tokenParam ?? "";
+  const router = useRouter();
+  const hasAccess = useRequireAccess();
+  const openedKit = token ? recallKit(token) : null;
+  const kit = openedKit?.kit ?? null;
+  const player = useAudioPlayer(null);
+  const [screenState, setScreenState] = useState<ScreenState>("loading");
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [durationNote, setDurationNote] = useState<string | null>(null);
+  const [isSelecting, setIsSelecting] = useState(false);
+  const mountedRef = useRef(false);
+  const accessRedirectedRef = useRef(false);
+  const loadedTokenRef = useRef("");
+  const flowRunningRef = useRef(false);
+  const flowSequenceRef = useRef(0);
+  const selectionSequenceRef = useRef(0);
+  const uploadControllerRef = useRef<AbortController | null>(null);
+  const pendingRef = useRef<PendingFanClip | null>(null);
+  const foregroundRef = useRef(AppState.currentState === "active");
+  const foregroundWaitersRef = useRef(new Set<() => void>());
+  const audioPlayable = kit ? hasConfiguredOrigin(kit.audio_url) : false;
+
+  const redirectForAccess = useCallback(() => {
+    if (accessRedirectedRef.current) return;
+    accessRedirectedRef.current = true;
+    void clearAccess()
+      .catch(() => undefined)
+      .then(() => router.replace({ pathname: "/acces", params: { motiv: "respins" } }));
+  }, [router]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      flowSequenceRef.current += 1;
+      uploadControllerRef.current?.abort();
+      player.pause();
+    };
+  }, [player]);
+
+  useEffect(() => {
+    if (hasAccess && !kit && token) {
+      router.replace({ pathname: "/fan/kit/[token]", params: { token } } as never);
+    }
+  }, [hasAccess, kit, router, token]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      const active = nextState === "active";
+      foregroundRef.current = active;
+      if (active) {
+        for (const resolve of foregroundWaitersRef.current) resolve();
+        foregroundWaitersRef.current.clear();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!hasAccess || !kit || !audioPlayable) return;
+    let active = true;
+    void Promise.all([
+      setAudioModeAsync({ playsInSilentMode: true }),
+      mediaHeaders(kit.audio_url),
+    ]).then(([, headers]) => {
+      if (active) player.replace({ uri: kit.audio_url, headers });
+    }).catch(() => {
+      if (active) setErrorMessage("Nu am putut pregăti redarea fragmentului.");
+    });
+    return () => {
+      active = false;
+      player.pause();
+      setIsPlaying(false);
+    };
+  }, [audioPlayable, hasAccess, kit, player]);
+
+  const waitForForeground = useCallback((sequence: number): Promise<void> => {
+    if (!mountedRef.current || sequence !== flowSequenceRef.current || foregroundRef.current) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      const done = () => resolve();
+      foregroundWaitersRef.current.add(done);
+    });
+  }, []);
+
+  const runClipFlow = useCallback(async (initialRecord: PendingFanClip) => {
+    if (flowRunningRef.current) return;
+    flowRunningRef.current = true;
+    const sequence = ++flowSequenceRef.current;
+    let record = initialRecord;
+
+    try {
+      while (mountedRef.current && sequence === flowSequenceRef.current) {
+        await waitForForeground(sequence);
+        if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
+
+        if (record.fanClipId === null) {
+          setScreenState("trimit");
+          setProgress(0);
+          setErrorMessage(null);
+          const controller = new AbortController();
+          uploadControllerRef.current = controller;
+          try {
+            const fanKey = await getFanKey();
+            const response = await api.createFanClip(
+              record.token,
+              {
+                video: { uri: record.fileUri, name: record.fileName, type: record.mimeType },
+                duration_ms: record.durationMs,
+                audio_offset_ms: record.audioOffsetMs,
+                source: record.source,
+                request_id: record.requestId,
+              },
+              fanKey,
+              setProgress,
+              controller.signal,
+            );
+            if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
+            if (response.fan_clip_id !== null) {
+              const updated = await updatePendingClipId(token, response.fan_clip_id);
+              if (!updated) throw new Error("Cererea salvată nu mai există pe telefon.");
+              record = updated;
+              pendingRef.current = updated;
+              continue;
+            }
+          } catch (error: unknown) {
+            if (!mountedRef.current || sequence !== flowSequenceRef.current || controller.signal.aborted) return;
+            if (isAccessError(error)) {
+              redirectForAccess();
+            } else if (isNetworkError(error)) {
+              setErrorMessage("Nu ajung la server. Filmarea rămâne pe telefon.");
+              setScreenState("retea");
+            } else {
+              setErrorMessage(errorText(error));
+              setScreenState("refuzata");
+            }
+            return;
+          } finally {
+            if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
+          }
+        } else {
+          setScreenState("montez");
+          setErrorMessage(null);
+          try {
+            const fanKey = await getFanKey();
+            const response = await api.fanClip(record.fanClipId, fanKey);
+            if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
+            if (response.status === "gata") {
+              const destination = {
+                pathname: "/fan/clip/[id]",
+                params: { id: String(record.fanClipId), token },
+              };
+              await clearPendingClip(token);
+              pendingRef.current = null;
+              router.replace(destination as never);
+              return;
+            }
+            if (response.status === "eroare") {
+              setErrorMessage(response.message);
+              setScreenState("randare-eroare");
+              return;
+            }
+          } catch (error: unknown) {
+            if (!mountedRef.current || sequence !== flowSequenceRef.current) return;
+            if (isAccessError(error)) {
+              redirectForAccess();
+              return;
+            }
+            if (isNetworkError(error)) {
+              setErrorMessage("Nu ajung la server. Filmarea rămâne pe telefon.");
+              setScreenState("retea");
+              return;
+            }
+            setErrorMessage(errorText(error));
+            setScreenState("retea");
+            return;
+          }
+        }
+
+        await new Promise<void>((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      }
+    } finally {
+      flowRunningRef.current = false;
+    }
+  }, [redirectForAccess, router, token, waitForForeground]);
+
+  useEffect(() => {
+    if (!hasAccess || !kit || !token || loadedTokenRef.current === token) return;
+    loadedTokenRef.current = token;
+    let active = true;
+    void readPendingClip(token).then((record) => {
+      if (!active || !mountedRef.current) return;
+      if (record) {
+        pendingRef.current = record;
+        void runClipFlow(record);
+      } else {
+        setScreenState("alege");
+      }
+    }).catch((error: unknown) => {
+      if (active && mountedRef.current) {
+        setErrorMessage(errorText(error));
+        setScreenState("alege");
+      }
+    });
+    return () => { active = false; };
+  }, [hasAccess, kit, runClipFlow, token]);
+
+  const playPause = () => {
+    if (!audioPlayable) return;
+    if (isPlaying) {
+      player.pause();
+      setIsPlaying(false);
+    } else {
+      player.play();
+      setIsPlaying(true);
+    }
+  };
+
+  const submitAsset = async (asset: {
+    uri: string;
+    fileName?: string | null;
+    mimeType?: string | null;
+    duration?: number | null;
+  }, source: FanClipSource, selectionSequence: number) => {
+    const minMs = Math.round((kit?.limits.min_seconds ?? 3) * 1_000);
+    const maxSeconds = kit?.limits.max_seconds ?? 8;
+    const maxMs = Math.round(maxSeconds * 1_000);
+    if (typeof asset.duration !== "number" || !Number.isFinite(asset.duration) || asset.duration <= 0) {
+      setErrorMessage("Nu am putut citi durata filmării. Alege alt fișier.");
+      return;
+    }
+    const durationMs = Math.round(asset.duration);
+    if (durationMs < minMs) {
+      setErrorMessage(`Filmarea are sub ${secondsLabel(kit?.limits.min_seconds ?? 3)}. Alege una de cel puțin ${secondsLabel(kit?.limits.min_seconds ?? 3)}.`);
+      return;
+    }
+    const longNote = durationMs > maxMs
+      ? `Filmarea e mai lungă de ${secondsLabel(maxSeconds)}. Păstrăm primele ${secondsLabel(maxSeconds)}.`
+      : null;
+    const extension = asset.fileName?.split(".").pop()?.toLowerCase() ?? asset.uri.split("?")[0]?.split(".").pop()?.toLowerCase();
+    const mimeType = asset.mimeType || (extension === "mov" ? "video/quicktime" : "video/mp4");
+    const requestId = Crypto.randomUUID();
+    const sourceFileName = asset.fileName || `filmare.${extension === "mov" ? "mov" : "mp4"}`;
+
+    setErrorMessage(null);
+    setDurationNote(longNote);
+    try {
+      const record = await savePendingClip({
+        token,
+        requestId,
+        sourceUri: asset.uri,
+        fileName: sourceFileName,
+        mimeType,
+        durationMs,
+        audioOffsetMs: 0,
+        source,
+      });
+      if (selectionSequence !== selectionSequenceRef.current) {
+        await clearPendingClip(token);
+        return;
+      }
+      pendingRef.current = record;
+      void runClipFlow(record);
+    } catch (error: unknown) {
+      if (selectionSequence === selectionSequenceRef.current && mountedRef.current) {
+        setErrorMessage(errorText(error));
+      }
+    }
+  };
+
+  const chooseFromGallery = async () => {
+    if (isSelecting || flowRunningRef.current || !kit) return;
+    const sequence = ++selectionSequenceRef.current;
+    setIsSelecting(true);
+    setErrorMessage(null);
+    try {
+      const result = await launchImageLibraryAsync({
+        mediaTypes: ["videos"],
+        allowsMultipleSelection: false,
+        allowsEditing: false,
+      });
+      if (result.canceled || sequence !== selectionSequenceRef.current) return;
+      const asset = result.assets[0];
+      if (!asset) return;
+      await submitAsset(asset, "fisier", sequence);
+    } catch (error: unknown) {
+      if (sequence === selectionSequenceRef.current) setErrorMessage(errorText(error));
+    } finally {
+      if (sequence === selectionSequenceRef.current && mountedRef.current) setIsSelecting(false);
+    }
+  };
+
+  const chooseWithCamera = async () => {
+    if (!SYSTEM_CAMERA_BUTTON || isSelecting || flowRunningRef.current || !kit) return;
+    const sequence = ++selectionSequenceRef.current;
+    setIsSelecting(true);
+    setErrorMessage(null);
+    try {
+      const result = await launchCameraAsync({
+        mediaTypes: ["videos"],
+        allowsEditing: false,
+        videoMaxDuration: kit.limits.max_seconds,
+        cameraType: CameraType.back,
+      });
+      if (result.canceled || sequence !== selectionSequenceRef.current) return;
+      const asset = result.assets[0];
+      if (!asset) return;
+      await submitAsset(asset, "camera", sequence);
+    } catch (error: unknown) {
+      if (sequence === selectionSequenceRef.current) setErrorMessage(errorText(error));
+    } finally {
+      if (sequence === selectionSequenceRef.current && mountedRef.current) setIsSelecting(false);
+    }
+  };
+
+  const retryUpload = () => {
+    const record = pendingRef.current;
+    if (!record) return;
+    void runClipFlow(record);
+  };
+
+  const retryRender = async () => {
+    const record = pendingRef.current;
+    if (!record) return;
+    try {
+      const updated = await replacePendingClipRequestId(token, Crypto.randomUUID());
+      if (!updated) throw new Error("Filmarea salvată nu mai există pe telefon.");
+      pendingRef.current = updated;
+      setProgress(0);
+      void runClipFlow(updated);
+    } catch (error: unknown) {
+      setErrorMessage(errorText(error));
+    }
+  };
+
+  const chooseAnother = async () => {
+    try {
+      await clearPendingClip(token);
+      pendingRef.current = null;
+      setDurationNote(null);
+      setErrorMessage(null);
+      setScreenState("alege");
+    } catch (error: unknown) {
+      setErrorMessage(errorText(error));
+    }
+  };
+
+  const cancel = async () => {
+    flowSequenceRef.current += 1;
+    selectionSequenceRef.current += 1;
+    uploadControllerRef.current?.abort();
+    try {
+      await clearPendingClip(token);
+    } catch {
+      // The invitation remains reachable if local cleanup fails.
+    }
+    pendingRef.current = null;
+    router.replace({ pathname: "/fan/kit/[token]", params: { token } } as never);
+  };
+
+  if (!hasAccess || !kit) {
+    return <Screen><View style={styles.center}><ActivityIndicator color={theme.colors.pink} /></View></Screen>;
+  }
+
+  return (
+    <Screen contentStyle={styles.screen}>
+      {(screenState === "trimit" || screenState === "montez") && <BusyKeepAwake />}
+      <View style={styles.topBar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Renunță și revino la invitație" onPress={() => void cancel()} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
+          <Text style={styles.cancelText}>✕ Renunță</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        {screenState === "alege" && (
+          <>
+            <Text style={styles.eyebrow}>KITUL FANULUI</Text>
+            <Text style={styles.title}>Ascultă fragmentul, apoi filmează</Text>
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>CE SĂ FILMEZI</Text>
+              <Text style={styles.prompt}>{kit.fan_prompt}</Text>
+              {audioPlayable ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? "Pauză fragmentul" : "Ascultă fragmentul"} onPress={playPause} style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}>
+                  <Text style={styles.audioIcon}>{isPlaying ? "Ⅱ" : "▶"}</Text>
+                  <Text style={styles.audioLabel}>{isPlaying ? "Pauză fragmentul" : "Ascultă fragmentul"}</Text>
+                </Pressable>
+              ) : (
+                <Text style={styles.helper}>Fragmentul se aude când kitul vine de pe server.</Text>
+              )}
+            </View>
+            <Text style={styles.instructions}>
+              Între {secondsLabel(kit.limits.min_seconds)} și {secondsLabel(kit.limits.max_seconds)}, cu telefonul vertical. Fără persoane în cadru.
+            </Text>
+            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+            {errorMessage && <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>}
+            <View style={styles.actions}>
+              <Button label={isSelecting ? "Deschid galeria…" : "Alege din galerie"} onPress={() => void chooseFromGallery()} variant="filled" color="pink" disabled={isSelecting} />
+              {SYSTEM_CAMERA_BUTTON && <Button label="Deschide camera" onPress={() => void chooseWithCamera()} color="pink" disabled={isSelecting} />}
+            </View>
+          </>
+        )}
+
+        {screenState === "trimit" && (
+          <View style={styles.statusBlock}>
+            <Text style={styles.title}>Trimit filmarea…</Text>
+            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
+            </View>
+            <Text style={styles.progressLabel}>{Math.round(progress * 100)}%</Text>
+            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+          </View>
+        )}
+
+        {screenState === "montez" && (
+          <View style={styles.statusBlock}>
+            <ActivityIndicator size="large" color={theme.colors.pink} />
+            <Text style={styles.title}>Montez clipul…</Text>
+            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+          </View>
+        )}
+
+        {screenState === "retea" && (
+          <View style={styles.statusBlock}>
+            <Text accessibilityRole="alert" style={styles.error}>{errorMessage ?? "Nu ajung la server. Filmarea rămâne pe telefon."}</Text>
+            <Button label="Încearcă din nou" onPress={retryUpload} variant="filled" color="pink" />
+          </View>
+        )}
+
+        {screenState === "refuzata" && (
+          <View style={styles.statusBlock}>
+            <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
+            <Button label="Alege altă filmare" onPress={() => void chooseAnother()} variant="filled" color="pink" />
+          </View>
+        )}
+
+        {screenState === "randare-eroare" && (
+          <View style={styles.statusBlock}>
+            <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
+            <Button label="Încearcă din nou" onPress={() => void retryRender()} variant="filled" color="pink" />
+          </View>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { paddingBottom: theme.spacing.sm },
+  topBar: { minHeight: 48, justifyContent: "center", alignItems: "flex-start" },
+  cancel: { minHeight: 44, justifyContent: "center", paddingHorizontal: theme.spacing.sm, marginLeft: -theme.spacing.sm },
+  cancelText: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  content: { flexGrow: 1, justifyContent: "center", paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  eyebrow: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 12, fontWeight: "800", letterSpacing: 1.2 },
+  title: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, fontWeight: "800", lineHeight: 34 },
+  card: { padding: theme.spacing.lg, borderRadius: theme.radii.lg, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: theme.spacing.md },
+  cardLabel: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 12, fontWeight: "800", letterSpacing: 1 },
+  prompt: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 21, fontWeight: "700", lineHeight: 28 },
+  audioControl: { minHeight: 48, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
+  audioIcon: { color: theme.colors.pink, fontSize: 20, fontWeight: "800" },
+  audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  helper: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
+  instructions: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 23 },
+  note: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
+  error: { color: theme.colors.danger, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 22, textAlign: "center" },
+  actions: { gap: theme.spacing.md, marginTop: theme.spacing.sm },
+  statusBlock: { flexGrow: 1, justifyContent: "center", alignItems: "stretch", gap: theme.spacing.lg },
+  progressTrack: { height: 12, overflow: "hidden", borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
+  progressFill: { height: "100%", borderRadius: theme.radii.pill, backgroundColor: theme.colors.pink },
+  progressLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700", textAlign: "center" },
+  pressed: { opacity: 0.75 },
+});
