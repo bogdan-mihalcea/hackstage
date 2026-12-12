@@ -8,7 +8,8 @@
     "scheme": "seed",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/seed.icon",
+      "icon": "./assets/images/icon.png",
+      "backgroundColor": "#000000",
       "bundleIdentifier": "com.seedhackstage.app",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ro",
@@ -49,9 +50,16 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#130B26",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "ios": {
+            "backgroundColor": "#000000",
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 92
+          },
+          "android": {
+            "backgroundColor": "#130B26",
+            "image": "./assets/images/android-splash-icon.png",
+            "imageWidth": 76
+          }
         }
       ],
       [
