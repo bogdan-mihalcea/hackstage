@@ -250,11 +250,6 @@ class RenderPlan
                 $end = $duration;
             }
 
-            if ($format === 'tranzitie' && $role === 'vers') {
-                // Let the first second establish the transition format visually.
-                $start = max($start, 1.0);
-            }
-
             if ($end <= $start) {
                 continue;
             }
@@ -286,7 +281,7 @@ class RenderPlan
     {
         $font = resource_path('fonts/BricolageGrotesque-ExtraBold.ttf');
         $layout = $this->fitText($text, $font, 66, $this->safeTextWidth(), 3);
-        $lineHeight = (int) round($layout['font_size'] * 1.2);
+        $lineHeight = (int) round($layout['font_size'] * 1.5);
         $textHeight = $lineHeight * count($layout['lines']);
         $fadeHeight = 96;
         $canvasHeight = $textHeight + 2 * $fadeHeight;
@@ -313,7 +308,7 @@ class RenderPlan
         $white = imagecolorallocatealpha($large, 255, 255, 255, 0);
 
         foreach ($layout['lines'] as $lineIndex => $line) {
-            $baseline = (int) round(($textTop + $lineIndex * $lineHeight + $layout['font_size'] * 0.9) * $scale);
+            $baseline = (int) round(($textTop + $lineIndex * $lineHeight + $layout['font_size'] * 1.1) * $scale);
             $this->drawTextLine($large, $line, $font, $layout['font_size'], self::WIDTH / 2, $baseline - 2, $shadow, 'center');
             $this->drawTextLine($large, $line, $font, $layout['font_size'], self::WIDTH / 2, $baseline, $white, 'center');
         }
@@ -336,7 +331,7 @@ class RenderPlan
         $layout = $this->fitText($text, $font, 44, $this->safeTextWidth(), 3);
         $paddingX = 24;
         $paddingY = 18;
-        $lineHeight = (int) round($layout['font_size'] * 1.22);
+        $lineHeight = (int) round($layout['font_size'] * 1.5);
         $width = min(self::SAFE_RIGHT - self::SAFE_LEFT, $layout['max_width'] + 2 * $paddingX);
         $height = count($layout['lines']) * $lineHeight + 2 * $paddingY;
         $scale = 2;
@@ -369,7 +364,7 @@ class RenderPlan
         $layout = $this->fitText($text, $font, 48, $this->safeTextWidth(), 3);
         $paddingX = 26;
         $paddingY = 18;
-        $lineHeight = (int) round($layout['font_size'] * 1.2);
+        $lineHeight = (int) round($layout['font_size'] * 1.5);
         $bubbleWidth = min(self::SAFE_RIGHT - self::SAFE_LEFT, $layout['max_width'] + 2 * $paddingX);
         $bubbleHeight = count($layout['lines']) * $lineHeight + 2 * $paddingY;
         $statusHeight = 38;
@@ -532,7 +527,7 @@ class RenderPlan
     private function drawTextLines(\GdImage $image, array $layout, string $font, float $x, int $top, int $lineHeight, int $color, string $alignment): void
     {
         foreach ($layout['lines'] as $index => $line) {
-            $baseline = (int) round(($top + $index * $lineHeight + $layout['font_size'] * 0.9) * 2);
+            $baseline = (int) round(($top + $index * $lineHeight + $layout['font_size'] * 1.1) * 2);
             $this->drawTextLine($image, $line, $font, $layout['font_size'], $x, $baseline, $color, $alignment);
         }
     }
