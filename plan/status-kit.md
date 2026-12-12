@@ -24,8 +24,8 @@ Actualizat: sâm. 12 dec., 16:43
 - 17:45 · `GET /api/campaigns` pentru ecranul „Aplicația partenerului” din aplicație (cerută de orchestratorul aplicației, aprobată de M în thread-ul lui la 17:39); trecută în `plan/03`. Verificat pe `seed.test`: întoarce campania „Jackpot” (`KMZLD75UZA`) și pe cea de probă.
 
 ## În lucru
-- M filmează pe kitul `KMZLD75UZA`, postează pe TikTok cu `#seedfest` și se înscrie; apoi urmărim vizualizările până la demo.
-- Traversarea în aplicație pe server real (orchestratorul aplicației).
+- MW9 · înscrierea în concurs din pagina de browser a kitului (conectarea TikTok cu întoarcere în `/k/{token}`, lista postărilor, codul, cifrele) — Sol ultrafast, `xhigh` (login), worktree, pornit 17:47 — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3Afbeef3e7-c04a-44ea-aed5-57c265dde3c4`.
+- M filmează pe kitul `KMZLD75UZA` (4 clipuri făcute între 16:47 și 17:28, din aplicație și din browser), postează pe TikTok cu `#seedfest` și se înscrie; apoi urmărim vizualizările până la demo.
 
 ## Urmează (în ordine)
 1. Reparațiile de server scoase la iveală de traversare.
