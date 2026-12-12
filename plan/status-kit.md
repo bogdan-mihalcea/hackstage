@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 16:08
+Actualizat: sâm. 12 dec., 16:19
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -13,9 +13,10 @@ Actualizat: sâm. 12 dec., 16:08
 - Site local pe Mac-ul lui M: https://seed.test (Yerd, din checkout-ul comun, SQLite). Limitele de upload PHP din Yerd: 200M / 210M.
 - MW5b · TikTok: „Conectează TikTok” (`/tiktok/connect`, `/tiktok/start`, `/tiktok/callback`), lista postărilor cu sugestie (`/tiktok/videos`), înscriere cu `video_id` sau link verificată pe contul conectat, vizualizări reale (`TikTokMetrics`), `campaigns:refresh-metrics`, pagina organizatorului — pe `main` la 16:06. Verificat: 136 de teste, tipuri, lint, build; local, `connect` → 302 spre `www.tiktok.com/v2/auth/authorize/` cu scope `user.info.basic,video.list`. Neverificat încă: login real și `video.list` în sandbox.
 - MW6 · invitația din browser `/k/{token}` (Sol ultrafast, ~4 min) — pe `main` la 16:06. Verificat: `/k/demoKit001` → 200, `/k/nope` → 404, fluxul complet în Chromium la 390 × 844 (raportul implementatorului). Neverificat: camera și „Save Video” pe un iPhone real.
+- Proba reală TikTok, 16:12–16:17, prin tunelul lui M, cu contul lui M: login, `video.list` în sandbox (postarea nouă a apărut în listă cu vizualizări și aprecieri), înscriere cu `video_id` → `verificata`, autor și copertă citite, metrici măsurate, înscrierea vizibilă pe pagina organizatorului. Riscul „`video.list` nu merge în sandbox” e închis. Neprobat încă: sugestia automată (postarea de probă nu era un clip Seed) și fluxul pornit din aplicație.
 
 ## În lucru
-- Proba `video.list` cu o postare publică reală. Login-ul real a mers la 16:12 prin tunelul lui M (contul lui M, permisiunile `user.info.basic` și `video.list` acordate, numele citit). `video/list` răspunde `ok`, dar cu listă goală; aștept ca M să posteze public un clip pe acel cont ca să vedem dacă apare cu vizualizări.
+- Nimic delegat acum.
 
 ## Urmează (în ordine)
 1. Legătura cu W: `IssueKit` e chemat la aprobare (W, `6487e9e`); demo-ul cap-coadă pe serverul lui W.
