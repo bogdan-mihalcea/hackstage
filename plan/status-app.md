@@ -56,6 +56,7 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
 ## Urmează (în ordine)
+0. (18:27) **Prejurizare diseară, 20:00–22:00** (`plan/11-prejurizare.md`): partea de telefon a videoclipului e o înregistrare de ecran de pe „Bogdan's iPhone”, pe build-ul Release: campanii → scanarea QR-ului din studio → invitația → filmare → clip gata → salvare → postare pe TikTok → „Intră în concurs” → codul de concurs. Înainte de filmare: o trecere de probă completă pe telefon, pe serverul ales de M. Neprobate pe telefon: Release, tăierea și previzualizarea, „Salvează în Poze”, lista cu o postare reală, înscrierea. Doar reparații pe drumul ăsta, fără funcții noi.
 1. Înscrierea în concurs cu o postare reală (M postează clipul pe TikTok, public, cu `#seedfest`), apoi drumul nou pe telefon: pornirea în campanii, tăierea, previzualizarea cu piesa, sunetul.
 2. Același drum pe „Bogdan's iPhone”: QR-ul, camera din aplicație, sunetul clipurilor, „Salvează în Poze”, TikTok. Pe telefon se alege „Rezervă” în ecranul de acces și se tastează accesul tunelului lui M; Metro-ul lui M (8081) trebuie să ruleze dintr-un checkout adus la zi cu `main`.
 3. Al doilea iPhone; build Release pe ambele; auditul drumului de demo cu Astra.
