@@ -14,3 +14,8 @@ Route::post('/campaign-entries/{entry}/reject', [CampaignWebController::class, '
 Route::get('/tiktok/start', [TikTokConnectController::class, 'start'])->middleware('signed')->name('tiktok.start');
 Route::get('/tiktok/callback', [TikTokConnectController::class, 'callback'])->name('tiktok.callback');
 Route::get('/k/{token}', KitPageController::class)->name('kits.show');
+
+Route::middleware('signed')->controller('App\Kits\KitLiveController')->group(function (): void {
+    Route::get('/wall/clips/{fanClip}/video', 'video')->name('wall.clips.video');
+    Route::get('/wall/clips/{fanClip}/poster', 'poster')->name('wall.clips.poster');
+});
