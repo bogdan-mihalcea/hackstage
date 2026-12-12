@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 12:34.
+Actualizat: sâmbătă, 12 dec, 13:25.
 
 ## Blocul curent
 
@@ -24,11 +24,10 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 
 ## În lucru
 
-W a respins „Formate”, „Cum merge” și „La festival” (12:02): vrea mai multe animații GSAP la derulare și scene compuse pe viewport, pornind de la ecranele din planul vechi (lotul, corectura, kitul, zidul live). Se refac ca scene fixate la derulare, verificate la 1920×1080, 1440×900, 1366×768, 1280×720, 390×844, 360×640 și 320×640.
+Cele trei scene fixate la derulare există pe `main` local (nepublicate): „Formate” (carusel de telefoane), „Cum merge” (patru panouri pe orizontală), „La festival” (un telefon, apoi zid de telefoane). Verificate de orchestrator în capturi la 1440×900, 1366×768 și 390×844.
 
-- „Cum merge” ca scenă orizontală cu patru panouri (`StoryScene.vue`, `components/story/`): taskId `…delegate-task:0aecdfeb-c788-49c2-b3f9-ee135a274c05`.
-- „Formate” (text mare în stânga, telefon în dreapta, apoi carusel de telefoane cu explicații) și „La festival” (un telefon, apoi tot ecranul plin de telefoane), după descrierea lui W de la 12:30 (`FormatsSection.vue`, `FestivalSection.vue`): taskId `…delegate-task:aa10906f-a96d-4091-918b-be37d96100a6`. Prima încercare (`…54993cd4…`) a fost anulată.
-- După ei: verificare la toate dimensiunile, ordinea scenelor fixate pe pagină, verificările complete și push.
+- Corecturi după capturi (intrarea scenelor nu mai e legată de derulare, tranzițiile și telefoanele următoare la „Formate”, telefonul mare de start la „La festival”, panourile 2 și 4 din „Cum merge” pe telefon): taskId `…delegate-task:e7cbc56c-7dac-4453-b790-8a9f5975c493`.
+- După el: verificare la cele șapte dimensiuni, verificările complete și push.
 
 ## Urmează
 
@@ -41,6 +40,7 @@ W a respins „Formate”, „Cum merge” și „La festival” (12:02): vrea m
 - `herd parked` se blochează pe acest laptop. `herd link` merge.
 - Cu serverul de dev pornit (`php artisan dev`), Tailwind nu regenerează CSS-ul când apar fișiere `.vue` noi: `touch web/resources/css/app.css` îl repară.
 - Cât rulează serverul de dev, paginile web deschise prin tunel n-au stiluri (cer `[::1]:5173`). Rutele `/api` și fișierele media nu sunt afectate. Pentru pagini prin tunel: oprește serverul de dev și rulează `npm run build`.
+- În stilurile `scoped` din Vue, `:global(.a) .b` devine o regulă pe `.a` singur. A fixat greșit toată scena „Cum merge” peste „Formate”; se scrie `.a .b`.
 - Implementatorul (gpt-6-luna, xhigh) a expirat la o sarcină mare dată dintr-o bucată. Sarcinile se dau în pași mici, cu commit după fiecare.
 
 ## Decizii
