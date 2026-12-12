@@ -26,7 +26,7 @@ class StudioSongController extends Controller
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'artist' => 'required|string|max:255',
-            'audio' => 'bail|required|file|extensions:mp3,wav,m4a,aac|mimetypes:audio/*|max:61440',
+            'audio' => 'bail|required|file|extensions:mp3,wav,m4a,aac|mimetypes:audio/*,video/mp4,video/x-m4a,video/quicktime|max:61440',
             'lrc' => 'bail|nullable|file|extensions:lrc,txt|max:1024',
             'lyrics_text' => 'nullable|string|max:10000',
             'footage' => 'required|array|list|min:4|max:12',
