@@ -49,7 +49,9 @@ class RenderFanClip implements ShouldQueue
                 fragmentAudioPath: storage_path('app/'.$kit->audio_path),
                 lyrics: $kit->lyrics ?? [],
                 maxSeconds: min(8, $kit->duration),
-                aiLabel: $kit->ai_label,
+                // The fan clip holds only the fan's own footage, so it never carries the
+                // "contains AI-generated images" label of the approved clip (plan/05).
+                aiLabel: 'Montaj asistat de AI',
                 outputDirectory: storage_path('app/fan-clips/'.$fanClip->id),
                 audioOffsetMs: $fanClip->audio_offset_ms,
             ));
