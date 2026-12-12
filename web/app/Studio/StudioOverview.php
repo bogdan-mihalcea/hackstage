@@ -4,6 +4,7 @@ namespace App\Studio;
 
 use App\Access\Viewer;
 use App\Models\Song;
+use App\Tracking\PostGrowth;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,9 @@ final class StudioOverview
                 'shares' => $contest->shares,
                 'metrics_at' => $this->isoTime($contest->metrics_at),
             ],
+            'posts' => $contest->total ? app(PostGrowth::class)->forEntries(
+                (clone $entries)->where('campaign_entries.platform', 'tiktok')->pluck('campaign_entries.id'),
+            ) : [],
             'recent' => $this->recent($batches, $versions, $opens, $clips, $entries),
         ];
     }

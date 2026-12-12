@@ -9,6 +9,7 @@ use App\Models\Fragment;
 use App\Models\Song;
 use App\Models\Variant;
 use App\Models\Version;
+use App\Tracking\PostGrowth;
 use Carbon\CarbonImmutable;
 
 final class SongInsights
@@ -108,6 +109,9 @@ final class SongInsights
                 ...$metrics->only(['views', 'likes', 'comments', 'shares']),
                 'metrics_at' => CarbonImmutable::parse($metrics->latest, 'UTC')->toIso8601String(),
             ],
+            'posts' => app(PostGrowth::class)->forEntries(
+                (clone $entries)->where('platform', 'tiktok')->pluck('id'),
+            ),
         ];
     }
 }

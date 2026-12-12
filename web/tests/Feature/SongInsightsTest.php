@@ -161,6 +161,7 @@ it('counts activity for the latest approved kit and sums only measured TikTok en
         ->where('insights.kit', [
             'opens' => 2, 'uploads' => 3, 'ready' => 2, 'saved' => 1, 'qr_opens' => 1, 'browser_opens' => 1, 'shares' => 3,
             'clip_sources' => ['camera' => 1, 'fisier' => 2], 'avg_render_ms' => 2000, 'contest_entries' => 3, 'tiktok' => null,
+            'posts' => [],
         ]));
 
     $entries[0]->update(['views' => 11, 'likes' => 3, 'shares' => 1, 'metrics_at' => '2026-12-12 11:00:00']);

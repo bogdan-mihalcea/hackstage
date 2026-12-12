@@ -45,5 +45,7 @@ export type Overview = {
         shares: number | null;
         metrics_at: string;
     } | null;
+    posts: TrackedPost[];
     recent: { type: OverviewEvent; at: string; song_title: string }[];
 };
+import type { TrackedPost } from './postGrowth';

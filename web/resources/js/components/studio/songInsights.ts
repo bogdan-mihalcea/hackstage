@@ -30,6 +30,7 @@ export type InsightKit = {
     clip_sources: { camera: number; fisier: number };
     avg_render_ms: number | null;
     contest_entries: number;
+    posts: TrackedPost[];
     tiktok: {
         views: number | null;
         likes: number | null;
@@ -64,3 +65,4 @@ export type SongInsightsData = {
     renders: InsightRender[];
     kit: InsightKit | null;
 };
+import type { TrackedPost } from './postGrowth';

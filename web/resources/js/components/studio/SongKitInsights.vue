@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { count, seconds, useLocalTime } from './charts/format';
 import RankedBars from './charts/RankedBars.vue';
 import SourceSegments from './charts/SourceSegments.vue';
+import PostGrowthList from './PostGrowthList.vue';
 import type { InsightKit } from './songInsights';
 
 const props = defineProps<{ kit: InsightKit }>();
@@ -93,4 +94,8 @@ const metrics = computed(() => {
             </div>
         </dl>
     </div>
+    <section class="mt-4 border-t border-line pt-4">
+        <h3 class="mb-3 font-semibold text-ink">Cum cresc postările</h3>
+        <PostGrowthList :posts="kit.posts" />
+    </section>
 </template>

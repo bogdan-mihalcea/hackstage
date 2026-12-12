@@ -6,6 +6,7 @@ import HourlyColumns from './charts/HourlyColumns.vue';
 import RankedBars from './charts/RankedBars.vue';
 import SourceSegments from './charts/SourceSegments.vue';
 import type { Overview, OverviewEvent } from './overview';
+import PostGrowthList from './PostGrowthList.vue';
 
 const props = defineProps<{ overview: Overview }>();
 const localTime = useLocalTime();
@@ -254,6 +255,11 @@ onUnmounted(() => window.clearInterval(refresh));
                     />
                 </div>
             </div>
+        </section>
+
+        <section v-if="overview.totals.contest_entries" :class="card">
+            <h3 :class="heading">Postări urmărite pe TikTok</h3>
+            <PostGrowthList :posts="overview.posts" />
         </section>
 
         <div
