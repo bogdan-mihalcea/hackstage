@@ -25,6 +25,7 @@ export interface ApiError {
 
 export interface PingResponse {
   ok: true;
+  name: string;
   time: string;
 }
 

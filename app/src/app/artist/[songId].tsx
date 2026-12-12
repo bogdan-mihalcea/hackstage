@@ -2,10 +2,20 @@ import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
+import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
 export default function ArtistSongPlaceholderScreen() {
   const { songId } = useLocalSearchParams<{ songId: string }>();
+  const hasAccess = useRequireAccess();
+
+  if (!hasAccess) {
+    return (
+      <Screen contentStyle={styles.screen}>
+        <Text style={styles.placeholder}>Verific codul de acces…</Text>
+      </Screen>
+    );
+  }
 
   return (
     <Screen contentStyle={styles.screen}>

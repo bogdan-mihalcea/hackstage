@@ -1,9 +1,20 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { Screen } from "@/components/Screen";
+import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
 export default function FanPlaceholderScreen() {
+  const hasAccess = useRequireAccess();
+
+  if (!hasAccess) {
+    return (
+      <Screen contentStyle={styles.screen}>
+        <Text style={styles.placeholder}>Verific codul de acces…</Text>
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentStyle={styles.screen}>
       <View style={styles.content}>

@@ -18,7 +18,7 @@
 The following nesting and field names follow the proposed shapes supplied with this task:
 
 - Every error response uses message.
-- Ping uses ok and time. Songs are nested under songs, with id, title, artist, status, duration, is_demo, is_stage, and batch_id on each song.
+- Ping uses ok, name and time. Songs are nested under songs, with id, title, artist, status, duration, is_demo, is_stage, and batch_id on each song.
 - Lot uses song, batch, fragments, and variants. Their fields are respectively id/title/artist/status; batch_id/number/ai_mode/started_at/first_clip_ready_at/ready_at; id/position/kind/start/end/reason/fan_prompt; and id/fragment_id/format/status/approved_version_id/corrections_count/correction_seconds/kit/versions. Kit contains token and url.
 - A version uses id/number/parent_id/author/render_status/render_ms/video_url/poster_url/message/checks/changes/plan/suggestions. Changes uses author/mode/summary/changed/kept/rejected.
 - The plan uses format/fragment/duration/accent/ai_label/shots/texts/lyrics. Shots use id/footage_id/label/in/start/duration/chosen_by; texts use id/role/text/line_id/start/end/position/chosen_by/words; lyric lines use id/start/end/text/words, with section and fixed_from optional.

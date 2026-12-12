@@ -25,7 +25,7 @@ import type {
   PingResponse,
   SongsResponse,
 } from "@/api/types";
-import { request } from "@/api/http";
+import { ApiRequestError, request } from "@/api/http";
 import { getSource } from "@/api/source";
 import type { DemoAccess } from "@/api/access";
 
@@ -41,7 +41,20 @@ async function fixture<T>(value: T): Promise<T> {
 export const api = {
   async ping(access?: DemoAccess): Promise<PingResponse> {
     if ((await getSource()) === "fixtures") return fixture(pingFixture);
-    return request<PingResponse>("/api/ping", { access });
+    const response = await request<unknown>("/api/ping", { access });
+    if (
+      typeof response !== "object" ||
+      response === null ||
+      !("ok" in response) ||
+      response.ok !== true ||
+      !("name" in response) ||
+      typeof response.name !== "string" ||
+      !("time" in response) ||
+      typeof response.time !== "string"
+    ) {
+      throw new ApiRequestError("Răspunsul serverului nu este valid.", "server");
+    }
+    return response as PingResponse;
   },
 
   async songs(): Promise<SongsResponse> {

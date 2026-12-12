@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -27,10 +27,17 @@ function getErrorMessage(error: unknown): string {
 
 export default function AccessScreen() {
   const router = useRouter();
+  const { motiv } = useLocalSearchParams<{ motiv?: string }>();
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    motiv === "respins" ? "Cod de acces greșit" : null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (motiv === "respins") setError("Cod de acces greșit");
+  }, [motiv]);
 
   const submit = async () => {
     if (isSubmitting) return;

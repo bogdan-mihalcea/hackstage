@@ -7,6 +7,7 @@ import { ApiRequestError } from "@/api/http";
 import type { SongSummary } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
 function statusLabel(status: SongSummary["status"]): string {
@@ -35,6 +36,7 @@ function getErrorMessage(error: unknown): string {
 
 export default function ArtistSongsScreen() {
   const router = useRouter();
+  const hasAccess = useRequireAccess();
   const [songs, setSongs] = useState<SongSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,8 +59,8 @@ export default function ArtistSongsScreen() {
   }, [router]);
 
   useEffect(() => {
-    void loadSongs();
-  }, [loadSongs]);
+    if (hasAccess) void loadSongs();
+  }, [hasAccess, loadSongs]);
 
   const firstReadySongIndex = songs?.findIndex((song) => song.status === "gata") ?? -1;
 

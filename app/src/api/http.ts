@@ -1,4 +1,6 @@
-import { API_ORIGIN } from "@/config";
+import { fetch } from "expo/fetch";
+
+import { API_ORIGIN, EXTRA_REQUEST_HEADERS } from "@/config";
 import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
 
 export type ApiErrorKind = "access" | "network" | "server";
@@ -76,6 +78,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const headers: Record<string, string> = {
     Accept: "application/json",
     Authorization: basicAuthHeader(access),
+    ...EXTRA_REQUEST_HEADERS,
   };
 
   if (options.fanKey !== undefined) headers["X-Fan-Key"] = options.fanKey;
@@ -117,8 +120,27 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 }
 
-export async function mediaHeaders(): Promise<{ Authorization: string }> {
+export async function mediaHeaders(url: string): Promise<Record<string, string>> {
+  let mediaUrl: URL;
+  try {
+    mediaUrl = new URL(url);
+  } catch {
+    throw new TypeError("Media URLs must use the configured origin.");
+  }
+
+  const configuredOrigin = new URL(API_ORIGIN);
+  if (
+    mediaUrl.origin !== configuredOrigin.origin ||
+    mediaUrl.username.length > 0 ||
+    mediaUrl.password.length > 0
+  ) {
+    throw new TypeError("Media URLs must use the configured origin.");
+  }
+
   const access = await getAccess();
   if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
-  return { Authorization: basicAuthHeader(access) };
+  return {
+    Authorization: basicAuthHeader(access),
+    ...EXTRA_REQUEST_HEADERS,
+  };
 }

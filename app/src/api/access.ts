@@ -9,6 +9,7 @@ const ACCESS_KEY = "seed.demo-access";
 
 let accessCache: DemoAccess | null | undefined;
 let accessPromise: Promise<DemoAccess | null> | undefined;
+let accessGeneration = 0;
 
 function parseAccess(value: string | null): DemoAccess | null {
   if (!value) return null;
@@ -36,13 +37,19 @@ export async function getAccess(): Promise<DemoAccess | null> {
   if (accessCache !== undefined) return accessCache;
   if (accessPromise) return accessPromise;
 
-  const pending = SecureStore.getItemAsync(ACCESS_KEY).then((value) => {
-    accessCache = parseAccess(value);
-    return accessCache;
-  }).catch(() => {
-    accessCache = null;
-    return null;
-  });
+  const generation = accessGeneration;
+  const pending = SecureStore.getItemAsync(ACCESS_KEY)
+    .then((value) => {
+      const parsed = parseAccess(value);
+      if (generation !== accessGeneration) return accessCache ?? null;
+      accessCache = parsed;
+      return parsed;
+    })
+    .catch(() => {
+      if (generation !== accessGeneration) return accessCache ?? null;
+      accessCache = null;
+      return null;
+    });
 
   accessPromise = pending;
   try {
@@ -53,13 +60,26 @@ export async function getAccess(): Promise<DemoAccess | null> {
 }
 
 export async function saveAccess(access: DemoAccess): Promise<void> {
-  await SecureStore.setItemAsync(ACCESS_KEY, JSON.stringify(access));
-  accessCache = { user: access.user, password: access.password };
+  const generation = ++accessGeneration;
+  const nextAccess = { user: access.user, password: access.password };
+  accessCache = nextAccess;
+  try {
+    await SecureStore.setItemAsync(ACCESS_KEY, JSON.stringify(access));
+  } catch (error) {
+    if (generation === accessGeneration) accessCache = null;
+    throw error;
+  }
 }
 
 export async function clearAccess(): Promise<void> {
-  await SecureStore.deleteItemAsync(ACCESS_KEY);
+  const generation = ++accessGeneration;
   accessCache = null;
+  try {
+    await SecureStore.deleteItemAsync(ACCESS_KEY);
+  } catch (error) {
+    if (generation === accessGeneration) accessCache = null;
+    throw error;
+  }
 }
 
 function utf8Bytes(value: string): number[] {

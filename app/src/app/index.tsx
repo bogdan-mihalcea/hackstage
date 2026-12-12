@@ -8,6 +8,7 @@ import { ApiRequestError } from "@/api/http";
 import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
 type PingState =
@@ -36,6 +37,7 @@ function getErrorMessage(error: unknown): string {
 
 export default function RoleScreen() {
   const router = useRouter();
+  const hasAccess = useRequireAccess();
   const [source, setSourceValue] = useState<DataSource | null>(null);
   const [pingState, setPingState] = useState<PingState>({ kind: "loading" });
   const [pingAttempt, setPingAttempt] = useState(0);
@@ -55,7 +57,7 @@ export default function RoleScreen() {
   }, []);
 
   useEffect(() => {
-    if (source === null) return;
+    if (!hasAccess || source === null) return;
 
     let active = true;
     setPingState({ kind: "loading" });
@@ -68,7 +70,9 @@ export default function RoleScreen() {
       .catch((error: unknown) => {
         if (!active) return;
         if (error instanceof ApiRequestError && error.kind === "access") {
-          router.replace("/acces");
+          void clearAccess().catch(() => undefined).then(() => {
+            router.replace({ pathname: "/acces", params: { motiv: "respins" } });
+          });
           return;
         }
         setPingState({ kind: "error", message: getErrorMessage(error) });
@@ -77,7 +81,7 @@ export default function RoleScreen() {
     return () => {
       active = false;
     };
-  }, [pingAttempt, router, source]);
+  }, [hasAccess, pingAttempt, router, source]);
 
   const retryPing = useCallback(() => setPingAttempt((current) => current + 1), []);
 
@@ -100,6 +104,14 @@ export default function RoleScreen() {
       setPingState({ kind: "error", message: getErrorMessage(error) });
     }
   }, [router]);
+
+  if (!hasAccess) {
+    return (
+      <Screen contentStyle={styles.screen}>
+        <Text style={styles.status}>Verific codul de acces…</Text>
+      </Screen>
+    );
+  }
 
   return (
     <Screen contentStyle={styles.screen}>
