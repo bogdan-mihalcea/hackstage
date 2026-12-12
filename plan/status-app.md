@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 11:00
+Actualizat: sâm. 12 dec., 11:25
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -9,10 +9,10 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 ## Făcut
 - `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript. `node_modules` instalat, `package-lock.json` în Git (10:45).
 - T2 · `app/src/api/types.ts` + 15 fixture-uri JSON în `app/src/fixtures/` (cele 5 scenarii din `plan/10`), pe `main` (61c646b). Verificat: JSON valid, `tsc` trece. Numele nefixate de `plan/03` sunt în `app/src/fixtures/README.md`, de confirmat cu W.
+- T1 · module native, permisiuni fără microfon (verificat în `Info.plist`), build de dezvoltare pe simulatorul „iPhone 18 Pro” (b0574c4, 55dd8d9). Build-ul pe telefonul fizic: nefăcut, lipsește certificatul de semnare.
+- T3 · accesul la demo, clientul API cu comutatorul „date de probă / server”, ecranul rolului cu ping, lista pieselor (eacc964, a268437, b3fe016), după consultul Astra. Verificat pe simulator, pe date de probă: acces → rol → piese → lot (provizoriu) → înapoi. Pe server: doar eroarea 404 afișată corect; 401 și ping-ul real sunt **neverificate** (serverul lui W nu răspundea la 11:15).
 
 ## În lucru
-- T1 · module native + configurare permisiuni + build-ul local de iOS (Android scos la 10:52) — Luna, checkout comun, pornit 10:48, comite local pe `main` fără push — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3Ab094dbd8-5653-4718-823f-e83015891b7f`
-- T3 · accesul la demo (HTTP Basic în secure store), clientul API cu comutatorul „date de probă / server”, ecranul rolului cu `/api/ping`, lista pieselor — Luna, worktree, pornit 10:58 — `taskId`: `node:delegated-task:command%3Amcp%3A7a57a560-c846-4063-9538-db7ffeaa33f4%3Adelegate-task%3A3d53bd40-0633-4e9e-bd32-a8a38e408f3c`. Înainte de merge: consult Astra pe partea de acces/parolă (zonă riscantă, AGENTS.md).
 
 ## Urmează (în ordine)
 2. T4 · Ecranul de probă: captura locală fără sunet + piesa, trimiterea prin ruta de probă a lui W, salvarea în galerie, selectorul de sistem (decizia 13:30).
@@ -26,10 +26,14 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Forma rutei de probă de la W (calea și câmpurile), pentru T4.
 
 ## Buguri și riscuri cunoscute
+- 11:15 · Tunelul ngrok al lui W întoarce 404 (pagina ngrok), la fel `http://seed.test/api/ping`. De reverificat accesul real (401 → „Cod de acces greșit”, 200 → ecranul rolului) când serverul e sus.
+- iOS oferă „Save Password?” la ieșirea de pe ecranul de acces, chiar cu `textContentType` schimbat. Se închide cu „Not Now”; de tastat accesul înainte de oglindire.
+- Fixture-urile au adrese media pe `seed.example`: în modul „date de probă” posterele și clipurile nu se pot încărca.
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 - La 10:45: iPhone-ul e văzut („available (paired)”), Android-ul nu (`adb devices` gol). `security find-identity -p codesigning` arată 0 identități de semnare: de verificat Apple ID-ul în Xcode.
 
 ## Decizii (câte un rând)
+- 11:25 · Culorile aplicației sunt cele din `web/resources/css/app.css` (`app/src/theme.ts`).
 - 11:30 · **Design:** aplicația se inspiră din web (studioul lui W: culori, fonturi, ton), iar pentru revizuirea ecranelor folosim skillul `apple-design` (github.com/dickwu/apple-design-skill, MIT, commit 244c446). E instalat local în `.claude/skills/apple-design/` și e în afara Git, fiindcă include textul ghidurilor Apple, care nu e sub MIT. Implementatorii îl citesc de la calea absolută `/Users/bogdan/Dev/Personal/hackstage/.claude/skills/apple-design/SKILL.md`. De declarat la predare ca unealtă AI de design.
 - 11:20 · Inspectorul de rețea al build-ului de dezvoltare e oprit (`app/plugins/withoutDevNetworkInspector.js`). De ce: trimitea spre Metro toate antetele, inclusiv parola de acces (consult Astra).
 - 11:15 · Serverul de construcție e tunelul ngrok al lui W (`https://reboot-antitoxic-tux.ngrok-free.dev`), pus în `app/src/config.ts`; cererile poartă antetul `ngrok-skip-browser-warning`. La hostingul stabil se schimbă doar constanta.
