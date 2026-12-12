@@ -54,9 +54,11 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 - **Importul piesei din link, pe `main` (17:20).** `POST /songs/import` (404 dacă `SEED_LINK_IMPORT` e oprit sau cererea nu e a echipei), bifă de drepturi obligatorie, comutator „Fișier audio” / „Link” în studio. YouTube și YouTube Music: se păstrează doar id-ul videoclipului. Spotify și Apple Music: titlul și artistul se iau de pe paginile lor publice, apoi primul rezultat din căutarea pe YouTube; pagina piesei arată videoclipul ales și „găsit prin căutare”. Limite: 10 minute, 60 MB. Piesa importată e `is_stage` (doar echipa). Coloană nouă `songs.import_source`. Verificat de orchestrator cu un link Apple Music real, prin formular: descărcare ~12 s, transcriere ~20 s, `versuri` în 32 s, 62 de rânduri; piesa de probă a fost ștearsă. Formularul în modul „Link” n-a fost apăsat într-un browser de orchestrator (ruta a primit cererea prin curl). Pornit doar în `.env`-ul local.
 
+- **Lotul, corectura și aprobarea în studioul web, pe `main` (17:35).** Pagina piesei arată cele șase clipuri pe fragmente, cu eticheta AI ca text, comutare între versiuni, corectură în cuvinte cu „Ce am înțeles”, aprobare cu linkul kitului și cod QR (biblioteca `qrcode`, MIT — de trecut la licențe). Folosește API-ul existent. Implementatorul a făcut fluxul real pe piesa 1 (corectură, refuz, aprobare, reîncărcare); orchestratorul a văzut capturile la 1440 și 390 px și a rulat verificările (245 de teste). Linkul kitului se construiește acum pe `SEED_PUBLIC_URL` (adresa tunelului, în `.env`-ul local), ca QR-ul afișat pe laptop să meargă de pe telefon; verificat: pagina kitului răspunde 200 prin tunel. QR-ul nu a fost scanat cu un telefon.
+
 ## În lucru
 
-- **Lotul, corectura și aprobarea în studioul web** (cererea lui W, 17:25: „partea de admin trebuie să fie și pe web”), delegat la 17:26, `taskId` `node:delegated-task:command%3Amcp%3A5a9e00f7-5c3c-4028-90fb-605f003fc1ed%3Adelegate-task%3A1f93ea44-f9eb-4dc8-bde7-b7aed90b8705`. Doar pagina `songs/Show.vue` și componente noi în `resources/js/components/studio/`; folosește API-ul existent, fără schimbări pe server. Probele reale se fac doar pe piesa 1.
+- **Versuri căutate pe internet înainte de Whisper** (cererea lui W, 17:35: cuvintele transcrise sunt greșite), delegat la 17:35, `taskId` `node:delegated-task:command%3Amcp%3A5a9e00f7-5c3c-4028-90fb-605f003fc1ed%3Adelegate-task%3A3ef32d0f-550c-4d92-8efe-a7ac1836b164`. Sursa: LRCLIB (API public, fără cheie); textul scris devine adevărul, timpii vin din alinierea Whisper pe sunetul real, cu timpii sincronizați din LRCLIB ca rezervă. `SEED_LYRICS_LOOKUP` (implicit oprit), `lyrics_source = 'internet'`, comanda `seed:refresh-lyrics {song}`. După el: orchestratorul rulează comanda pe piesa 3 și regenerează lotul.
 - **Piesa de scenă e încărcată (17:05): piesa 3, „Jackpot” / The Motans, `is_stage`.** Sunet luat de pe YouTube la cererea lui W, încărcat prin formularul din studio fără LRC, transcris cu Whisper (63 de rânduri, ~25 s), lot cu AI (`codex`) gata în 31 s: fragmentele `vers` 102,76–111,14 și `refren` 119,5–132,5. Contul `demo` primește 404. **Versurile transcrise au greșeli**: W le corectează în „Verifică versurile” (`/songs/3`, prin tunel, cu contul echipei) sau dă versurile scrise; apoi lotul se regenerează. Imaginile sunt tot cele generate cu AI.
 
 ## Urmează
@@ -126,6 +128,7 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 - GSAP 3.15 (cu ScrollTrigger): licența standard „no charge” a GSAP, nu MIT.
 - Imaginile primei pagini: generate cu AI (Codex), de declarat ca atare.
 - ngrok: serviciu extern, folosit ca tunel.
+- `qrcode` (npm): MIT, codul QR din studioul web. LRCLIB: serviciu extern pentru versuri (dacă rămâne pornit).
 - mlx-whisper și modelul Whisper large-v3-turbo: MIT (transcriere locală). yt-dlp: Unlicense (unealtă rulată de mână, nu e în cod). Codex CLI: unealtă externă, pentru apelurile AI.
 
 ## Adresa demo
