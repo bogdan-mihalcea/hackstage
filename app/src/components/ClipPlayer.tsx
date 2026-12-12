@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
@@ -33,6 +33,10 @@ function Placeholder() {
 }
 
 export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
+  // Explicit size: a full-width 9:16 frame would fill the whole screen.
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const frameHeight = Math.round(Math.min(windowHeight * 0.52, ((windowWidth - 2 * theme.spacing.md) * 16) / 9));
+  const frameStyle = [styles.frame, { height: frameHeight, width: Math.round((frameHeight * 9) / 16) }];
   const player = useVideoPlayer(null, (instance) => {
     instance.loop = false;
     instance.muted = false;
@@ -71,12 +75,12 @@ export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
     return () => { active = false; };
   }, [player, posterUrl, retry, validVideoUrl, videoUrl]);
 
-  if (!validVideoUrl) return <View style={styles.frame}><Placeholder /></View>;
+  if (!validVideoUrl) return <View style={frameStyle}><Placeholder /></View>;
 
   const errorMessage = requestError ?? (status === "error" ? playerError?.message ?? "Clipul nu s-a putut încărca." : null);
   if (errorMessage) {
     return (
-      <View style={styles.frame}>
+      <View style={frameStyle}>
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.errorOverlay}>
           <Text accessibilityRole="alert" style={styles.stateText}>{errorMessage}</Text>
@@ -95,7 +99,7 @@ export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
 
   if (!headersReady || status === "idle" || status === "loading") {
     return (
-      <View style={styles.frame}>
+      <View style={frameStyle}>
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.loadingOverlay}>
           <ActivityIndicator color={theme.colors.violet} />
@@ -106,7 +110,7 @@ export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
   }
 
   return (
-    <View style={styles.frame}>
+    <View style={frameStyle}>
       <VideoView
         accessibilityLabel="Previzualizarea clipului"
         contentFit="contain"
@@ -120,8 +124,7 @@ export function ClipPlayer({ videoUrl, posterUrl }: ClipPlayerProps) {
 
 const styles = StyleSheet.create({
   frame: {
-    width: "100%",
-    aspectRatio: 9 / 16,
+    alignSelf: "center",
     overflow: "hidden",
     borderRadius: theme.radii.md,
     borderWidth: 1,

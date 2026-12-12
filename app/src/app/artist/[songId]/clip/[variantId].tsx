@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -182,6 +182,7 @@ export default function ArtistClipScreen() {
   const mounted = useRef(false);
   const activeRequestId = useRef<string | null>(null);
   const approveInFlight = useRef(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const redirectForAccess = useCallback(() => {
     if (accessRedirected.current) return;
@@ -241,6 +242,8 @@ export default function ArtistClipScreen() {
           setInstruction("");
           setSelectedVersionId(response.version_id);
           setRejection(null);
+          // The new version and "Ce am înțeles" sit at the top; the form is at the bottom.
+          scrollRef.current?.scrollTo({ y: 0, animated: true });
           await refetch();
           return;
         }
@@ -326,7 +329,6 @@ export default function ArtistClipScreen() {
 
   const openKit = () => {
     if (!variant) return;
-    // The kit route lands in a parallel task.
     router.push({ pathname: "/artist/[songId]/kit/[variantId]", params: { songId: String(songId), variantId: String(variant.id) } } as never);
   };
 
@@ -355,6 +357,7 @@ export default function ArtistClipScreen() {
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View style={styles.flex}>
             <ScrollView
+              ref={scrollRef}
               automaticallyAdjustKeyboardInsets
               contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
@@ -431,7 +434,7 @@ export default function ArtistClipScreen() {
                           </View>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`${keptExpanded ? "Ascunde" : "Arată"} ${changes.kept.length} elemente păstrate neschimbate`}
+                            accessibilityLabel={`${keptExpanded ? "Ascunde" : "Arată"} ${changes.kept.length} ${changes.kept.length === 1 ? "element păstrat neschimbat" : "elemente păstrate neschimbate"}`}
                             accessibilityState={{ expanded: keptExpanded }}
                             onPress={() => setKeptExpanded((value) => !value)}
                             style={({ pressed }) => [styles.expandButton, pressed && styles.pressed]}
