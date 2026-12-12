@@ -13,11 +13,13 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T3 · accesul la demo, clientul API cu comutatorul „date de probă / server”, ecranul rolului cu ping, lista pieselor (eacc964, a268437, b3fe016), după consultul Astra. Verificat pe simulator, pe date de probă: acces → rol → piese → lot (provizoriu) → înapoi. Pe server: doar eroarea 404 afișată corect; 401 și ping-ul real sunt **neverificate** (serverul lui W nu răspundea la 11:15).
 
 ## În lucru
+- T6 · ecranul lotului pe date de probă (carduri, stări, polling la 2 s, timpii lotului, „Aprobă”, „Generează alt lot”) — Luna, checkout comun, pornit 11:27, comite local fără push — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A534cc51b-dddc-4940-93d8-a4ac92b0d37c`
 
 ## Urmează (în ordine)
 2. T4 · Ecranul de probă: captura locală fără sunet + piesa, trimiterea prin ruta de probă a lui W, salvarea în galerie, selectorul de sistem (decizia 13:30).
 3. T5 · Redarea unui MP4 de pe server cu antetul de acces și derulare (controlul 12:30); rezerva: descărcare în cache.
-4. T6 · Ecranul lotului pe fixture-uri.
+4. T7 · Ecranul clipului: player, pastile de versiuni, „De ce acest fragment”, „Ce am înțeles”, „Compoziția”, corectura cu cipuri, „Aprobă”.
+5. T8 · Ecranul kitului cu QR.
 
 ## Ce aștept de la oameni
 - Linkul HTTPS stabil al serverului (de la W) și utilizatorul + parola de hosting (se tastează pe telefon, nu intră în repo).
