@@ -29,16 +29,19 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T17 · patru variante de iconiță generate cu unealta de imagini din Codex, pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nepuse pe `main`: `app/assets/brand/candidates/ai-{a,b,c,d}.png`, planșa `contact-sheet.png`, `README.md` cu prompturile. Iconița actuală e neschimbată. M a lăsat alegerea la orchestrator: rămâne iconița vectorială (vezi deciziile); variantele generate rămân doar pe ramură.
 
 ## În lucru
-- T18 · textele din `app/docs/texte.md` aplicate pe toate ecranele în afară de lot și clip, textele de permisiune din `app.json` și localizarea `ro` a proiectului iOS; rândurile SHARED rămân neschimbate — Luna, worktree, pornit 14:17 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A578c09b1-af19-4488-be53-596ecf1ec807`
-- T19 · lotul cu carduri mari 9:16 derulate orizontal (fără „Aprobă”/„Corectează” pe card), clipul cu o bară de jos plutitoare și corectura într-un panou nativ, schelete la încărcare, plus textele din secțiunile 3.4 și 3.5 — Luna, worktree, pornit 14:17 — `taskId`: `node:delegated-task:command%3Amcp%3A42bd0440-f701-4d02-98a0-7c024874c12b%3Adelegate-task%3A64800842-c15c-4e53-a898-cfb27807b1fd`
+- MW1 · nucleul kitului pe server: `kits` (copia fixă), `kit_opens`, schema `fan_clips`, `IssueKit`, `POST /api/k/{token}/open`, fișierele kitului cu `Range`, comanda `seed:demo-kit` — Luna, checkout-ul comun (`web/`), pornit 14:55 — `taskId`: `node:delegated-task:command%3Amcp%3Ae5b17a3a-25aa-4bfd-9217-99bc691cfb3b%3Adelegate-task%3A05517173-e022-4382-911c-b197e4422243`
+- MW2 · randarea clipului fanului (FFmpeg: rotație, HDR → SDR, 30 fps, 1080x1920, fragmentul, versurile pe rând, eticheta AI, poster) și fontul Bricolage cu OFL în `web/resources/fonts/` — Luna, worktree, pornit 14:55 — `taskId`: `node:delegated-task:command%3Amcp%3Ae5b17a3a-25aa-4bfd-9217-99bc691cfb3b%3Adelegate-task%3A46c850df-936c-4ac5-a8eb-6e9ede55a2b3`
+- Două sarcini pe aplicație, pornite înainte de 14:20, încă active la 14:55: textele copywriterului (worktree `t3/apply-app-copy-deck`) și ecranele artistului refăcute nativ (worktree `t3/rebuild-artist-screens-native`).
+- T17 · variantele de iconiță sunt gata pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nemutate pe `main`; așteaptă alegerea lui M.
 
 ## Urmează (în ordine)
-1. După T18 și T19: verificarea fiecărei stări pe simulator (lot pe jumătate montat, clip v1/v2, corectură acceptată și respinsă, aprobare), apoi rândurile SHARED din lista de texte, după ce răspund M și W.
-2. Apoi ecranele fanului (invitație, filmare, clipul gata) și camera, în același limbaj; ecranul rolului și cel de acces.
-3. Build nativ nou pe telefonul lui M, o singură dată, după T18: iconița aleasă de M, ecranul de pornire, aspectul întunecat, textele de permisiune și limba română a controalelor de sistem.
-4. Proba cu text mărit (Dynamic Type) și VoiceOver pe ecranele demo-ului.
-5. Cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile, scanarea QR pe telefon.
-6. Build-ul Release pentru demo, pe ambele iPhone-uri.
+1. MW3 · `POST /api/k/{token}/fan-clips` (cu `request_id`), jobul RenderFanClip pe coada `priority`, `GET /api/fan-clips/{id}` cu adrese semnate legate de cheia de fan, `consent`, `saved`, `share`; testul „telefonul B nu vede clipul lui A”.
+2. Aplicația pe serverul local al lui M (`seed:demo-kit`): tot drumul fanului pe server, pe simulator.
+3. MW4 · campaniile: tabelele, `campaign` în `open`, `entry` pe clip, `POST /api/fan-clips/{id}/entry`, pagina organizatorului `/campaigns/{id}` cu drumul prin kit, validarea și tragerea la sorți.
+4. MW5 · invitația din browser `/k/{token}` (încărcarea unui fișier, descărcarea, acordul, campania deasupra).
+5. A1 · în aplicație: premiul pe invitație și „Intră în concurs” cu codul, după „Clipul tău e gata”.
+6. Legătura cu W: `IssueKit` chemat la aprobare; apoi demo-ul cap-coadă pe serverul lui W.
+7. Build-ul Release pentru demo, pe ambele iPhone-uri.
 
 ## Ce aștept de la oameni
 - De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.

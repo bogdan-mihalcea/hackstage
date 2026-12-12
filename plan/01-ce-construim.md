@@ -11,6 +11,8 @@
 
 Cele două se construiesc în paralel, de la 10:00: un coleg pe web și server (**W**), celălalt pe aplicație (**M**). **Demo-ul se face în aplicație, implicit pe două telefoane** (vezi [10-aplicatia-mobila.md](10-aplicatia-mobila.md)).
 
+**Campania cu premii (adăugată sâmbătă, 14:50):** un partener (festivalul, casa de discuri sau un brand) pune un premiu peste kit. Fanul își face clipul, îl postează, trimite linkul postării și primește un cod de concurs. Organizatorul validează înscrierile și trage la sorți câștigătorii, iar pagina lui arată drumul prin kit cu cifre măsurate. În produs, kitul stă pe pagina artistului din aplicația festivalului, ca link sau webview. Exemplul din pitch e o aplicație de festival ca a NIBIRU, pomenită doar verbal (vezi [08](08-demo-si-pitch.md)).
+
 Slogan: **„Seed‑ul nostru, feed‑ul vostru.”**
 
 Culorile au sens fix în toată aplicația: **lime = artistul**, **violet = AI-ul**, **roz = fanii**.
@@ -55,6 +57,8 @@ Ordinea de construcție urmează nivelurile. Treci la nivelul următor doar cân
 | Clipul fanului | aplicație (M) + server (W) | Scanare în aplicație, camera aplicației fără sunet (sau selectorul de sistem, pe telefonul care nu trece proba), numărătoare de 3 s, piesa se aude, rândul curent pe ecran, montaj pe server, salvare în galerie. |
 | Eticheta AI | server (W) | Vizibilă pe imagine; în metadate, ca măsură suplimentară. |
 | Build-urile de demo | aplicație (M) | Build de release pe telefoanele de scenă și APK semnat pentru predare. Dacă APK-ul complet nu trece testul de instalare, predarea se face cu invitația din browser. |
+| Invitația din browser | server + web (M) | `/k/{token}`: fanul fără aplicație ascultă, încarcă filmarea, își descarcă clipul. E și prototipul de predare (fără APK) și forma în care kitul intră în aplicația unui partener. Urcată din nivelul 2. |
+| Campania cu premii | server + web + aplicație (M) | Premiul peste kit, înscrierea cu linkul postării și codul de concurs, pagina organizatorului cu drumul prin kit, validarea și tragerea la sorți (vezi [03](03-date-si-fluxuri.md)). |
 | Formularul „Piesă nouă” | studioul web (W) | Titlu, artist, audio, LRC, imagini. Vine după ce drumul de pe telefon e verde. |
 | Verificarea versurilor | studioul web (W) | Text, timpi, Refren/Strofă, ascultare pe rând. Vine după ce drumul de pe telefon e verde. |
 

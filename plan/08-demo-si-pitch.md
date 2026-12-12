@@ -2,11 +2,49 @@
 
 ## Mesajul într-o frază
 
-**Seed transformă o piesă în clipuri pe care artistul le controlează în cuvintele lui, iar fanii le duc mai departe cu propria filmare.**
+**Seed transformă o piesă în clipuri pe care artistul le aprobă în cuvintele lui și într-un kit cu care fiecare fan își face propriul clip, cu sunetul din studio. Un festival sau o casă de discuri pune un premiu peste kit și vede, cu cifre măsurate, câți fani au făcut și au postat clipuri.**
 
 Slogan: „Seed‑ul nostru, feed‑ul vostru.”
 
-**Formatul:** dacă suntem selectați, regulamentul dă maximum 4 minute de prezentare, urmate de cel mult 3 minute de întrebări. Împărțirea e a noastră: 1 minut de context și 3 minute de demo. Prezentările încep duminică la 11:00 și continuă până la ultima echipă.
+**Formatul:** dacă suntem selectați, regulamentul dă maximum 4 minute de prezentare, urmate de cel mult 3 minute de întrebări. Împărțirea (actualizată sâmbătă, 14:50): 35 s de context, aproximativ 2:15 de demo, 45 s de folosire reală și 25 s de cifre și pași următori. Prezentările încep duminică la 11:00 și continuă până la ultima echipă.
+
+## Cum ne notează juriul și ce îi arătăm pentru fiecare criteriu
+
+Regulamentul, Art. 6: fiecare jurat dă note de la 1 la 4 pe fiecare criteriu; fără o medie ponderată de 2,5 nu se dă premiu. Înainte de demo, o echipă de evaluatori trece pe la echipe în timpul construcției și alege cel mult 11 pentru scenă, deci trebuie să avem oricând ceva care merge și 20 de secunde de poveste.
+
+| Criteriul | Ce înseamnă (Art. 6.2) | Ce le arătăm |
+|---|---|---|
+| **Impact 30%** | Cât crește audiența, implicarea sau vizualizările, ori cât îmbunătățește serviciul pentru artiști | Fiecare fan devine creator pe piesă; campania aduce clipuri postate, iar drumul prin kit e măsurat cap-coadă. Cifrele sunt doar cele măsurate la eveniment |
+| **Funcționalitate 25%** | Cât de bine merge prototipul, în demo-ul live | Drumul live: corectură → aprobare → scanare → filmare → MP4 salvat → înscriere în concurs → pagina organizatorului |
+| **Originalitate 20%** | Noutatea ideii | Corectura în cuvinte, cu „Ce am înțeles”; clipul fanului cu sunetul din studio în loc de sunetul de la telefon; premiul legat de un clip făcut pe piesă |
+| **Aplicabilitate 15%** | Cât de realist se implementează în industrie | Pentru partener e un link sau un webview pe pagina artistului; fără aplicație nouă pentru fani, fără cont, fără date de contact |
+| **Prezentare 10%** | Claritatea pitch-ului și a demo-ului | O singură poveste („ziua lansării” + festivalul), un singur exemplu care se vede |
+
+**Provocarea „Jackpot”** de pe hackstage.ai cere exact asta: *„Automated content for artists”*, adică clipuri în stil UGC pentru artiști și piesele lor, făcute automat pentru TikTok și Instagram. O spunem în prima frază.
+
+**Juriul** e format din oameni de la casa de discuri (CEO, marketing, distribuție), de la festival (Beach, Please! / NIBIRU), un artist, fondatori de aplicații de consum și oameni de tehnologie. Vorbim întâi omului de marketing al casei de discuri și artistului, apoi festivalului.
+
+## Folosirea reală (ce spunem în cele 45 de secunde)
+
+**Cui îi folosește:**
+
+- **Casa de discuri:** la fiecare lansare primește un lot de clipuri verticale în formate de TikTok, aprobat de artist de pe telefon, fără editor. Kitul face din fani creatori pe piesă. În industrie, asta se numește „seeding” și se plătește creatorilor; cu Seed, piesa se seamănă singură.
+- **Artistul:** controlul. Corectează în cuvintele lui, nimic nu pleacă fără aprobarea lui, iar fiecare clip poartă eticheta AI.
+- **Festivalul:** pe pagina fiecărui artist din line-up, în aplicația festivalului, apare „Fă-ți clipul pe piesa lui”, cu premii: abonamente, upgrade-uri, vouchere. Plătește în bilete, nu în reclame, și vede ce a primit.
+- **Brandul:** premiul e voucherul lui, iar campania vine cu cifre măsurate (provocarea „Brand Partnerships”).
+- **Fanul:** fără cont și fără montaj. Primește un clip care arată bine, cu sunetul curat din studio, și o șansă la premiu.
+
+**Exemplul din pitch: o aplicație de festival, ca a NIBIRU.** Îl pomenim **doar verbal**, ca scenariu: fără logo, fără ecrane cu numele lor și fără să spunem că am vorbit cu ei. În produs, partenerul se numește „Festival demo”.
+
+1. **Înainte:** la anunțul line-up-ului, fiecare artist primește un kit pe pagina lui din aplicație. Fanii fac clipuri pe piesele lui și le postează. Dintre înscrierile validate se trag la sorți abonamente. Line-up-ul se promovează prin clipurile fanilor.
+2. **În timpul festivalului:** QR-ul apare pe ecranele de lângă scenă, între concerte. Fanul filmează atmosfera, nu scena, fiindcă sunetul e piesa din studio. Clipul e gata înainte să plece de la scenă.
+3. **După:** clipurile cu acord de afișare intră pe zid și în materialul de după festival, iar casa de discuri vede pe ce piese au făcut fanii cele mai multe clipuri.
+
+**Cum se integrează:** kitul e un link. Se deschide în browser sau într-un webview din aplicația partenerului, fără aplicația Seed și fără cont. Aplicația Seed e pentru artist și pentru casa de discuri. Ca pas următor, înscrierea se leagă de contul fanului din aplicația partenerului.
+
+**Cine plătește (fără prețuri, nu le-am testat):** casa de discuri sau managementul, cu un abonament pe artist; festivalul sau brandul, pe campanie. Fanul nu plătește.
+
+**Bucla:** fiecare clip postat poartă piesa, artistul și eticheta AI. Campania aduce fani noi la kit, iar pagina organizatorului arată drumul prin kit.
 
 **Demo-ul se face în aplicația Seed, implicit pe două telefoane:** unul e al artistului, celălalt al fanului. Dacă sâmbătă a trecut altă configurație, scena, repetițiile și video-ul de rezervă o urmează pe aceea.
 
@@ -32,18 +70,22 @@ Corectura are 60 de secunde în scenariu, iar o corectură agățată le poate m
 
 Apelul de corectură trece singur pe rezerva cu reguli după 20 de secunde (vezi [03](03-date-si-fluxuri.md)), Dacă regula înțelege cererea, versiunea poartă „AI simulat”. Dacă o respinge, trecem pe înregistrare.
 
-## Scenariul de 3 minute (configurația implicită: doi colegi, două telefoane, un laptop la proiector)
+## Scenariul de 4 minute (configurația implicită: doi colegi, două telefoane, un laptop la proiector)
 
-**Deschidem pe un lot generat mai devreme, la eveniment, și o spunem.** Live rămân corectura, aprobarea, deschiderea kitului (prin scanare, în configurația implicită), filmarea și salvarea: acolo e produsul.
+**Deschidem pe un lot generat mai devreme, la eveniment, și o spunem.** Live rămân corectura, aprobarea, deschiderea kitului (prin scanare, în configurația implicită), filmarea, salvarea și înscrierea în concurs: acolo e produsul.
 
 | Timp | Ce se întâmplă | Ce spunem |
 |---|---|---|
-| **0:00–0:30 · Propunerea AI** | Telefonul artistului, în aplicație, pe piesa proprie. Lotul e deja generat; în antet scrie cât a durat („Lot: N clipuri în M:SS”). Arătăm clipurile lotului și deschidem POV-ul pe tot ecranul. | „Lotul l-am generat aici, mai devreme. Clipurile sunt verticale, așa că artistul le vede pe telefon, cum le va vedea publicul. Sunt două momente din piesă: un vers pe care l-ai trimite cuiva și intrarea refrenului.” |
-| **0:30–1:30 · Corectura** | Colegul 1 scrie în aplicație: „Înlocuiește doar cadrul din primul plan cu … Păstrează restul.” Pe ecran: **Ce am înțeles**. Cadrul 1 e schimbat, iar celelalte elemente sunt neatinse. v2 se randează live. Compară v1 cu v2 și aprobă. Apare „Corectat și aprobat în M:SS”, apoi QR-ul. | „Artistul nu editează video. Spune ce vrea, iar AI-ul schimbă doar asta. Decizia rămâne a lui.” |
-| **1:30–2:35 · Fanul** | Trecem pe fereastra celui de-al doilea telefon. Colegul 2 deschide Seed, atinge „Scanează un kit” și scanează QR-ul de pe telefonul artistului. Filmează 5 secunde un obiect, cu piesa auzindu-se. Clipul vine montat; îl redă și îl salvează în galerie. Apoi bifează acordul de afișare. | „În aplicația Seed, fanul scanează codul și filmează. Fără cont, fără să știe să editeze. Sunetul din clip e piesa din studio, nu ce a prins telefonul.” |
-| **2:35–3:00 · Rezultatul** | Pe două telefoane arătăm cele două ferestre alăturate: versiunea aprobată pe telefonul artistului și clipul fanului pe al doilea. Pe un singur telefon încheiem pe MP4-ul fanului salvat. Dacă pagina de rezultat există, o arătăm pe laptop. | „O piesă, mai multe povești. Fiecare clip poartă eticheta AI pe care o vedeți pe imagine.” |
+| **0:00–0:35 · Problema** | Laptopul, cu prima pagină a lui W ca fundal. | „La festivaluri, toată lumea filmează, dar clipurile au sunet spart și nu duc piesa nicăieri. Între timp, casele de discuri plătesc creatori ca să pornească o piesă pe TikTok. Am construit pentru provocarea Jackpot: Seed face clipuri pentru artist și face din fiecare fan un creator pe piesa lui.” |
+| **0:35–1:00 · Lotul** | Telefonul artistului, în aplicație. Lotul e deja generat; în antet scrie cât a durat („Lot: N clipuri în M:SS”). Deschidem POV-ul pe tot ecranul. | „E ziua lansării. Lotul l-am generat aici, mai devreme: clipuri verticale, în formatele care merg pe TikTok, din două momente ale piesei.” |
+| **1:00–1:45 · Corectura** | Colegul 1 scrie: „Înlocuiește doar cadrul din primul plan cu … Păstrează restul.” Pe ecran: **Ce am înțeles**. v2 se randează live. Compară, aprobă, apare QR-ul. Pe laptop, organizatorul pornește campania kitului: „2 abonamente”. | „Artistul nu editează video. Spune ce vrea, iar AI-ul schimbă doar asta. Decizia rămâne a lui. Festivalul pune un premiu peste clipul aprobat.” |
+| **1:45–2:50 · Fanul** | Al doilea telefon: „Scanează un kit” → invitația, cu premiul deasupra → filmează 5 s un obiect, cu piesa auzindu-se → clipul vine montat → îl salvează → „Intră în concurs” arată unde se lipește linkul postării și codul de concurs. | „Fără cont și fără montaj. Sunetul e piesa din studio, nu ce a prins telefonul. Fanul postează, lipește linkul și primește un cod; cu el își ridică premiul.” |
+| **2:50–3:35 · Folosirea reală** | Laptopul: pagina organizatorului, cu drumul prin kit și înscrierile. | Exemplul cu aplicația de festival, „ca a NIBIRU”: înainte, în timpul și după festival (vezi „Folosirea reală”). Cine plătește. |
+| **3:35–4:00 · Cifrele și pașii următori** | Pagina organizatorului rămâne pe ecran. | Doar cifre măsurate la eveniment (timpii, drumul prin kit, mini-pilotul dacă a rulat). „Seed‑ul nostru, feed‑ul vostru.” |
 
-Nu avem nevoie de participanți externi, de postări reale sau de feedback de la public.
+**Postarea nu se face live:** durează prea mult. Arătăm ecranul de înscriere și spunem ce face fanul. Înscrierile de pe pagina organizatorului sunt cele reale de la eveniment și le prezentăm ca atare. Dacă nu există niciuna, arătăm doar drumul prin kit.
+
+Pentru demo nu avem nevoie de participanți externi. Mini-pilotul (participanți care sunt de acord, obiecte filmate, fără date de contact) e un plus: dacă rulează, cifrele lui apar pe pagina organizatorului și le spunem ca atare.
 
 **Spunem doar ce a rulat cu adevărat:**
 
@@ -88,6 +130,11 @@ Nu avem nevoie de participanți externi, de postări reale sau de feedback de la
 | „Marcarea AI?” | Eticheta e vizibilă pe fiecare clip: „Montaj asistat de AI” sau, cu imagini generate, „Conține imagini generate cu AI”. Metadatele MP4 sunt o măsură suplimentară. Nu e o certificare juridică sau de platformă. |
 | „Datele fanilor?” | Filmarea servește doar clipului lui și nu ajunge la furnizorul AI. Pe ecranul demo apare doar dacă fanul bifează acordul, iar implicit căsuța e debifată. Nu cerem cont sau @ de rețea socială, iar aplicația nu citește identificatori de dispozitiv. |
 | „Ce măsurați?” | Scanări, filmări trimise și clipuri gata. „Scanări” înseamnă doar kituri deschise prin QR; cele deschise din buton sau din link sunt „deschideri”. Descărcările și apăsările pe Distribuie le pomenim doar dacă rutele care le numără există. Nu declarăm postări sau audiență pe baza unui buton. |
+| „Clipul postat contează la sunetul piesei pe TikTok?” | Nu controlăm cum recunoaște platforma piesa și nu promitem asta. Măsurăm drumul prin kit, până la linkul postării trimis la concurs. Legătura cu sunetul oficial al piesei e un pas următor, prin integrările platformelor. |
+| „De ce ar plăti un festival?” | Pentru un premiu primește clipuri postate pe piesele din line-up și vede exact câte: deschideri, clipuri, înscrieri, validate. Nu dăm costuri pe clip: nu le-am măsurat. |
+| „Cum verificați postarea?” | În prototip, organizatorul deschide linkul și validează de mână. Tragerea la sorți se face doar dintre înscrierile validate. Ca orice campanie promoțională, concursul are regulament. |
+| „Ce date luați de la fani?” | Niciun cont și nicio dată de contact. La înscriere, fanul trimite doar linkul postării, care conține numele contului, și o spunem pe ecran. Premiul se ridică cu codul de concurs. |
+| „De ce filmează fanul atmosfera, nu scena?” | Sunetul clipului e piesa din studio, deci buzele artistului n-ar fi sincron. Atmosfera, lumina și oamenii merg perfect pe piesă. |
 | „Ce urmează?” | Aplicația în magazine și conturi de artist; integrări cu surse autorizate (fișierele casei de discuri); clipuri din videoclipul oficial, cu artistul urmărit în cadru; porțiunea aleasă liber; versuri aliniate pe voce pentru rap rapid; un pilot cu un festival (scenariu, nu parteneriat). |
 | „Ale cui sunt drepturile asupra proiectului?” | Seed rămâne al echipei și poate fi comercializat, cu respectarea drepturilor asupra materialelor terților. Organizatorul are o opțiune de 12 luni pentru o licență neexclusivă, doar pentru uz intern, la 1.000 € brut pe proiect, dacă o exercită. |
 
