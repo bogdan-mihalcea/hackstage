@@ -330,7 +330,7 @@ export default function FanClipResultScreen() {
 
   if (!hasAccess) {
     return (
-      <Screen contentStyle={styles.screen} headerInset>
+      <Screen contentStyle={styles.loadingScreen} headerInset>
         <DoneToolbar onPress={handleDone} />
         <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.pink} />
       </Screen>
@@ -526,8 +526,11 @@ function Heading() {
 }
 
 const styles = StyleSheet.create({
+  loadingScreen: {
+    paddingBottom: 0,
+  },
   screen: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 0,
     paddingVertical: 0,
   },
   scrollView: {
@@ -535,6 +538,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
@@ -586,6 +590,7 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     gap: theme.spacing.sm,
+    marginHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.md,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,

@@ -34,8 +34,14 @@ function resolveEntry(value: string | undefined): KitEntry {
 }
 
 function displayError(error: unknown): string {
-  if (error instanceof ApiRequestError) return error.message;
-  return "Ceva nu a mers. Încearcă din nou.";
+  if (error instanceof ApiRequestError) {
+    const { status } = error;
+    if (status === 404) return "Kitul nu există sau nu mai e valabil.";
+    if (status !== undefined && status >= 400 && status < 500 && status !== 408) {
+      return error.message;
+    }
+  }
+  return "Nu pot deschide kitul acum. Încearcă din nou.";
 }
 
 function isAccessError(error: unknown): boolean {
@@ -112,7 +118,7 @@ export default function FanKitInvitationScreen() {
 
   if (!hasAccess) {
     return (
-      <Screen contentStyle={styles.screen} headerInset>
+      <Screen contentStyle={styles.loadingScreen} headerInset>
         <StateView kind="loading" label="Verific accesul…" />
       </Screen>
     );
@@ -246,8 +252,11 @@ function InstructionRow({ icon, children }: { icon: "shippingbox" | "timer" | "w
 }
 
 const styles = StyleSheet.create({
+  loadingScreen: {
+    paddingBottom: 0,
+  },
   screen: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 0,
     paddingVertical: 0,
   },
   scrollView: {
@@ -255,6 +264,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.lg,
@@ -392,7 +402,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   bottomBar: {
-    paddingHorizontal: 0,
+    marginHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,
     borderTopWidth: 1,

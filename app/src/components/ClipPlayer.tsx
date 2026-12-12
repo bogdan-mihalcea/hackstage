@@ -144,6 +144,7 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
     <View style={frameStyle}>
       <VideoView
         accessibilityLabel={accessibilityLabel ?? "Clipul"}
+        allowsVideoFrameAnalysis={false}
         contentFit="contain"
         nativeControls
         player={player}

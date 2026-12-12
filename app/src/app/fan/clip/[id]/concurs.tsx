@@ -14,10 +14,10 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import * as Clipboard from "expo-clipboard";
 import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -122,7 +122,7 @@ export default function FanContestScreen() {
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam) ?? "";
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const hasAccess = useRequireAccess();
   const [contestState, setContestState] = useState<ContestState>({ kind: "loading" });
   const [videoList, setVideoList] = useState<VideoList>({ kind: "loading" });
@@ -179,14 +179,14 @@ export default function FanContestScreen() {
       AccessibilityInfo.announceForAccessibility("Cont TikTok conectat.");
     }
     if (entry && !previous.entry) {
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      scrollRef.current?.scrollTo({ y: -headerHeight, animated: false });
     }
     if (entry && previous.entry?.status !== entry.status) {
       AccessibilityInfo.announceForAccessibility(statusLabel(entry.status));
     } else if (entry?.metrics && previous.entry?.metrics?.measured_at !== entry.metrics.measured_at) {
       AccessibilityInfo.announceForAccessibility("Cifrele înscrierii au fost actualizate.");
     }
-  }, [contestState]);
+  }, [contestState, headerHeight]);
 
   const redirectForAccess = useCallback(() => {
     if (accessRedirected.current) return;
@@ -432,13 +432,13 @@ export default function FanContestScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen} edges={["right", "left"]} headerInset>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
       <KeyboardAvoidingView style={styles.keyboardAvoidingView} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           ref={scrollRef}
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + theme.spacing.lg }]}
-          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={styles.scrollContent}
+          contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -782,6 +782,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.xl,
+    paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
   },
   resultCard: {
