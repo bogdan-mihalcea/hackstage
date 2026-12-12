@@ -1,9 +1,12 @@
+import type { CameraLyric } from '@/components/kit/browserCamera';
+
 export type Kit = {
     title: string;
     artist: string;
     fan_prompt: string;
     limits: { min_seconds: number; max_seconds: number };
     audio_url: string | null;
+    lyrics?: CameraLyric[];
     clip: { video_url: string | null; poster_url: string | null };
     campaign: Campaign | null;
 };

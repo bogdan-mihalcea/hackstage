@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BrowserCamera from '@/components/kit/BrowserCamera.vue';
+import { browserCameraSupported } from '@/components/kit/browserCamera';
 import { Head, router } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import CampaignCard from './CampaignCard.vue';
@@ -36,6 +38,8 @@ type State =
 const state = shallowRef<State>({ step: 'opening' });
 const kit = ref<Kit>();
 const flow = ref<HTMLElement>();
+const cameraSupported = ref(false);
+const cameraOpen = ref(false);
 const resultNotice = ref('');
 const savingConsent = ref(false);
 const exporting = ref(false);
@@ -99,6 +103,7 @@ async function openKit() {
 }
 
 onMounted(() => {
+    cameraSupported.value = browserCameraSupported();
     const url = new URL(window.location.href);
     const result = url.searchParams.get('tiktok');
     if (result === 'conectat' || result === 'esec') {
@@ -180,8 +185,24 @@ async function chooseFile(event: Event) {
         };
         return;
     }
+    uploadRecording(file, duration * 1000);
+}
+
+function openCamera() {
+    flow.value?.querySelector('audio')?.pause();
+    cameraOpen.value = true;
+}
+
+function closeCamera(notice?: string) {
+    cameraOpen.value = false;
+    state.value = { step: 'invite', notice };
+}
+
+function uploadRecording(file: File, durationMs: number) {
+    cameraOpen.value = false;
+    if (!kit.value) return;
     const min = kit.value.limits.min_seconds;
-    if (duration < min) {
+    if (durationMs < min * 1000) {
         state.value = {
             step: 'invite',
             notice: `Filmarea are sub ${min} secunde. Filmează puțin mai mult.`,
@@ -191,7 +212,7 @@ async function chooseFile(event: Event) {
 
     draft = {
         file,
-        durationMs: Math.round(duration * 1000),
+        durationMs: Math.round(durationMs),
         requestId: crypto.randomUUID(),
     };
     void sendUpload();
@@ -436,6 +457,14 @@ async function exportClip(action: 'save' | 'share') {
                     </p>
 
                     <div class="mt-5 grid gap-2 sm:grid-cols-2">
+                        <button
+                            v-if="cameraSupported"
+                            type="button"
+                            class="min-h-12 rounded-full bg-fan px-3 font-bold text-night focus-visible:outline-fan sm:col-span-2"
+                            @click="openCamera"
+                        >
+                            Filmează cu versurile pe ecran
+                        </button>
                         <label
                             class="relative grid min-h-12 cursor-pointer place-items-center rounded-full bg-fan px-3 text-center font-bold text-night focus-within:ring-2 focus-within:ring-fan focus-within:ring-offset-2 focus-within:ring-offset-surface"
                         >
@@ -460,6 +489,15 @@ async function exportClip(action: 'save' | 'share') {
                             />
                         </label>
                     </div>
+                    <BrowserCamera
+                        v-if="cameraOpen"
+                        :audio-url="kit.audio_url"
+                        :lyrics="kit.lyrics"
+                        :min-seconds="kit.limits.min_seconds"
+                        :max-seconds="kit.limits.max_seconds"
+                        @recorded="uploadRecording"
+                        @close="closeCamera"
+                    />
                 </div>
 
                 <div
