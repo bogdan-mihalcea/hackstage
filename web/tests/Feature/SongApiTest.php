@@ -65,7 +65,7 @@ it('reserves generation requests and rejects key reuse with a different body', f
 
     $first = $this->postJson("/api/songs/{$song->id}/generate", ['request_id' => $requestId])
         ->assertOk()
-        ->assertExactJson(['status' => 'in_lucru', 'request_id' => $requestId]);
+        ->assertExactJson(['status' => 'in_lucru', 'request_id' => $requestId, 'batch_id' => null]);
     $repeat = $this->postJson("/api/songs/{$song->id}/generate", ['request_id' => $requestId])
         ->assertOk();
 

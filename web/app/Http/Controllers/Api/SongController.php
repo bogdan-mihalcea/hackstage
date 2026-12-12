@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\GenerateBatch;
 use App\Models\ApiRequest;
 use App\Models\Song;
+use App\Models\Variant;
 use App\Models\Version;
 use App\Songs\ReserveApiRequest;
 use DateTimeInterface;
@@ -87,8 +88,8 @@ class SongController extends Controller
                         'status' => $variant->status,
                         'approved_version_id' => $variant->approved_version_id,
                         'corrections_count' => max(0, $variant->versions->count() - 1),
-                        'correction_seconds' => null,
-                        'kit' => null,
+                        'correction_seconds' => $this->correctionSeconds($variant),
+                        'kit' => $this->kitData($variant),
                         'versions' => $variant->versions->map(fn (Version $version) => $this->versionData($version))->all(),
                     ],
                 ))->values()->all(),
@@ -121,6 +122,7 @@ class SongController extends Controller
             $response = $apiRequest->response ?? [
                 'status' => 'in_lucru',
                 'request_id' => $requestId,
+                'batch_id' => null,
             ];
 
             return response()->json($response, isset($response['message']) ? 500 : 200);
@@ -130,6 +132,7 @@ class SongController extends Controller
             'response' => [
                 'status' => 'in_lucru',
                 'request_id' => $requestId,
+                'batch_id' => null,
             ],
         ])->save();
 
@@ -138,6 +141,7 @@ class SongController extends Controller
         $response = $apiRequest->fresh()->response ?? [
             'status' => 'in_lucru',
             'request_id' => $requestId,
+            'batch_id' => null,
         ];
 
         return response()->json($response, isset($response['message']) ? 500 : 200);
@@ -178,6 +182,34 @@ class SongController extends Controller
         ];
 
         return $base;
+    }
+
+    private function kitData(Variant $variant): ?array
+    {
+        $version = $variant->versions->firstWhere('id', $variant->approved_version_id);
+        if (! $version?->kit_token) {
+            return null;
+        }
+
+        return [
+            'token' => $version->kit_token,
+            'url' => url('/k/'.$version->kit_token.'?e=qr'),
+        ];
+    }
+
+    private function correctionSeconds(Variant $variant): ?int
+    {
+        $firstCorrection = $variant->versions
+            ->where('number', '>', 1)
+            ->sortBy('number')
+            ->first();
+        $approved = $variant->versions->firstWhere('id', $variant->approved_version_id);
+
+        if (! $firstCorrection?->created_at || ! $approved?->approved_at) {
+            return null;
+        }
+
+        return max(0, (int) $firstCorrection->created_at->diffInSeconds($approved->approved_at, false));
     }
 
     /**

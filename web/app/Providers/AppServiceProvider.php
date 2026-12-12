@@ -24,6 +24,23 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->extendBinaryPath();
+    }
+
+    /**
+     * Let web requests find FFmpeg: the web server's PATH is shorter than the
+     * shell's (Herd's PHP-FPM does not see Homebrew), so tools located through
+     * PATH worked in artisan and failed in requests.
+     */
+    protected function extendBinaryPath(): void
+    {
+        $current = array_filter(explode(PATH_SEPARATOR, (string) getenv('PATH')));
+        $extra = array_filter(explode(PATH_SEPARATOR, (string) config('seed.extra_path')));
+        $missing = array_filter(array_diff($extra, $current), is_dir(...));
+
+        if ($missing !== []) {
+            putenv('PATH='.implode(PATH_SEPARATOR, [...$current, ...$missing]));
+        }
     }
 
     /**

@@ -28,6 +28,63 @@ function videoTestProbe(string $binary, string $videoPath): array
     return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }
 
+it('creates lyric highlight sprites with timed and fallback words', function () {
+    $ffmpeg = (string) config('video.ffmpeg');
+
+    if (! videoTestHasCommand($ffmpeg)) {
+        test()->markTestSkipped('FFmpeg is required for lyric rendering tests.');
+    }
+
+    if (! function_exists('imagettftext') || ! function_exists('imagecreatetruecolor')) {
+        test()->markTestSkipped('GD with FreeType is required for lyric rendering tests.');
+    }
+
+    $temporaryDirectory = storage_path('framework/testing/video-'.bin2hex(random_bytes(5)));
+    mkdir($temporaryDirectory, 0775, true);
+
+    try {
+        $method = new ReflectionMethod(RenderPlan::class, 'buildTextOverlays');
+        $method->setAccessible(true);
+        $overlays = $method->invoke(app(RenderPlan::class), [
+            'format' => 'pov',
+            'texts' => [
+                [
+                    'role' => 'vers',
+                    'text' => 'Noaptea e',
+                    'start' => 0.1,
+                    'end' => 0.8,
+                    'words' => [['Noaptea', 0.1], ['e', 0.45]],
+                ],
+                [
+                    'role' => 'vers',
+                    'text' => 'Mergem încet acasă',
+                    'start' => 1.0,
+                    'end' => 1.9,
+                ],
+            ],
+        ], 2.0, $temporaryDirectory);
+
+        expect($overlays)->toHaveCount(7);
+
+        foreach ([
+            $temporaryDirectory.'/text-0-dim.png',
+            $temporaryDirectory.'/text-0-word-0.png',
+            $temporaryDirectory.'/text-0-word-1.png',
+            $temporaryDirectory.'/text-1-dim.png',
+            $temporaryDirectory.'/text-1-word-0.png',
+            $temporaryDirectory.'/text-1-word-1.png',
+            $temporaryDirectory.'/text-1-word-2.png',
+        ] as $path) {
+            $image = is_file($path) ? getimagesize($path) : false;
+
+            expect($image)->not->toBeFalse()
+                ->and($image[2])->toBe(IMAGETYPE_PNG);
+        }
+    } finally {
+        File::deleteDirectory($temporaryDirectory);
+    }
+});
+
 it('renders a short plan to a vertical mp4 and poster', function () {
     $ffmpeg = (string) config('video.ffmpeg');
     $ffprobe = (string) config('video.ffprobe');
@@ -54,7 +111,21 @@ it('renders a short plan to a vertical mp4 and poster', function () {
             'shots' => [
                 ['footage_id' => 1, 'in' => 0, 'start' => 0, 'duration' => 2],
             ],
-            'texts' => [],
+            'texts' => [
+                [
+                    'role' => 'vers',
+                    'text' => 'Ținem drumul aproape',
+                    'start' => 0.1,
+                    'end' => 0.9,
+                    'words' => [['Ținem', 0.1], ['drumul', 0.35], ['aproape', 0.6]],
+                ],
+                [
+                    'role' => 'vers',
+                    'text' => 'de noi, împreună',
+                    'start' => 1.0,
+                    'end' => 1.8,
+                ],
+            ],
             'lyrics' => [
                 ['id' => 'L1', 'start' => 0.1, 'end' => 1.8, 'text' => 'Ținem drumul aproape de noi'],
             ],

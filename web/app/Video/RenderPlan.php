@@ -256,11 +256,24 @@ class RenderPlan
 
             $path = $workspace.'/text-'.$index.'.png';
             $position = is_string($text['position'] ?? null) ? $text['position'] : 'jos';
-            $overlayPosition = match ($style) {
-                'lyric' => $this->writeLyricOverlay($text['text'], $position, $path),
-                'message' => $this->writeMessageOverlay($text['text'], $position, $path),
-                default => $this->writeCardOverlay($text['text'], $position, $path),
-            };
+
+            if ($style === 'lyric') {
+                array_push($overlays, ...$this->writeLyricOverlays(
+                    $text['text'],
+                    $text['words'] ?? null,
+                    $position,
+                    $path,
+                    $start,
+                    $end,
+                    $duration,
+                ));
+
+                continue;
+            }
+
+            $overlayPosition = $style === 'message'
+                ? $this->writeMessageOverlay($text['text'], $position, $path)
+                : $this->writeCardOverlay($text['text'], $position, $path);
 
             $overlays[] = [
                 'path' => $path,
@@ -275,51 +288,241 @@ class RenderPlan
     }
 
     /**
-     * @return array{x: int, y: int}
+     * @return list<array{path: string, start: float, end: float, x: int, y: int}>
      */
-    private function writeLyricOverlay(string $text, string $position, string $path): array
-    {
+    private function writeLyricOverlays(
+        string $text,
+        mixed $wordTimings,
+        string $position,
+        string $path,
+        float $start,
+        float $end,
+        float $duration,
+    ): array {
         $font = resource_path('fonts/BricolageGrotesque-ExtraBold.ttf');
         $layout = $this->fitText($text, $font, 66, $this->safeTextWidth(), 3);
         $lineHeight = (int) round($layout['font_size'] * 1.5);
         $textHeight = $lineHeight * count($layout['lines']);
         $fadeHeight = 96;
         $canvasHeight = $textHeight + 2 * $fadeHeight;
+        $lines = $this->layoutLyricWords($text, $font, $layout['font_size'], $this->safeTextWidth());
+        $textTop = $fadeHeight;
+        $centerY = $this->positionCenter($position);
+        $y = (int) round($centerY - $textHeight / 2 - $fadeHeight);
+        $times = $this->lyricWordTimes($text, $wordTimings, $start, $end);
+        $basePath = preg_replace('/\.png$/', '-dim.png', $path) ?: $path;
+
+        $this->writeLyricImage($lines, $font, $layout['font_size'], $lineHeight, $canvasHeight, $textTop, $basePath, true, [], null);
+
+        $overlays = [[
+            'path' => $basePath,
+            'start' => $start,
+            'end' => $end,
+            'x' => 0,
+            'y' => $y,
+        ]];
+
+        foreach ($times as $wordIndex => $wordTime) {
+            if ($wordTime < 0 || $wordTime > $duration) {
+                continue;
+            }
+
+            $overlayStart = max($start, $wordTime - 0.04);
+            $nextWordTime = $times[$wordIndex + 1] ?? null;
+            $overlayEnd = min($end, $nextWordTime === null ? $end : $nextWordTime - 0.04);
+
+            if ($overlayEnd <= $overlayStart) {
+                continue;
+            }
+
+            $litWords = [];
+
+            for ($previousIndex = 0; $previousIndex <= $wordIndex; $previousIndex++) {
+                $previousTime = $times[$previousIndex];
+
+                if ($previousTime >= 0 && $previousTime <= $duration) {
+                    $litWords[] = $previousIndex;
+                }
+            }
+
+            $spritePath = preg_replace('/\.png$/', '-word-'.$wordIndex.'.png', $path) ?: $path.'-'.$wordIndex;
+            $this->writeLyricImage($lines, $font, $layout['font_size'], $lineHeight, $canvasHeight, $textTop, $spritePath, false, $litWords, $wordIndex);
+            $overlays[] = [
+                'path' => $spritePath,
+                'start' => $overlayStart,
+                'end' => $overlayEnd,
+                'x' => 0,
+                'y' => $y,
+            ];
+        }
+
+        return $overlays;
+    }
+
+    /**
+     * @return list<float>
+     */
+    private function lyricWordTimes(string $text, mixed $wordTimings, float $start, float $end): array
+    {
+        $words = preg_split('/\s+/u', trim($text), flags: PREG_SPLIT_NO_EMPTY) ?: [$text];
+        $timingsMatch = is_array($wordTimings) && count($wordTimings) === count($words);
+        $times = [];
+
+        if ($timingsMatch) {
+            foreach ($wordTimings as $timing) {
+                if (! is_array($timing) || ! is_string($timing[0] ?? null) || ! is_numeric($timing[1] ?? null)) {
+                    $timingsMatch = false;
+                    break;
+                }
+
+                $times[] = (float) $timing[1];
+            }
+        }
+
+        if ($timingsMatch) {
+            return $times;
+        }
+
+        $weights = array_map(static function (string $word): int {
+            preg_match_all('/\p{L}/u', $word, $letters);
+
+            return count($letters[0] ?? []) + 2;
+        }, $words);
+        $totalWeight = array_sum($weights);
+        $lineDuration = max(0, $end - $start);
+        $timedDuration = min($lineDuration * 0.85, count($words) * 0.55 + 0.2);
+        $cursor = $start;
+
+        foreach ($weights as $weight) {
+            $times[] = $cursor;
+            $cursor += $totalWeight > 0 ? $timedDuration * $weight / $totalWeight : 0;
+        }
+
+        return $times;
+    }
+
+    /**
+     * @return list<array{text: string, tokens: list<array{text: string, word_index: int, separator: bool}>}>
+     */
+    private function layoutLyricWords(string $text, string $font, int $fontSize, int $maxWidth): array
+    {
+        $words = preg_split('/\s+/u', trim($text), flags: PREG_SPLIT_NO_EMPTY) ?: [$text];
+        $lines = [];
+        $lineText = '';
+        $lineTokens = [];
+
+        foreach ($words as $wordIndex => $word) {
+            foreach ($this->splitLongWord($word, $font, $fontSize, $maxWidth) as $partIndex => $part) {
+                $separator = $partIndex === 0 && $lineText !== '';
+                $candidate = $lineText.($separator ? ' ' : '').$part;
+
+                if ($lineText !== '' && $this->textWidth($candidate, $font, $fontSize) > $maxWidth) {
+                    $lines[] = ['text' => $lineText, 'tokens' => $lineTokens];
+                    $lineText = $part;
+                    $lineTokens = [['text' => $part, 'word_index' => $wordIndex, 'separator' => false]];
+
+                    continue;
+                }
+
+                $lineText = $candidate;
+                $lineTokens[] = ['text' => $part, 'word_index' => $wordIndex, 'separator' => $separator];
+            }
+        }
+
+        if ($lineText !== '') {
+            $lines[] = ['text' => $lineText, 'tokens' => $lineTokens];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  list<array{text: string, tokens: list<array{text: string, word_index: int, separator: bool}>}>  $lines
+     * @param  list<int>  $litWords
+     */
+    private function writeLyricImage(
+        array $lines,
+        string $font,
+        int $fontSize,
+        int $lineHeight,
+        int $canvasHeight,
+        int $textTop,
+        string $path,
+        bool $drawBand,
+        array $litWords,
+        ?int $currentWord,
+    ): void {
         $scale = 2;
         $largeWidth = self::WIDTH * $scale;
         $largeHeight = $canvasHeight * $scale;
         $large = $this->transparentCanvas($largeWidth, $largeHeight);
-        $bandColors = [];
 
-        for ($row = 0; $row < $largeHeight; $row++) {
-            $outputY = $row / $scale;
-            $edgeDistance = min($outputY, $canvasHeight - $outputY);
-            $fade = min(1, max(0, $edgeDistance / $fadeHeight));
-            $fade = $fade * $fade * (3 - 2 * $fade);
-            $opacity = 0.56 * $fade;
-            $alpha = (int) round(127 * (1 - $opacity));
+        if ($drawBand) {
+            $bandColors = [];
 
-            $bandColors[$alpha] ??= imagecolorallocatealpha($large, 8, 4, 20, $alpha);
-            imageline($large, 0, $row, $largeWidth - 1, $row, $bandColors[$alpha]);
+            for ($row = 0; $row < $largeHeight; $row++) {
+                $outputY = $row / $scale;
+                $edgeDistance = min($outputY, $canvasHeight - $outputY);
+                $fade = min(1, max(0, $edgeDistance / 96));
+                $fade = $fade * $fade * (3 - 2 * $fade);
+                $alpha = (int) round(127 * (1 - 0.56 * $fade));
+                $bandColors[$alpha] ??= imagecolorallocatealpha($large, 8, 4, 20, $alpha);
+                imageline($large, 0, $row, $largeWidth - 1, $row, $bandColors[$alpha]);
+            }
         }
 
-        $textTop = $fadeHeight + max(0, (int) round(($textHeight - count($layout['lines']) * $lineHeight) / 2));
-        $shadow = imagecolorallocatealpha($large, 0, 0, 0, 58);
+        $shadow = imagecolorallocatealpha($large, 0, 0, 0, 74);
+        $dim = imagecolorallocatealpha($large, 255, 255, 255, 62);
         $white = imagecolorallocatealpha($large, 255, 255, 255, 0);
+        $dimmedWords = [];
+        $litWordSet = array_fill_keys($litWords, true);
 
-        foreach ($layout['lines'] as $lineIndex => $line) {
-            $baseline = (int) round(($textTop + $lineIndex * $lineHeight + $layout['font_size'] * 1.1) * $scale);
-            $this->drawTextLine($large, $line, $font, $layout['font_size'], self::WIDTH / 2, $baseline - 2, $shadow, 'center');
-            $this->drawTextLine($large, $line, $font, $layout['font_size'], self::WIDTH / 2, $baseline, $white, 'center');
+        foreach ($lines as $lineIndex => $line) {
+            $baseline = (int) round(($textTop + $lineIndex * $lineHeight + $fontSize * 1.1) * $scale);
+            $lineX = (self::WIDTH - $this->textWidth($line['text'], $font, $fontSize)) / 2;
+            $prefix = '';
+
+            foreach ($line['tokens'] as $token) {
+                if ($token['separator']) {
+                    $prefix .= ' ';
+                }
+
+                $tokenX = $lineX + $this->textWidth($prefix, $font, $fontSize);
+                $entry = [
+                    'text' => $token['text'],
+                    'word_index' => $token['word_index'],
+                    'x' => $tokenX,
+                    'baseline' => $baseline,
+                ];
+                $dimmedWords[] = $entry;
+                $prefix .= $token['text'];
+            }
+        }
+
+        if ($drawBand) {
+            foreach ($dimmedWords as $word) {
+                $this->drawTextLine($large, $word['text'], $font, $fontSize, $word['x'], $word['baseline'] + 2, $shadow, 'left');
+                $this->drawTextLine($large, $word['text'], $font, $fontSize, $word['x'], $word['baseline'], $dim, 'left');
+            }
+        } else {
+            foreach ($dimmedWords as $word) {
+                if ($word['word_index'] === $currentWord) {
+                    $glow = imagecolorallocatealpha($large, 255, 255, 255, 115);
+
+                    foreach ([[-10, 0], [-7, -7], [0, -10], [7, -7], [10, 0], [7, 7], [0, 10], [-7, 7], [-5, 0], [0, -5], [5, 0], [0, 5]] as [$offsetX, $offsetY]) {
+                        $this->drawTextLine($large, $word['text'], $font, $fontSize, $word['x'] + $offsetX / $scale, $word['baseline'] + $offsetY, $glow, 'left');
+                    }
+                }
+            }
+
+            foreach ($dimmedWords as $word) {
+                if (isset($litWordSet[$word['word_index']])) {
+                    $this->drawTextLine($large, $word['text'], $font, $fontSize, $word['x'], $word['baseline'], $white, 'left');
+                }
+            }
         }
 
         $this->saveDownsampledPng($large, $path);
-        $centerY = $this->positionCenter($position);
-
-        return [
-            'x' => 0,
-            'y' => (int) round($centerY - $textHeight / 2 - $fadeHeight),
-        ];
     }
 
     /**
@@ -367,7 +570,7 @@ class RenderPlan
         $lineHeight = (int) round($layout['font_size'] * 1.5);
         $bubbleWidth = min(self::SAFE_RIGHT - self::SAFE_LEFT, $layout['max_width'] + 2 * $paddingX);
         $bubbleHeight = count($layout['lines']) * $lineHeight + 2 * $paddingY;
-        $statusHeight = 38;
+        $statusHeight = 50;
         $canvasHeight = $bubbleHeight + $statusHeight;
         $scale = 2;
         $large = $this->transparentCanvas($bubbleWidth * $scale, $canvasHeight * $scale);
@@ -376,16 +579,32 @@ class RenderPlan
         $this->drawRoundedRectangle($large, 0, 0, $bubbleWidth * $scale - 1, $bubbleHeight * $scale - 1, 28 * $scale, $blue);
         $this->drawTextLines($large, $layout, $font, $bubbleWidth - $paddingX, $paddingY, $lineHeight, $white, 'right');
 
-        $statusFontSize = 21;
+        $statusFontSize = 30;
         $statusText = 'Netrimis';
         $statusWidth = $this->textWidth($statusText, $font, $statusFontSize);
-        $exclamationWidth = $this->textWidth('!', $font, $statusFontSize);
-        $statusStart = $bubbleWidth - $paddingX - $statusWidth - $exclamationWidth - 7;
-        $statusBaseline = ($bubbleHeight + 26) * $scale;
+        $circleDiameter = 34;
+        $statusGap = 10;
+        $statusStart = $bubbleWidth - $paddingX - $statusWidth - $statusGap - $circleDiameter;
+        $statusBaseline = (int) round(($bubbleHeight + $statusHeight / 2 + $statusFontSize * 0.35) * $scale);
+        $statusShadow = imagecolorallocatealpha($large, 0, 0, 0, 72);
         $statusColor = imagecolorallocatealpha($large, 255, 255, 255, 0);
         $alertColor = imagecolorallocatealpha($large, 255, 59, 48, 0);
+        $this->drawTextLine($large, $statusText, $font, $statusFontSize, $statusStart + 1, $statusBaseline + 2, $statusShadow, 'left');
         $this->drawTextLine($large, $statusText, $font, $statusFontSize, $statusStart, $statusBaseline, $statusColor, 'left');
-        $this->drawTextLine($large, '!', $font, $statusFontSize, $statusStart + $statusWidth + 7, $statusBaseline, $alertColor, 'left');
+
+        $circleCenterX = $statusStart + $statusWidth + $statusGap + $circleDiameter / 2;
+        $circleCenterY = $bubbleHeight + $statusHeight / 2;
+        imagesetthickness($large, 4);
+        imageellipse(
+            $large,
+            (int) round($circleCenterX * $scale),
+            (int) round($circleCenterY * $scale),
+            $circleDiameter * $scale,
+            $circleDiameter * $scale,
+            $statusColor,
+        );
+        imagesetthickness($large, 1);
+        $this->drawTextLine($large, '!', $font, $statusFontSize, $circleCenterX, (int) round(($circleCenterY + 10) * $scale), $alertColor, 'center');
         $this->saveDownsampledPng($large, $path);
 
         $centerY = match ($position) {
@@ -667,6 +886,7 @@ class RenderPlan
         $shotLabels = [];
         $inputIndex = 0;
         $expectedStart = 0.0;
+        $stillShotIndex = 0;
 
         foreach (array_values($shots) as $shotIndex => $shot) {
             if (! is_array($shot) || ! is_numeric($shot['duration'] ?? null) || (float) $shot['duration'] <= 0) {
@@ -690,8 +910,9 @@ class RenderPlan
             }
 
             $extension = strtolower(pathinfo($footagePath, PATHINFO_EXTENSION));
+            $isStillImage = in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true);
 
-            if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            if ($isStillImage) {
                 if (@getimagesize($footagePath) === false) {
                     throw new RenderFailed('Unul dintre cadrele video nu este valid.');
                 }
@@ -705,19 +926,44 @@ class RenderPlan
 
             $shotLabel = 'shot'.$shotIndex;
             $shotLabels[] = '['.$shotLabel.']';
-            $filters[] = sprintf(
-                '[%d:v]scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,fps=%d,setsar=1,trim=duration=%s,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%s,trim=duration=%s,setpts=PTS-STARTPTS[%s]',
-                $inputIndex,
-                self::WIDTH,
-                self::HEIGHT,
-                self::WIDTH,
-                self::HEIGHT,
-                self::FPS,
-                $this->seconds($shotDuration),
-                $this->seconds($shotDuration),
-                $this->seconds($shotDuration),
-                $shotLabel,
-            );
+
+            if ($isStillImage && (bool) config('video.still_motion', true)) {
+                $progress = 'min(max(t/'.$this->seconds($shotDuration).',0),1)';
+                $easedProgress = '(0.5-0.5*cos(PI*'.$progress.'))';
+                $zoom = $stillShotIndex % 2 === 0
+                    ? '(1+0.05*'.$easedProgress.')'
+                    : '(1.05-0.05*'.$easedProgress.')';
+                $filters[] = sprintf(
+                    '[%d:v]scale=w=\'trunc(%d*%s/2)*2\':h=\'trunc(%d*%s/2)*2\':force_original_aspect_ratio=increase:flags=bilinear:eval=frame,crop=%d:%d:x=\'(in_w-out_w)/2\':y=\'(in_h-out_h)/2\',fps=%d,setsar=1,trim=duration=%s,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%s,trim=duration=%s,setpts=PTS-STARTPTS[%s]',
+                    $inputIndex,
+                    self::WIDTH,
+                    $zoom,
+                    self::HEIGHT,
+                    $zoom,
+                    self::WIDTH,
+                    self::HEIGHT,
+                    self::FPS,
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $shotLabel,
+                );
+                $stillShotIndex++;
+            } else {
+                $filters[] = sprintf(
+                    '[%d:v]scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,fps=%d,setsar=1,trim=duration=%s,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%s,trim=duration=%s,setpts=PTS-STARTPTS[%s]',
+                    $inputIndex,
+                    self::WIDTH,
+                    self::HEIGHT,
+                    self::WIDTH,
+                    self::HEIGHT,
+                    self::FPS,
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $shotLabel,
+                );
+            }
 
             $inputIndex++;
             $expectedStart += $shotDuration;
@@ -741,7 +987,7 @@ class RenderPlan
         $currentVideo = 'labelled';
 
         foreach ($textOverlays as $overlayIndex => $overlay) {
-            array_push($arguments, '-loop', '1', '-framerate', (string) self::FPS, '-i', $overlay['path']);
+            array_push($arguments, '-loop', '1', '-framerate', '1', '-i', $overlay['path']);
             $overlayInput = $inputIndex++;
             $nextVideo = 'text'.$overlayIndex;
             $filters[] = sprintf(
@@ -782,7 +1028,7 @@ class RenderPlan
             '-map', '[videoout]',
             '-map', $audioInput.':a:0',
             '-c:v', 'libx264',
-            '-preset', 'veryfast',
+            '-preset', 'superfast',
             '-crf', '23',
             '-pix_fmt', 'yuv420p',
             '-r', (string) self::FPS,
