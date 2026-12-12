@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 11:45.
+Actualizat: sâmbătă, 12 dec, 12:10.
 
 ## Blocul curent
 
@@ -20,13 +20,11 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Zece imagini generate cu AI pentru prima pagină (`web/public/images/landing/`), setul vesel de festival pe plajă. Fără text, logo-uri sau festival real; oamenii sunt fictivi. Pe pagină sunt marcate „Imagine generată cu AI” / „Conține imagini generate cu AI”.
 - Tunelul ngrok repornit la 11:16 și verificat din nou (401 fără parolă, 200 cu parolă pe `/api/ping`).
 
+- Prima pagină refăcută după macheta din planul de ecrane și publicată pe `main` (12:10): deschidere cu colajul de trei telefoane, stickere, cuvinte evidențiate și bare de energie; secțiunile Formate · Cum merge (scenă fixată la derulare) · La festival · Dovada; final cu două rânduri de clipuri și sloganul. Verificată la 1440, 390 și 320 px, fără erori în consolă și fără derulare pe orizontală. Pagina provizorie `/lab` e ștearsă.
+
 ## În lucru
 
-Prima pagină se reface după macheta din planul de ecrane (cererea lui W, 11:30): telefoanele în deschidere, stickere, cuvinte evidențiate, bare de energie și secțiunile din meniul machetei, în ordinea Formate · Cum merge · La festival · Dovada.
-
-- Deschiderea și secțiunea „Formate” (`Welcome.vue`, `PhoneMock.vue`, `EnergyBars.vue`, `FormatsSection.vue`): taskId `…delegate-task:818b03da-c998-4efe-96e4-dcbf7b12028a`.
-- Scena „Cum merge”, „La festival”, „Dovada” și banda de final (`StoryScene.vue`, `FestivalSection.vue`, `ProofSection.vue`, `ClosingBand.vue`): taskId `…delegate-task:b3a73640-b98a-48af-9d5f-294b5ca60a97`.
-- După ei: verificare pe desktop și pe telefon, ștergerea paginii provizorii `/lab`, verificările complete și push.
+- Nimic delegat acum.
 
 ## Urmează
 
