@@ -72,9 +72,7 @@ onMounted(() => {
         const copies = chapters.map((item) =>
             item.querySelector('.format-copy'),
         );
-        const phones = chapters.map((item) =>
-            item.querySelector('.format-phone'),
-        );
+        const phones = gsap.utils.toArray<HTMLElement>('.format-phone', root);
         const blocks = chapters.map((item) =>
             item.querySelector('.highlight-shape'),
         );
@@ -88,7 +86,64 @@ onMounted(() => {
         const counter = root.querySelector('.format-counter');
         const sticker = root.querySelector('.format-sticker');
         if (!heading || !heroPhone || !list) return;
+        let pinProgress = 0;
+        const syncLayoutOffsets = () => {
+            const mobileLayout = window.innerWidth < 1024;
+            gsap.set(heading, { yPercent: mobileLayout ? 0 : -50 });
+            gsap.set(heroPhone, {
+                xPercent: mobileLayout ? 50 : 0,
+                yPercent: mobileLayout ? 0 : -50,
+            });
+            gsap.set(copies, { yPercent: mobileLayout ? 0 : -50 });
+            gsap.set(phones, {
+                xPercent: mobileLayout ? -50 : 0,
+                yPercent: mobileLayout ? 0 : -50,
+            });
+        };
+        syncLayoutOffsets();
 
+        const intro = gsap.timeline({
+            scrollTrigger: {
+                trigger: root,
+                start: 'top 75%',
+                toggleActions: 'play none none reverse',
+            },
+        });
+        intro.fromTo(
+            lines,
+            { yPercent: 110 },
+            { yPercent: 0, duration: 0.48, stagger: 0.1, ease: 'power3.out' },
+        );
+        if (titleBlock)
+            intro.fromTo(
+                titleBlock,
+                { scaleX: 0 },
+                { scaleX: 1, transformOrigin: 'left center', duration: 0.35 },
+                '<+=0.1',
+            );
+        intro.fromTo(
+            heroPhone,
+            { x: '60vw', rotate: 14, autoAlpha: 0 },
+            {
+                x: 0,
+                rotate: 4,
+                autoAlpha: 1,
+                duration: 0.7,
+                ease: 'power3.out',
+            },
+            '<',
+        );
+        intro.eventCallback('onComplete', () => {
+            if (pinProgress > 0.12) gsap.set(heroPhone, { autoAlpha: 0 });
+        });
+
+        const stepWidth = () =>
+            window.innerWidth * (window.innerWidth >= 1024 ? 0.274 : 0.34);
+        const initialPhoneX = (index: number) =>
+            window.innerWidth *
+            (window.innerWidth >= 1024
+                ? [0, 0.274, 0.454][index]
+                : [0, 0.34, 0.54][index]);
         const timeline = gsap.timeline({
             scrollTrigger: {
                 trigger: root,
@@ -98,7 +153,14 @@ onMounted(() => {
                 scrub: 0.6,
                 anticipatePin: 1,
                 invalidateOnRefresh: true,
+                onRefresh: syncLayoutOffsets,
                 onUpdate: (trigger) => {
+                    pinProgress = trigger.progress;
+                    if (pinProgress > 0.12) {
+                        gsap.set(heroPhone, { autoAlpha: 0 });
+                    } else if (pinProgress <= 0.01 && intro.progress() === 1) {
+                        gsap.set(heroPhone, { autoAlpha: 1 });
+                    }
                     activeIndex.value = Math.min(
                         2,
                         Math.floor(trigger.progress * 3),
@@ -121,19 +183,13 @@ onMounted(() => {
         timeline.fromTo(
             phones,
             {
-                x: (index) =>
-                    index === 0
-                        ? 0
-                        : window.innerWidth * (index === 1 ? 0.35 : 0.55),
+                x: (index) => initialPhoneX(index),
                 scale: (index) => (index === 0 ? 1 : 0.72),
                 rotate: (index) => (index === 0 ? 0 : 8),
                 autoAlpha: (index) => (index === 0 ? 1 : 0.55),
             },
             {
-                x: (index) =>
-                    index === 0
-                        ? 0
-                        : window.innerWidth * (index === 1 ? 0.35 : 0.55),
+                x: (index) => initialPhoneX(index),
                 scale: (index) => (index === 0 ? 1 : 0.72),
                 rotate: (index) => (index === 0 ? 0 : 8),
                 autoAlpha: (index) => (index === 0 ? 1 : 0.55),
@@ -146,53 +202,28 @@ onMounted(() => {
             { xPercent: 12, autoAlpha: 0 },
             { xPercent: 12, autoAlpha: 0, duration: 0.01 },
         );
-        timeline.fromTo(
-            lines,
-            { yPercent: 110 },
-            { yPercent: 0, duration: 0.55, stagger: 0.12, ease: 'power3.out' },
-        );
-        if (titleBlock)
-            timeline.fromTo(
-                titleBlock,
-                { scaleX: 0 },
-                { scaleX: 1, transformOrigin: 'left center', duration: 0.35 },
-                '<',
-            );
-        timeline.fromTo(
-            heroPhone,
-            { x: '60vw', rotate: 14, autoAlpha: 0 },
-            {
-                x: 0,
-                rotate: 4,
-                autoAlpha: 1,
-                duration: 0.7,
-                ease: 'power3.out',
-            },
-            '<',
-        );
+        timeline.to({}, { duration: 0.35 });
         timeline.to(heading, { y: -40, autoAlpha: 0, duration: 0.35 });
         timeline.to(
             heroPhone,
             {
-                x: '-42vw',
-                rotate: -10,
-                scale: 0.78,
+                x: '60vw',
+                rotate: 14,
                 autoAlpha: 0,
-                duration: 0.45,
+                duration: 0.35,
             },
             '<',
         );
         timeline.fromTo(
             list,
             { xPercent: 100, autoAlpha: 0 },
-            { xPercent: 0, autoAlpha: 1, duration: 0.45 },
-            '<',
+            { xPercent: 0, autoAlpha: 1, duration: 0.35 },
         );
         timeline.fromTo(
             copies[0],
             { y: 40, autoAlpha: 0 },
-            { y: 0, autoAlpha: 1, duration: 0.4 },
-            '<',
+            { y: 0, autoAlpha: 1, duration: 0.35 },
+            '<+=0.08',
         );
         timeline.fromTo(
             pointGroups[0],
@@ -218,19 +249,24 @@ onMounted(() => {
         timeline.to({}, { duration: 0.25 });
 
         for (let index = 1; index < chapters.length; index += 1) {
-            timeline.to(copies[index - 1], {
-                y: -40,
-                autoAlpha: 0,
-                duration: 0.3,
-            });
+            const transitionStart = timeline.duration();
+            timeline.to(
+                copies[index - 1],
+                {
+                    y: -40,
+                    autoAlpha: 0,
+                    duration: 0.14,
+                },
+                transitionStart,
+            );
             timeline.to(
                 phones[index - 1],
                 {
-                    x: '-55vw',
+                    x: () => -stepWidth(),
                     scale: 0.72,
                     rotate: -8,
-                    autoAlpha: 0.55,
-                    duration: 0.65,
+                    autoAlpha: 0,
+                    duration: 0.45,
                 },
                 '<',
             );
@@ -243,7 +279,7 @@ onMounted(() => {
                 copies[index],
                 { y: 40, autoAlpha: 0 },
                 { y: 0, autoAlpha: 1, duration: 0.35 },
-                '<+=0.12',
+                transitionStart + 0.14,
             );
             timeline.fromTo(
                 pointGroups[index],
@@ -253,9 +289,21 @@ onMounted(() => {
             );
             timeline.to(
                 phones[index],
-                { x: 0, scale: 1, rotate: 0, autoAlpha: 1, duration: 0.65 },
+                { x: 0, scale: 1, rotate: 0, autoAlpha: 1, duration: 0.45 },
                 '<',
             );
+            if (phones[index + 1])
+                timeline.to(
+                    phones[index + 1],
+                    {
+                        x: () => stepWidth(),
+                        scale: 0.72,
+                        rotate: 8,
+                        autoAlpha: 0.55,
+                        duration: 0.45,
+                    },
+                    '<',
+                );
             timeline.fromTo(
                 backdrops[index],
                 { xPercent: 12, autoAlpha: 0 },
@@ -349,7 +397,7 @@ onBeforeUnmount(() => mm?.revert());
 
             <p class="format-counter" aria-live="polite">01 / 03</p>
             <div class="format-list mt-16 lg:mt-24">
-                <div class="format-track grid gap-8 lg:gap-0">
+                <div class="format-track">
                     <article
                         v-for="format in formats"
                         :key="format.number"
@@ -401,13 +449,16 @@ onBeforeUnmount(() => mm?.revert());
                                 </li>
                             </ul>
                         </div>
+                    </article>
+                    <div class="format-phone-rail" aria-hidden="true">
                         <div
-                            class="format-phone relative z-10 mx-auto w-[min(48vw,17rem,calc(44svh*9/16))] lg:w-full"
-                            aria-hidden="true"
+                            v-for="format in formats"
+                            :key="format.number"
+                            class="format-phone"
                         >
                             <PhoneMock :variant="format.variant" />
                         </div>
-                    </article>
+                    </div>
                 </div>
             </div>
             <div class="format-progress" aria-hidden="true">
@@ -487,6 +538,16 @@ onBeforeUnmount(() => mm?.revert());
 .format-phone :deep(.w-full) {
     width: 100%;
 }
+.format-phone-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+}
+.format-phone {
+    width: min(100%, 17rem);
+    justify-self: center;
+}
 .format-counter,
 .format-progress,
 .format-sticker {
@@ -521,7 +582,6 @@ onBeforeUnmount(() => mm?.revert());
     top: 50%;
     left: 0;
     width: min(48vw, 52rem);
-    transform: translateY(-50%);
 }
 .is-stage .formats-heading h2 {
     font-size: clamp(2.5rem, 6.2vw, 6rem);
@@ -535,8 +595,10 @@ onBeforeUnmount(() => mm?.revert());
     top: 50%;
     right: 3vw;
     display: block;
-    width: min(30vw, 23rem, calc(68svh * 9 / 16));
-    transform: translateY(-50%);
+    margin: 0;
+    width: auto;
+    height: min(72svh, 44rem);
+    aspect-ratio: 9 / 16;
 }
 .is-stage .format-list {
     position: absolute;
@@ -546,29 +608,27 @@ onBeforeUnmount(() => mm?.revert());
 }
 .is-stage .format-track {
     position: relative;
-    display: block;
     width: 100%;
     height: 100%;
 }
 .is-stage .format-chapter {
     position: absolute;
     inset: 0;
-    display: grid;
-    flex: none;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
+    display: block;
     width: 100%;
     height: 100%;
     min-height: 0;
-    gap: clamp(1rem, 3vw, 3rem);
-    padding: 1rem 0;
-    overflow: visible;
+    padding: 0;
+    overflow: hidden;
     border: 0;
     background: transparent;
 }
 .is-stage .format-copy {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: min(42%, 40rem);
     z-index: 2;
-    align-self: center;
 }
 .is-stage .format-number {
     font-size: clamp(3rem, 6vw, 5rem);
@@ -585,13 +645,29 @@ onBeforeUnmount(() => mm?.revert());
     gap: 0.6rem;
 }
 .is-stage .format-phone {
+    position: absolute;
+    top: 50%;
+    left: 1.5vw;
     z-index: 2;
-    width: min(31vw, 23rem, calc(68svh * 9 / 16));
-    justify-self: center;
+    width: auto;
+    height: min(72svh, 44rem);
+    aspect-ratio: 9 / 16;
+    transform-origin: center;
+}
+.is-stage .format-phone-rail {
+    position: absolute;
+    inset: 0 0 0 45%;
+    display: block;
+    overflow: hidden;
+    margin: 0;
+}
+.is-stage .format-phone :deep(.w-full) {
+    width: 100%;
+    height: 100%;
 }
 .is-stage .format-backdrop {
-    left: 50%;
-    width: 100vw;
+    left: 12%;
+    width: 48vw;
     font-size: clamp(8rem, 28vw, 26rem);
 }
 .is-stage .format-counter,
@@ -670,11 +746,11 @@ onBeforeUnmount(() => mm?.revert());
         top: 3svh;
         left: 0;
         width: 100%;
-        transform: none;
+        translate: none;
         text-align: center;
     }
     .is-stage .formats-heading h2 {
-        font-size: clamp(1.7rem, 5.2vw, 2.6rem);
+        font-size: clamp(1.55rem, 5.2vw, 2.25rem);
     }
     .is-stage .formats-heading p:last-child {
         margin: 0.55rem auto 0;
@@ -684,20 +760,17 @@ onBeforeUnmount(() => mm?.revert());
     .is-stage .hero-phone {
         top: auto;
         right: 50%;
-        bottom: 4svh;
-        width: min(55vw, 15rem, calc(46svh * 9 / 16));
+        bottom: 5svh;
+        height: min(46svh, 26rem);
     }
     .is-stage .format-chapter {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: 1.15fr 0.85fr;
-        align-items: stretch;
-        gap: 0;
-        padding: 0.5rem 0 1rem;
+        padding: 0;
     }
     .is-stage .format-copy {
-        grid-column: 1;
-        grid-row: 1;
-        align-self: center;
+        top: 20svh;
+        left: 0;
+        width: 100%;
+        padding-inline: 0.5rem;
         text-align: center;
     }
     .is-stage .format-number {
@@ -720,10 +793,13 @@ onBeforeUnmount(() => mm?.revert());
         text-align: left;
     }
     .is-stage .format-phone {
-        grid-column: 1;
-        grid-row: 2;
-        align-self: center;
-        width: min(53vw, 12rem, calc(44svh * 9 / 16));
+        top: auto;
+        bottom: 6svh;
+        left: 50%;
+        height: min(46svh, 26rem);
+    }
+    .is-stage .format-phone-rail {
+        inset: 0;
     }
     .is-stage .format-sticker {
         right: 0.8rem;
