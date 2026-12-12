@@ -31,6 +31,8 @@ it('renders the public kit with the token and QR entry flag', function (string $
 })->with([
     'link' => ['', false],
     'QR' => ['?e=qr', true],
+    'successful TikTok return' => ['?tiktok=conectat', false],
+    'failed TikTok return' => ['?tiktok=esec', false],
 ]);
 
 it('renders a friendly page for an unknown token', function () {
