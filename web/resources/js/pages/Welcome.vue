@@ -493,12 +493,12 @@ onBeforeUnmount(() => mm?.revert());
         <StoryScene />
         <FestivalSection />
         <ProofSection />
-        <ClosingBand />
-
-        <footer
-            class="mx-auto max-w-6xl border-t border-line px-5 py-6 text-sm text-muted"
-        >
-            Seed · construit la HackStage 2026
-        </footer>
+        <ClosingBand>
+            <footer
+                class="mx-auto max-w-6xl border-t border-line px-5 py-6 text-sm text-muted"
+            >
+                Seed · construit la HackStage 2026
+            </footer>
+        </ClosingBand>
     </div>
 </template>

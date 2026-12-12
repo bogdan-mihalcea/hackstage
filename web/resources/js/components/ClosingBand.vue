@@ -168,13 +168,16 @@ onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
-    <div ref="root">
+    <div
+        ref="root"
+        class="flex min-h-svh flex-col bg-night lg:h-svh lg:min-h-[34rem]"
+    >
         <div
-            class="ticker overflow-hidden border-y border-line bg-night py-3"
+            class="ticker shrink-0 overflow-hidden border-y border-line bg-night py-[clamp(0.5rem,1.2svh,1rem)]"
             aria-hidden="true"
         >
             <div
-                class="ticker-track flex w-max items-center gap-10 font-display text-[clamp(1.5rem,4vw,3rem)] leading-none font-extrabold tracking-tight whitespace-nowrap uppercase"
+                class="ticker-track flex w-max items-center gap-10 font-display text-[clamp(1.25rem,4svh,3rem)] leading-none font-extrabold tracking-tight whitespace-nowrap uppercase"
             >
                 <span v-for="copy in tickerCopies" :key="copy" class="shrink-0">
                     Din piesă,
@@ -187,7 +190,7 @@ onBeforeUnmount(() => mm?.revert());
         </div>
 
         <section
-            class="closing-band relative min-h-[90svh] overflow-hidden bg-night"
+            class="closing-band relative flex min-h-0 flex-1 flex-col overflow-hidden bg-night"
         >
             <div
                 class="absolute inset-0 z-0 overflow-hidden"
@@ -214,7 +217,7 @@ onBeforeUnmount(() => mm?.revert());
                             <img
                                 v-for="(clip, index) in row"
                                 :key="`${copy}-${clip}-${index}`"
-                                class="aspect-[9/16] w-[110px] rounded-xl border border-white/15 object-cover sm:w-[140px] lg:w-[180px]"
+                                class="aspect-[9/16] w-[min(26vw,18svh)] rounded-xl border border-white/15 object-cover"
                                 :class="
                                     index % 2 === 0 ? '-rotate-3' : 'rotate-2'
                                 "
@@ -231,10 +234,10 @@ onBeforeUnmount(() => mm?.revert());
                 class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-night via-night/85 to-transparent"
             ></div>
             <div
-                class="relative z-30 mx-auto flex min-h-[90svh] max-w-6xl items-end px-5 pb-16 sm:pb-20"
+                class="relative z-30 mx-auto flex h-full w-full max-w-6xl items-end px-5 pb-[clamp(1.5rem,4svh,3.5rem)]"
             >
                 <h2
-                    class="closing-title font-display text-[clamp(2.75rem,9vw,7rem)] leading-[0.95] font-extrabold tracking-[-0.06em] max-[375px]:text-[2.35rem]"
+                    class="closing-title font-display text-[clamp(2rem,9vw,3rem)] leading-[0.95] font-extrabold tracking-[-0.06em] max-[375px]:text-[2.35rem] lg:text-[clamp(3rem,8svh,7rem)]"
                 >
                     <span class="block overflow-hidden py-1">
                         <span class="slogan-line block">Seed‑ul nostru,</span>
@@ -265,10 +268,13 @@ onBeforeUnmount(() => mm?.revert());
                 :data-distance="piece.distance"
             ></span>
             <p
-                class="absolute right-5 bottom-4 z-30 text-xs font-medium text-white sm:right-8 sm:bottom-6"
+                class="absolute right-[clamp(1rem,4vw,2rem)] bottom-[clamp(0.75rem,2svh,1.5rem)] z-30 text-[clamp(0.75rem,1.4svh,0.875rem)] font-medium text-white"
             >
                 Imagini generate cu AI
             </p>
         </section>
+        <div class="w-full shrink-0">
+            <slot />
+        </div>
     </div>
 </template>
