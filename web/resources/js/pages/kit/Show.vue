@@ -40,6 +40,7 @@ const kit = ref<Kit>();
 const flow = ref<HTMLElement>();
 const cameraSupported = ref(false);
 const cameraOpen = ref(false);
+const previousClip = ref<number>();
 const resultNotice = ref('');
 const savingConsent = ref(false);
 const exporting = ref(false);
@@ -87,10 +88,13 @@ async function openKit() {
     try {
         kit.value = await api.open(props.fromQr);
         const id = Number(readLocal(clipStorage));
-        if (Number.isSafeInteger(id) && id > 0) {
+        const stored = Number.isSafeInteger(id) && id > 0;
+        // A fresh scan starts at the invitation; the earlier clip stays one tap away.
+        if (stored && !(props.fromQr && !tiktokReturn.value)) {
             state.value = { step: 'waiting', id };
             void checkClip();
         } else {
+            previousClip.value = stored ? id : undefined;
             state.value = { step: 'invite' };
         }
     } catch (error) {
@@ -106,9 +110,11 @@ onMounted(() => {
     cameraSupported.value = browserCameraSupported();
     const url = new URL(window.location.href);
     const result = url.searchParams.get('tiktok');
-    if (result === 'conectat' || result === 'esec') {
-        tiktokReturn.value = result;
+    if (result === 'conectat' || result === 'esec') tiktokReturn.value = result;
+    // Drop the scan mark too, so a reload returns to the fan's clip.
+    if (tiktokReturn.value || url.searchParams.has('e')) {
         url.searchParams.delete('tiktok');
+        url.searchParams.delete('e');
         router.replace({
             url: url.pathname + url.search + url.hash,
             preserveState: true,
@@ -188,6 +194,13 @@ async function chooseFile(event: Event) {
     uploadRecording(file, duration * 1000);
 }
 
+function resumePrevious() {
+    const id = previousClip.value;
+    if (!id) return;
+    state.value = { step: 'waiting', id };
+    void checkClip();
+}
+
 function openCamera() {
     flow.value?.querySelector('audio')?.pause();
     cameraOpen.value = true;
@@ -226,6 +239,7 @@ async function sendUpload() {
             state.value = { step: 'uploading', percent };
         });
         writeLocal(clipStorage, String(id));
+        previousClip.value = undefined;
         state.value = { step: 'waiting', id };
         void checkClip();
     } catch (error) {
@@ -322,6 +336,7 @@ function startOver(notice?: string) {
     resultNotice.value = '';
     tiktokReturn.value = undefined;
     writeLocal(clipStorage, null);
+    previousClip.value = undefined;
     state.value = { step: 'invite', notice };
 }
 
@@ -489,6 +504,14 @@ async function exportClip(action: 'save' | 'share') {
                             />
                         </label>
                     </div>
+                    <button
+                        v-if="previousClip"
+                        type="button"
+                        class="mt-3 min-h-11 w-full rounded-full px-3 text-sm font-semibold text-muted underline underline-offset-4 focus-visible:outline-fan"
+                        @click="resumePrevious"
+                    >
+                        Vezi clipul făcut mai devreme
+                    </button>
                     <BrowserCamera
                         v-if="cameraOpen"
                         :audio-url="kit.audio_url"
