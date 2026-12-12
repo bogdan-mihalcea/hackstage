@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 11:20.
+Actualizat: sâmbătă, 12 dec, 11:45.
 
 ## Blocul curent
 
@@ -22,8 +22,11 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 
 ## În lucru
 
-- Scena de derulare și banda de final a primei pagini (`StoryScene.vue`, `ClosingBand.vue`): implementator activ, taskId `…79902f15-4499-4a6a-a886-d918403dc285`.
-- După el: retușuri la scenă (scenă mai mare pe desktop, textul corecturii, imagini variate în rândul al doilea, codul QR, rândul fanilor, telefon), ștergerea paginii provizorii `/lab`, verificările complete și push.
+Prima pagină se reface după macheta din planul de ecrane (cererea lui W, 11:30): telefoanele în deschidere, stickere, cuvinte evidențiate, bare de energie și secțiunile din meniul machetei, în ordinea Formate · Cum merge · La festival · Dovada.
+
+- Deschiderea și secțiunea „Formate” (`Welcome.vue`, `PhoneMock.vue`, `EnergyBars.vue`, `FormatsSection.vue`): taskId `…delegate-task:818b03da-c998-4efe-96e4-dcbf7b12028a`.
+- Scena „Cum merge”, „La festival”, „Dovada” și banda de final (`StoryScene.vue`, `FestivalSection.vue`, `ProofSection.vue`, `ClosingBand.vue`): taskId `…delegate-task:b3a73640-b98a-48af-9d5f-294b5ca60a97`.
+- După ei: verificare pe desktop și pe telefon, ștergerea paginii provizorii `/lab`, verificările complete și push.
 
 ## Urmează
 
@@ -46,6 +49,8 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Prima pagină completă e de nivelul 2 în `plan/02`; făcută acum la cererea lui W.
 - **Prima pagină înaintea motorului video (decizia lui W, ~11:00)**: „hai să terminăm landing-page-ul prima oară”. Risc: controlul de la 12:30 (primul MP4 în aplicație) nu are nimic în lucru.
 - Tonul primei pagini: vesel, hype, festival (cererea lui W). Fără numele, logoul sau un parteneriat al vreunui festival real (`plan/08`).
+- Macheta primei pagini din planul de ecrane (captură din aplicația de repetiție) e folosită doar ca referință vizuală, la cererea lui W: fără cod sau imagini copiate, fără textele ei vechi (nume de platforme). „Dovada” arată doar ce se poate verifica în demo, fără cifre nemăsurate; „La festival” e marcat ca scenariu.
+- Contul de tunel `demo` cu parola de 8 caractere cerută de ngrok (cererea lui W, 11:22), pe lângă contul echipei.
 - Skillul `dickwu/apple-design-skill` (MIT) folosit doar ca îndrumar de design; nimic copiat în repo.
 - **ngrok pentru server (decizia lui W, 10:44)**, ca W și M să lucreze pe același server. `plan/03` și `plan/09` acceptă un tunel doar ca ajutor de construcție și cer un hosting stabil la predare: rămâne de hotărât de oameni înainte de predare.
 - Lucrăm doar pe `main`, fără ramuri (decizia lui W): `git pull --rebase` înainte de fiecare push.
