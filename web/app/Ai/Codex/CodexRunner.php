@@ -35,7 +35,19 @@ class CodexRunner
                 $prompt,
                 $timeoutSeconds,
             );
-            $exitCode = $process->run();
+            // A rate-limited call ("429", "Reconnecting...") retries for a long time inside
+            // the CLI. Stop at the first error event so the rule-based fallback answers fast.
+            $rateLimited = false;
+            $exitCode = $process->run(function (string $type, string $chunk) use (&$rateLimited, $process): void {
+                if ($type === Process::OUT && str_contains($chunk, '"type":"error"')) {
+                    $rateLimited = true;
+                    $process->stop(0);
+                }
+            });
+            if ($rateLimited) {
+                return $this->failure('service error event (rate limit or reconnect)', $prompt, $process);
+            }
+
             if ($exitCode !== 0) {
                 return $this->failure('exit code '.$exitCode, $prompt, $process);
             }
