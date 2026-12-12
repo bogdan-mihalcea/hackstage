@@ -45,9 +45,9 @@ class StudioSongImportController extends Controller
         $fillArtist = ! isset($data['artist']);
         $data['title'] ??= 'Piesă din link';
         $data['artist'] ??= 'Artist necunoscut';
-        // A song taken from a link is released music: only the team may see it,
-        // from the moment the row exists.
-        $song = $store->store($data, isStage: true);
+        // A song taken from a link is released music: unless the server says
+        // otherwise, only the team may see it, from the moment the row exists.
+        $song = $store->store($data, isStage: (bool) config('seed.link_import.as_stage', true));
 
         try {
             ImportSongAudio::dispatch($song->id, $data['link'], $fillTitle, $fillArtist)->onQueue('default');

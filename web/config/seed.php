@@ -34,6 +34,8 @@ return [
 
     'link_import' => [
         'enabled' => env('SEED_LINK_IMPORT', false),
+        // Imported songs are team-only unless this is switched off.
+        'as_stage' => env('SEED_IMPORT_AS_STAGE', true),
         'uvx' => env('SEED_UVX_BINARY', 'uvx'),
         'home' => env('SEED_WHISPER_HOME'),
         // Node binary handed to yt-dlp; without it YouTube downloads are throttled or refused.
