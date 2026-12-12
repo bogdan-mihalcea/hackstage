@@ -183,10 +183,15 @@ export default function FanScannerScreen() {
 
   return (
     <Screen contentStyle={styles.screen} headerInset>
-      <Stack.Screen options={{ headerBackVisible: false }} />
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button onPress={() => router.replace("/")}>Înapoi</Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      {/* Opened from the role screen, the native back button is enough; without history we offer our own. */}
+      {router.canGoBack() ? null : (
+        <>
+          <Stack.Screen options={{ headerBackVisible: false }} />
+          <Stack.Toolbar placement="left">
+            <Stack.Toolbar.Button onPress={() => router.replace("/")}>Înapoi</Stack.Toolbar.Button>
+          </Stack.Toolbar>
+        </>
+      )}
       <View style={styles.cameraStage}>
         {permissionContent}
       </View>
