@@ -32,7 +32,7 @@ class PrepareLyrics
     /**
      * Prepare the lyrics of a song without an uploaded LRC.
      *
-     * @return array{source: string, rows: array, synced_fallbacks: int, offset: ?float}|array{error: string}
+     * @return array{source: string, rows: array, offset: ?float, verified: int, with_words: int, replaced_by_transcript: int, transcript_rows: int}|array{error: string}
      */
     public function prepare(Song $song, float $duration, bool $forceLookup = false, ?Closure $progress = null): array
     {
@@ -44,11 +44,11 @@ class PrepareLyrics
         if (! $hasWritten && ($forceLookup || config('seed.lyrics_lookup.enabled'))) {
             $progress?->__invoke('cautare');
             $found = $this->finder->find($song->title, $song->artist, $duration);
-            $knownLyrics = $found['plain'] ?? null;
         }
 
         $synced = isset($found['synced']) ? $this->parser->parse(Str::chopStart($found['synced'], "\u{FEFF}")) : [];
         $whisperEnabled = config('seed.whisper.enabled');
+        $segments = null;
         if ($whisperEnabled) {
             $progress?->__invoke('transcriere');
             try {
@@ -59,31 +59,26 @@ class PrepareLyrics
                 }
 
                 report($exception);
-                $segments = null;
-            }
-
-            $rows = $segments === null ? [] : $this->transcript->build($segments, $knownLyrics, keepWritten: $found !== null);
-            if ($rows !== []) {
-                return $found === null
-                    ? ['source' => 'transcriere', 'rows' => $rows, 'synced_fallbacks' => 0, 'offset' => null]
-                    : ['source' => 'internet', ...$this->merger->merge($rows, $synced)];
             }
         }
 
-        if ($synced === []) {
+        if ($synced !== []) {
+            return $this->merger->merge($synced, $segments ?? []);
+        }
+
+        $rows = $this->transcript->build($segments ?? [], $knownLyrics);
+        if ($rows === []) {
             return ['error' => $whisperEnabled ? self::TRANSCRIPTION_FAILED : self::LRC_REQUIRED];
         }
 
-        foreach ($synced as &$row) {
-            $row['section'] ??= 'strofa';
-            unset($row['words']);
-        }
-        unset($row);
-
         return [
-            'source' => 'internet',
-            ...$this->merger->merge($synced, []),
-            'synced_fallbacks' => count($synced),
+            'source' => 'transcriere',
+            'rows' => $rows,
+            'offset' => null,
+            'verified' => 0,
+            'with_words' => count(array_filter($rows, fn (array $row) => isset($row['words']))),
+            'replaced_by_transcript' => 0,
+            'transcript_rows' => 0,
         ];
     }
 

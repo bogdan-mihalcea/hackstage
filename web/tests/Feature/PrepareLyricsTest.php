@@ -56,7 +56,7 @@ function lyricPreparationSegments(): array
     ];
 }
 
-it('prepares internet text with real word timings and fills a gap from shifted LRCLIB timings', function () {
+it('prepares synced internet text from independently heard word times and keeps an isolated unmatched line', function () {
     config(['seed.lyrics_lookup.enabled' => true, 'seed.whisper.enabled' => true]);
     $song = lyricPreparationSong();
     Http::fake(function (Request $request) use ($song) {
@@ -65,7 +65,7 @@ it('prepares internet text with real word timings and fills a gap from shifted L
         return Http::response(lyricPreparationRecord());
     });
     $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()
-        ->with(Storage::disk('local')->path($song->audio_path), lyricPreparationRecord()['plainLyrics'])
+        ->with(Storage::disk('local')->path($song->audio_path), null)
         ->andReturnUsing(function () use ($song) {
             expect($song->refresh()->prep_step)->toBe('transcriere');
 
@@ -77,10 +77,10 @@ it('prepares internet text with real word timings and fills a gap from shifted L
     $song->refresh();
     expect($song->status)->toBe('versuri')
         ->and($song->lyrics_source)->toBe('internet')
-        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis!', 'Liniștea rămâne', 'Peste ape'])
+        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis', 'Liniștea rămâne', 'Peste ape'])
         ->and(array_column($song->lyrics, 'id'))->toBe(['L1', 'L2', 'L3'])
-        ->and(array_column($song->lyrics, 'start'))->toBe([2, 4, 7])
-        ->and($song->lyrics[0]['words'])->toBe([['Cer', 2], ['deschis!', 2.6]])
+        ->and(array_column($song->lyrics, 'start'))->toBe([2, 3, 7])
+        ->and($song->lyrics[0]['words'])->toBe([['Cer', 2], ['deschis', 2.6]])
         ->and($song->lyrics[1])->not->toHaveKey('words')
         ->and($song->lyrics[2])->toHaveKey('words');
     Http::assertSentCount(1);
@@ -89,7 +89,7 @@ it('prepares internet text with real word timings and fills a gap from shifted L
     $this->post(route('songs.lyrics', $song), ['lyrics' => $input])->assertSessionHasNoErrors();
 });
 
-it('keeps the complete internet text when only one line can be aligned and there are no synced timings', function () {
+it('uses Whisper only when the internet lyrics have no synced timings', function () {
     config(['seed.lyrics_lookup.enabled' => true, 'seed.whisper.enabled' => true]);
     $song = lyricPreparationSong();
     Http::fake([
@@ -97,14 +97,28 @@ it('keeps the complete internet text when only one line can be aligned and there
         'https://lrclib.net/api/search*' => Http::response([lyricPreparationRecord(['syncedLyrics' => null])]),
     ]);
     $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()
+        ->with(Storage::disk('local')->path($song->audio_path), null)
         ->andReturn([lyricPreparationSegments()[0]]);
 
     app()->call([new PrepareSong($song->id), 'handle']);
 
-    expect($song->refresh()->lyrics_source)->toBe('internet')
-        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis!', 'Liniștea rămâne', 'Peste ape'])
-        ->and($song->lyrics[0]['words'])->toBe([['Cer', 2], ['deschis!', 2.6]])
-        ->and($song->lyrics[1])->not->toHaveKey('words');
+    expect($song->refresh()->lyrics_source)->toBe('transcriere')
+        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis'])
+        ->and($song->lyrics[0]['words'])->toBe([['Cer', 2], ['deschis', 2.6]]);
+});
+
+it('stores the transcript source when the synced internet text does not match the audio', function () {
+    config(['seed.lyrics_lookup.enabled' => true, 'seed.whisper.enabled' => true]);
+    $song = lyricPreparationSong();
+    Http::fake(['*' => Http::response(lyricPreparationRecord([
+        'syncedLyrics' => "[00:01.00] Frunze ruginii\n[00:03.00] Iarna se apropie\n[00:06.00] Seară senină",
+    ]))]);
+    $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()->andReturn(lyricPreparationSegments());
+
+    app()->call([new PrepareSong($song->id), 'handle']);
+
+    expect($song->refresh()->lyrics_source)->toBe('transcriere')
+        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis', 'Peste ape']);
 });
 
 it('uses synced rows without word times when Whisper is disabled or fails', function (bool $whisper, ?array $segments) {
@@ -223,13 +237,16 @@ it('refreshes lyrics with lookup forced on and leaves existing batches and appro
     $this->artisan('seed:refresh-lyrics', ['song' => $song->id])
         ->expectsOutput('Sursă internet')
         ->expectsOutput('Rânduri pregătite 3')
-        ->expectsOutput('Rânduri cu timpi din LRCLIB 1')
-        ->expectsOutput('Decalaj estimat +1.00 s')
+        ->expectsOutput('Rânduri LRCLIB verificate 2')
+        ->expectsOutput('Rânduri cu timpi pe cuvinte 2')
+        ->expectsOutput('Rânduri LRCLIB înlocuite cu transcrierea 0')
+        ->expectsOutput('Rânduri adăugate din transcriere 0')
+        ->expectsOutput('Decalaj estimat +0.00 s')
         ->assertSuccessful();
 
     expect($song->refresh()->status)->toBe('versuri')
         ->and($song->lyrics_source)->toBe('internet')
-        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis!', 'Liniștea rămâne', 'Peste ape'])
+        ->and(array_column($song->lyrics, 'text'))->toBe(['Cer deschis', 'Liniștea rămâne', 'Peste ape'])
         ->and($song->batch_id)->toBe($batch->id)
         ->and($song->batches()->count())->toBe(1)
         ->and([$batch->fresh()->getRawOriginal(), $variant->fresh()->getRawOriginal(), $version->fresh()->getRawOriginal()])->toBe($before);

@@ -17,7 +17,11 @@ class RowsFromTranscript
 
     public function build(array $segments, ?string $knownLyrics = null, bool $keepWritten = false): array
     {
-        $rows = $this->cleanSegments($segments);
+        return $this->buildCleaned($this->cleanSegments($segments), $knownLyrics, $keepWritten);
+    }
+
+    public function buildCleaned(array $rows, ?string $knownLyrics = null, bool $keepWritten = false): array
+    {
         if ($rows === []) {
             return [];
         }
@@ -43,7 +47,7 @@ class RowsFromTranscript
         return $result;
     }
 
-    private function cleanSegments(array $segments): array
+    public function cleanSegments(array $segments): array
     {
         $rows = [];
         foreach ($segments as $segment) {
@@ -196,16 +200,20 @@ class RowsFromTranscript
         return $result;
     }
 
-    private function displayEnd(array $row, ?float $nextStart): float
+    public function displayEnd(array $row, ?float $nextStart, ?float $lastWordStart = null): float
     {
-        $lastWord = $row['words'][count($row['words']) - 1]['start'] ?? null;
+        $lastWord = $lastWordStart ?? $row['words'][count($row['words'] ?? []) - 1]['start'] ?? null;
         $end = $lastWord === null ? $row['end'] : $lastWord + 1.2;
 
         return max($row['start'] + 0.5, min($nextStart ?? INF, $end));
     }
 
-    private function refrain(array $rows): array
+    public function refrain(array $rows): array
     {
+        if ($rows === []) {
+            return [];
+        }
+
         $texts = array_map(fn (array $row) => AlignWrittenLyrics::normalize($row['text']), $rows);
         $refrain = [];
         $count = count($rows);

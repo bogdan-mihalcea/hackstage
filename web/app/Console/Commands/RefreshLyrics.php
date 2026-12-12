@@ -54,7 +54,10 @@ class RefreshLyrics extends Command
         $offset = $result['offset'] === null ? 'indisponibil' : sprintf('%+.2f s', $result['offset']);
         $this->info("Sursă {$result['source']}");
         $this->info('Rânduri pregătite '.count($result['rows']));
-        $this->info("Rânduri cu timpi din LRCLIB {$result['synced_fallbacks']}");
+        $this->info("Rânduri LRCLIB verificate {$result['verified']}");
+        $this->info("Rânduri cu timpi pe cuvinte {$result['with_words']}");
+        $this->info("Rânduri LRCLIB înlocuite cu transcrierea {$result['replaced_by_transcript']}");
+        $this->info("Rânduri adăugate din transcriere {$result['transcript_rows']}");
         $this->info("Decalaj estimat {$offset}");
 
         return self::SUCCESS;

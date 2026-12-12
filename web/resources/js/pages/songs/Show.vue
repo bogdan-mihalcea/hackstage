@@ -370,8 +370,9 @@ const tonedButton =
                         Versuri importate din LRC.
                     </template>
                     <template v-else-if="song.lyrics_source === 'internet'">
-                        Versuri găsite pe internet (LRCLIB) și potrivite pe
-                        sunetul piesei.
+                        Versuri găsite pe internet (LRCLIB). Când transcrierea
+                        este disponibilă, versurile sunt verificate pe sunetul
+                        piesei, cu textul transcris în pasajele care diferă.
                     </template>
                     Verifică textul și timpii.
                 </p>
