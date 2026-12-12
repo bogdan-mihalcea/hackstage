@@ -3,6 +3,7 @@
 use App\Jobs\GenerateBatch;
 use App\Models\ApiRequest;
 use App\Models\Song;
+use App\Songs\LoadDemoSong;
 use Illuminate\Support\Facades\Queue;
 
 function makeApiSong(array $attributes = []): Song
@@ -78,4 +79,17 @@ it('reserves generation requests and rejects key reuse with a different body', f
         'extra' => 'different',
     ])->assertStatus(409)
         ->assertExactJson(['message' => 'Identificatorul cererii a fost folosit cu alte date.']);
+});
+
+it('routes web demo and generate actions back through the artist flow', function () {
+    $loader = $this->mock(LoadDemoSong::class);
+    $loader->shouldReceive('load')->once()->withNoArgs()->andReturn(new Song);
+
+    $this->post('/songs/demo')->assertRedirect(route('studio'));
+
+    $song = makeApiSong();
+    Queue::fake();
+
+    $this->from('/studio')->post("/songs/{$song->id}/generate")->assertRedirect('/studio');
+    Queue::assertPushedOn('priority', GenerateBatch::class);
 });

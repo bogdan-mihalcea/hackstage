@@ -32,11 +32,22 @@ class LoadDemoSong
         $existing = Song::query()->where('is_demo', true)->where('is_stage', false)->first();
 
         if ($existing && ! $fresh) {
-            if ($existing->batch_id === null) {
+            $shouldDispatch = DB::transaction(function () use ($existing): bool {
+                $song = Song::query()->lockForUpdate()->find($existing->id);
+                if (! $song || $song->batch_id !== null || $song->status !== 'versuri') {
+                    return false;
+                }
+
+                $song->forceFill(['status' => 'analiza'])->save();
+
+                return true;
+            });
+
+            if ($shouldDispatch) {
                 GenerateBatch::dispatch($existing->id)->onQueue('priority');
             }
 
-            return $existing;
+            return $existing->fresh();
         }
 
         if ($existing) {
@@ -66,7 +77,7 @@ class LoadDemoSong
             : database_path('demo/lyrics.lrc');
         $lyrics = app(LrcParser::class)->parse((string) file_get_contents($lyricsFile));
 
-        $song = DB::transaction(function () use ($metadata, $audioPath, $duration, $lyrics): Song {
+        $song = DB::transaction(function () use ($metadata, $audioPath, $duration, $lyrics, $materialDirectory, $usesPlaceholder): Song {
             $song = Song::query()->create([
                 'title' => $metadata['title'],
                 'artist' => $metadata['artist'],
@@ -81,6 +92,7 @@ class LoadDemoSong
             ]);
 
             $this->loadFootages($song, $materialDirectory, $usesPlaceholder);
+            $song->forceFill(['status' => 'analiza'])->save();
 
             return $song;
         });

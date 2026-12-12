@@ -76,19 +76,22 @@ class SongController extends Controller
                 'reason' => $fragment->reason,
                 'fan_prompt' => $fragment->fan_prompt,
             ])->all(),
-            'variants' => $fragments->flatMap(fn ($fragment) => $fragment->variants->map(
-                fn ($variant) => [
-                    'id' => $variant->id,
-                    'fragment_id' => $variant->fragment_id,
-                    'format' => $variant->format,
-                    'status' => $variant->status,
-                    'approved_version_id' => $variant->approved_version_id,
-                    'corrections_count' => max(0, $variant->versions->count() - 1),
-                    'correction_seconds' => null,
-                    'kit' => null,
-                    'versions' => $variant->versions->map(fn (Version $version) => $this->versionData($version))->all(),
-                ],
-            ))->values()->all(),
+            'variants' => $fragments->flatMap(fn ($fragment) => $fragment->variants
+                ->sortBy(fn ($variant) => array_search($variant->format, ['pov', 'mesaj', 'tranzitie'], true))
+                ->values()
+                ->map(
+                    fn ($variant) => [
+                        'id' => $variant->id,
+                        'fragment_id' => $variant->fragment_id,
+                        'format' => $variant->format,
+                        'status' => $variant->status,
+                        'approved_version_id' => $variant->approved_version_id,
+                        'corrections_count' => max(0, $variant->versions->count() - 1),
+                        'correction_seconds' => null,
+                        'kit' => null,
+                        'versions' => $variant->versions->map(fn (Version $version) => $this->versionData($version))->all(),
+                    ],
+                ))->values()->all(),
         ]);
     }
 

@@ -54,6 +54,8 @@ it('creates two fragments and six plans, then records render completion', functi
 
     Queue::assertPushedOn('priority', RenderVersion::class);
     Queue::assertPushedOn('default', RenderVersion::class);
+    expect(Queue::pushed(RenderVersion::class, fn ($job, $queue) => $queue === 'priority'))->toHaveCount(1)
+        ->and(Queue::pushed(RenderVersion::class, fn ($job, $queue) => $queue === 'default'))->toHaveCount(5);
 
     $engine = Mockery::mock(RenderPlan::class);
     $engine->shouldReceive('run')->times(6)->andReturn([
