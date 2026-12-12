@@ -12,7 +12,7 @@ Non-stop build: **Sat 12 Dec 10:00 → Sun 13 Dec 10:00** (submission deadline).
 | `plan/` | The plan, in Romanian. **No code here.** | Markdown | both |
 
 Commands (fill in once the projects exist):
-- web: install `<...>` · dev `<...>` · test `<...>` · queue worker `<...>` · deploy `<...>`
+- web (run inside `web/`): install `composer setup` · dev `npm run dev` (Herd serves `http://seed.test` after `herd link seed`) · test `php artisan test && npm run types:check && npm run check` · build `npm run build` · queue worker `<...>` · deploy `<...>`
 - app: install `<...>` · dev `<...>` · typecheck/test `<...>` · local builds `<...>`
 
 ### Which plan file to read
