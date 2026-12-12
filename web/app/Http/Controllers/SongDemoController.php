@@ -6,6 +6,9 @@ use App\Jobs\GenerateBatch;
 use App\Models\Song;
 use App\Songs\LoadDemoSong;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SongDemoController extends Controller
 {
@@ -18,9 +21,27 @@ class SongDemoController extends Controller
 
     public function generate(int $id): RedirectResponse
     {
-        $song = Song::query()->findOrFail($id);
-        GenerateBatch::dispatch($song->id)->onQueue('priority');
+        DB::transaction(function () use ($id): void {
+            $song = Song::query()->lockForUpdate()->findOrFail($id);
+            if (! in_array($song->status, ['versuri', 'gata'], true)) {
+                throw ValidationException::withMessages([
+                    'batch' => 'Poți genera un lot din pagina de verificare a versurilor sau după ce lotul curent este gata.',
+                ]);
+            }
 
-        return redirect()->back();
+            $song->update(['status' => 'analiza', 'error' => null]);
+        });
+
+        try {
+            GenerateBatch::dispatch($id)->onQueue('priority');
+        } catch (Throwable $exception) {
+            report($exception);
+            Song::query()->whereKey($id)->where('status', 'analiza')->update([
+                'status' => 'eroare',
+                'error' => 'Nu am putut porni generarea lotului.',
+            ]);
+        }
+
+        return redirect()->route('songs.show', $id);
     }
 }

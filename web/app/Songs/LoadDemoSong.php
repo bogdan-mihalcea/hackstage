@@ -70,7 +70,7 @@ class LoadDemoSong
             $absoluteAudioPath = $audioFile;
         }
 
-        $duration = $this->probeDuration($absoluteAudioPath);
+        $duration = app(MediaDuration::class)->seconds($absoluteAudioPath);
         $metadata = $this->songMetadata($materialDirectory);
         $lyricsFile = is_file($materialDirectory.'/lyrics.lrc')
             ? $materialDirectory.'/lyrics.lrc'
@@ -137,24 +137,6 @@ class LoadDemoSong
         if (! $result->successful() || ! is_file($outputPath)) {
             throw new RuntimeException('Nu s-a putut genera audio-ul demonstrativ.');
         }
-    }
-
-    private function probeDuration(string $audioPath): float
-    {
-        $result = Process::timeout(30)->run([
-            config('seed.ffprobe', 'ffprobe'),
-            '-v', 'error',
-            '-show_entries', 'format=duration',
-            '-of', 'default=noprint_wrappers=1:nokey=1',
-            $audioPath,
-        ]);
-        $duration = trim($result->output());
-
-        if (! $result->successful() || ! is_numeric($duration)) {
-            throw new RuntimeException('Nu s-a putut citi durata audio-ului demo.');
-        }
-
-        return round((float) $duration, 2);
     }
 
     /**

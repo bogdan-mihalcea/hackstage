@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Song;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,12 +36,25 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        return [
+        $props = [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
             ],
         ];
+
+        if ($request->routeIs('studio')) {
+            $props['songs'] = fn () => Song::query()
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'batch_id', 'created_at', 'error'])
+                ->map(fn (Song $song) => [
+                    ...$song->only(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'created_at', 'error']),
+                    'has_batch' => $song->batch_id !== null,
+                ]);
+        }
+
+        return $props;
     }
 }
