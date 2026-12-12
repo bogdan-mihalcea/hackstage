@@ -3,6 +3,7 @@
 namespace App\Kits;
 
 use App\Campaigns\CampaignEntry;
+use App\Campaigns\TikTokMetrics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
@@ -12,10 +13,23 @@ use Symfony\Component\HttpFoundation\Response;
 
 class KitLiveController
 {
-    public function show(Request $request, string $token): Response
+    public function show(Request $request, string $token, TikTokMetrics $metrics): Response
     {
         $kit = Kit::query()->where('token', $token)->firstOrFail();
         $campaign = $kit->campaigns()->oldest('id')->first();
+
+        // Keep the projector's view counts fresh: at most two entries per poll,
+        // each read from TikTok at most once a minute.
+        $campaign?->entries()
+            ->whereNotNull('tiktok_account_id')
+            ->whereNotNull('video_id')
+            ->where('status', '!=', 'respinsa')
+            ->where(fn ($query) => $query->whereNull('metrics_checked_at')->orWhere('metrics_checked_at', '<=', now()->subSeconds(60)))
+            ->orderByRaw('metrics_checked_at IS NULL DESC')
+            ->orderBy('metrics_checked_at')
+            ->limit(2)
+            ->get()
+            ->each(fn (CampaignEntry $entry) => $metrics->refresh($entry));
         $now = now();
         $expiresAt = $now->copy()->addMinutes(30);
 
