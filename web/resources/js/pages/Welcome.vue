@@ -51,21 +51,33 @@ onMounted(() => {
         load.from(
             root.querySelector('.hero-eyebrow'),
             { y: 12, autoAlpha: 0, duration: 0.4, ease: 'power3.out' },
-            '-=1.1',
+            0.05,
         );
-        load.from(lines, {
-            yPercent: 105,
-            duration: 0.7,
-            stagger: 0.1,
-            ease: 'power3.out',
-        });
+        // The title must not wait for the background: it starts at once, and
+        // from far enough below that no letter tips show inside the padded mask.
+        load.from(
+            lines,
+            {
+                yPercent: 135,
+                duration: 0.7,
+                stagger: 0.1,
+                ease: 'power3.out',
+            },
+            0.15,
+        );
         gsap.set(highlights, { transformOrigin: 'left center' });
-        load.from(highlights, {
-            scaleX: 0,
-            duration: 0.45,
-            stagger: 0.12,
-            ease: 'power3.out',
-        });
+        // The highlighted words are dark on their marker: bring the marker in
+        // while the lines land, so the title never shows empty gaps.
+        load.from(
+            highlights,
+            {
+                scaleX: 0,
+                duration: 0.4,
+                stagger: 0.1,
+                ease: 'power3.out',
+            },
+            0.55,
+        );
         load.from(
             root.querySelectorAll('.hero-subtitle, .hero-actions, .hero-note'),
             {
