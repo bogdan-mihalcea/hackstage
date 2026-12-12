@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Access\Viewer;
+use App\Campaigns\CampaignEntry;
 use App\Models\Song;
+use App\Tracking\RecordPostSnapshot;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +35,13 @@ class AppServiceProvider extends ServiceProvider
 
         Route::bind('song', fn (string $id) => Song::visibleTo(app(Viewer::class))->find($id)
             ?? abort(404, 'Piesa nu există.'));
+
+        CampaignEntry::saved(function (CampaignEntry $entry): void {
+            // Eloquent still has the original attributes when it fires this event.
+            if ($entry->isDirty('metrics_at') && $entry->metrics_at !== null) {
+                app(RecordPostSnapshot::class)->handle($entry);
+            }
+        });
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Campaigns\TikTokMetrics;
 use App\Kits\SeedDemoKit;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -57,3 +58,6 @@ Artisan::command('campaigns:refresh-metrics {campaign?}', function (TikTokMetric
 
     return self::SUCCESS;
 })->purpose('Refresh TikTok metrics for campaign entries');
+
+// Measure entered TikTok posts in batches throughout the campaign.
+Schedule::command('seed:track-posts')->everyFiveMinutes()->withoutOverlapping();
