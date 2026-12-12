@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Secrete: nu intră în repository (plan/README.md, regula 6)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+
+# Build-urile de predare stau pe server sau în release, nu în Git (plan/10)
+*.apk
+*.aab
+*.ipa
