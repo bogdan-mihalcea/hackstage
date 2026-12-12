@@ -121,6 +121,10 @@ class CampaignEntryController
             }
 
             $videoId = self::videoIdFromUrl($url);
+            if ($videoId !== null && $entry->video_id !== $videoId) {
+                $entry->forceFill(['video_id' => $videoId])->save();
+            }
+
             $canonicalUrl = $this->canonicalUrl($url, $videoId);
             $response = Http::timeout(5)->get('https://www.tiktok.com/oembed', ['url' => $canonicalUrl]);
             $data = $response->json();
@@ -155,18 +159,27 @@ class CampaignEntryController
     {
         $response = Http::timeout(5)
             ->withOptions(['allow_redirects' => false])
-            ->head($url);
+            ->get($url);
 
         $location = $response->header('Location');
         if (! is_string($location) || $location === '') {
             return null;
         }
 
-        if (str_starts_with($location, '/')) {
-            return 'https://vm.tiktok.com'.$location;
+        if (str_starts_with($location, '//')) {
+            $resolved = 'https:'.$location;
+        } elseif (str_starts_with($location, '/')) {
+            $resolved = 'https://vm.tiktok.com'.$location;
+        } else {
+            $resolved = $location;
         }
 
-        return filter_var($location, FILTER_VALIDATE_URL) ? $location : null;
+        if (filter_var($resolved, FILTER_VALIDATE_URL)
+            && parse_url($resolved, PHP_URL_SCHEME) === 'https') {
+            return $resolved;
+        }
+
+        return null;
     }
 
     private function canonicalUrl(string $url, ?string $videoId): string

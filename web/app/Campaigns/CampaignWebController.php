@@ -173,7 +173,7 @@ class CampaignWebController
 
         $chosenCount = count($winnerIds);
         $notice = $chosenCount < $campaign->winners_count
-            ? "Au fost alese {$chosenCount} câștigătoare. Sunt măsurate doar {$chosenCount} înscrieri eligibile pentru {$campaign->winners_count} locuri."
+            ? "Câștigători aleși: {$chosenCount} din {$campaign->winners_count}. Înscrieri eligibile cu cifre măsurate: {$chosenCount}."
             : "Au fost aleși {$chosenCount} câștigători după vizualizările măsurate.";
 
         return redirect()->route('campaigns.show', $campaign)->with('campaign_notice', $notice);

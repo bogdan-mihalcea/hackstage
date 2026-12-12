@@ -52,11 +52,22 @@ function startCampaign(kit: KitSummary) {
     <main class="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
         <header class="mb-10 flex flex-wrap items-end justify-between gap-5">
             <div>
-                <p class="text-sm font-bold tracking-[0.22em] text-fan">SEED · PARTENERI</p>
-                <h1 class="mt-3 text-4xl font-extrabold sm:text-6xl">Campanii</h1>
-                <p class="mt-3 max-w-2xl text-lg text-muted">Un premiu legat de un kit aprobat. Înscrierile și cifrele apar când există date reale.</p>
+                <p class="text-sm font-bold tracking-[0.22em] text-fan">
+                    SEED · PARTENERI
+                </p>
+                <h1 class="mt-3 text-4xl font-extrabold sm:text-6xl">
+                    Campanii
+                </h1>
+                <p class="mt-3 max-w-2xl text-lg text-muted">
+                    Un premiu legat de un kit aprobat. Înscrierile și cifrele
+                    apar când există date reale.
+                </p>
             </div>
-            <Link href="/studio" class="rounded-full border border-line bg-surface px-5 py-3 font-semibold text-ink transition hover:bg-raised">Înapoi la studio</Link>
+            <Link
+                href="/studio"
+                class="rounded-full border border-line bg-surface px-5 py-3 font-semibold text-ink transition hover:bg-raised"
+                >Înapoi la studio</Link
+            >
         </header>
 
         <section class="mb-12">
@@ -65,66 +76,166 @@ function startCampaign(kit: KitSummary) {
                 <h2 class="text-2xl font-bold sm:text-3xl">Campanii pornite</h2>
             </div>
             <div v-if="campaigns.length" class="grid gap-4 md:grid-cols-2">
-                <Link v-for="campaign in campaigns" :key="campaign.id" :href="`/campaigns/${campaign.id}`" class="group rounded-3xl border border-line bg-surface p-6 transition hover:border-fan/60 hover:bg-raised sm:p-7">
+                <Link
+                    v-for="campaign in campaigns"
+                    :key="campaign.id"
+                    :href="`/campaigns/${campaign.id}`"
+                    class="group rounded-3xl border border-line bg-surface p-6 transition hover:border-fan/60 hover:bg-raised sm:p-7"
+                >
                     <div class="flex items-start justify-between gap-4">
                         <div>
-                            <p class="text-sm font-semibold text-fan">{{ campaign.partner_name }}</p>
-                            <h3 class="mt-2 text-2xl font-bold leading-tight">{{ campaign.title }}</h3>
+                            <p class="text-sm font-semibold text-fan">
+                                {{ campaign.partner_name }}
+                            </p>
+                            <h3 class="mt-2 text-2xl leading-tight font-bold">
+                                {{ campaign.title }}
+                            </h3>
                         </div>
-                        <span class="shrink-0 rounded-full bg-raised px-3 py-1 text-sm font-bold text-muted">{{ campaign.status === 'activa' ? 'Activă' : 'Închisă' }}</span>
+                        <span
+                            class="shrink-0 rounded-full bg-raised px-3 py-1 text-sm font-bold text-muted"
+                            >{{
+                                campaign.status === 'activa'
+                                    ? 'Activă'
+                                    : 'Închisă'
+                            }}</span
+                        >
                     </div>
-                    <p class="mt-5 text-muted">{{ campaign.kit.artist }} · {{ campaign.kit.title }}</p>
-                    <div class="mt-5 flex items-center justify-between border-t border-line pt-4">
-                        <span class="font-semibold">Premiu: {{ campaign.reward }}</span>
-                        <span aria-hidden="true" class="text-xl text-fan transition group-hover:translate-x-1">→</span>
+                    <p class="mt-5 text-muted">
+                        {{ campaign.kit.artist }} · {{ campaign.kit.title }}
+                    </p>
+                    <div
+                        class="mt-5 flex items-center justify-between border-t border-line pt-4"
+                    >
+                        <span class="font-semibold"
+                            >Premiu: {{ campaign.reward }}</span
+                        >
+                        <span
+                            aria-hidden="true"
+                            class="text-xl text-fan transition group-hover:translate-x-1"
+                            >→</span
+                        >
                     </div>
                 </Link>
             </div>
-            <p v-else class="rounded-3xl border border-dashed border-line bg-surface/60 p-7 text-lg text-muted">Încă nu există campanii.</p>
+            <p
+                v-else
+                class="rounded-3xl border border-dashed border-line bg-surface/60 p-7 text-lg text-muted"
+            >
+                Încă nu există campanii.
+            </p>
         </section>
 
         <section>
             <div class="mb-5 flex items-center gap-3">
                 <span class="h-2.5 w-2.5 rounded-full bg-artist" />
-                <h2 class="text-2xl font-bold sm:text-3xl">Pornește pe un kit</h2>
+                <h2 class="text-2xl font-bold sm:text-3xl">
+                    Pornește pe un kit
+                </h2>
             </div>
             <div v-if="kits.length" class="grid gap-5 lg:grid-cols-2">
-                <form v-for="kit in kits" :key="kit.token" class="rounded-3xl border border-line bg-surface p-5 sm:p-7" @submit.prevent="startCampaign(kit)">
+                <form
+                    v-for="kit in kits"
+                    :key="kit.token"
+                    class="rounded-3xl border border-line bg-surface p-5 sm:p-7"
+                    @submit.prevent="startCampaign(kit)"
+                >
                     <div class="mb-6">
-                        <p class="text-sm font-semibold text-muted">{{ kit.artist }}</p>
+                        <p class="text-sm font-semibold text-muted">
+                            {{ kit.artist }}
+                        </p>
                         <h3 class="mt-1 text-2xl font-bold">{{ kit.title }}</h3>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <label class="text-sm font-semibold text-muted sm:col-span-2">Partener
-                            <input v-model="formFor(kit).partner_name" class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink" autocomplete="organization" />
+                        <label
+                            class="text-sm font-semibold text-muted sm:col-span-2"
+                            >Partener
+                            <input
+                                v-model="formFor(kit).partner_name"
+                                class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink"
+                                autocomplete="organization"
+                            />
                         </label>
-                        <label class="text-sm font-semibold text-muted sm:col-span-2">Titlul campaniei
-                            <input v-model="formFor(kit).title" class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink" />
-                            <span v-if="formFor(kit).errors.title" class="mt-1 block text-fan">{{ formFor(kit).errors.title }}</span>
+                        <label
+                            class="text-sm font-semibold text-muted sm:col-span-2"
+                            >Titlul campaniei
+                            <input
+                                v-model="formFor(kit).title"
+                                class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink"
+                            />
+                            <span
+                                v-if="formFor(kit).errors.title"
+                                class="mt-1 block text-fan"
+                                >{{ formFor(kit).errors.title }}</span
+                            >
                         </label>
-                        <label class="text-sm font-semibold text-muted sm:col-span-2">Premiu
-                            <input v-model="formFor(kit).reward" class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink" placeholder="Ex.: 2 abonamente de 3 zile" />
-                            <span v-if="formFor(kit).errors.reward" class="mt-1 block text-fan">{{ formFor(kit).errors.reward }}</span>
+                        <label
+                            class="text-sm font-semibold text-muted sm:col-span-2"
+                            >Premiu
+                            <input
+                                v-model="formFor(kit).reward"
+                                class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink"
+                                placeholder="Ex.: 2 abonamente de 3 zile"
+                            />
+                            <span
+                                v-if="formFor(kit).errors.reward"
+                                class="mt-1 block text-fan"
+                                >{{ formFor(kit).errors.reward }}</span
+                            >
                         </label>
-                        <label class="text-sm font-semibold text-muted">Hashtag
-                            <input v-model="formFor(kit).hashtag" class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink" placeholder="#seedfest" />
+                        <label class="text-sm font-semibold text-muted"
+                            >Hashtag
+                            <input
+                                v-model="formFor(kit).hashtag"
+                                class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink"
+                                placeholder="#seedfest"
+                            />
                         </label>
-                        <label class="text-sm font-semibold text-muted">Termen
-                            <input v-model="formFor(kit).ends_at" type="datetime-local" class="mt-2 w-full rounded-xl border border-line bg-night px-3 py-3 text-base text-ink" />
+                        <label class="text-sm font-semibold text-muted"
+                            >Termen
+                            <input
+                                v-model="formFor(kit).ends_at"
+                                type="datetime-local"
+                                class="mt-2 w-full rounded-xl border border-line bg-night px-3 py-3 text-base text-ink"
+                            />
                         </label>
-                        <label class="text-sm font-semibold text-muted">Număr de câștigători
-                            <input v-model.number="formFor(kit).winners_count" type="number" min="1" class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink" />
+                        <label class="text-sm font-semibold text-muted"
+                            >Număr de câștigători
+                            <input
+                                v-model.number="formFor(kit).winners_count"
+                                type="number"
+                                min="1"
+                                class="mt-2 w-full rounded-xl border border-line bg-night px-4 py-3 text-base text-ink"
+                            />
                         </label>
-                        <label class="text-sm font-semibold text-muted">Reguli scurte
-                            <textarea v-model="formFor(kit).rules" rows="2" class="mt-2 w-full resize-y rounded-xl border border-line bg-night px-4 py-3 text-base text-ink" placeholder="Cum se ridică premiul?" />
+                        <label class="text-sm font-semibold text-muted"
+                            >Reguli scurte
+                            <textarea
+                                v-model="formFor(kit).rules"
+                                rows="2"
+                                class="mt-2 w-full resize-y rounded-xl border border-line bg-night px-4 py-3 text-base text-ink"
+                                placeholder="Cum se ridică premiul?"
+                            />
                         </label>
                     </div>
-                    <button :disabled="formFor(kit).processing" class="mt-6 min-h-12 w-full rounded-full bg-artist px-6 py-3 font-bold text-on-artist transition hover:brightness-110 disabled:opacity-50">
-                        {{ formFor(kit).processing ? 'Se pornește…' : 'Pornește campania' }}
+                    <button
+                        :disabled="formFor(kit).processing"
+                        class="mt-6 min-h-12 w-full rounded-full bg-artist px-6 py-3 font-bold text-on-artist transition hover:brightness-110 disabled:opacity-50"
+                    >
+                        {{
+                            formFor(kit).processing
+                                ? 'Se pornește…'
+                                : 'Pornește campania'
+                        }}
                     </button>
                 </form>
             </div>
-            <p v-else class="rounded-3xl border border-dashed border-line bg-surface/60 p-7 text-lg text-muted">Nu există kituri fără campanie. Emite mai întâi un kit din studio.</p>
+            <p
+                v-else
+                class="rounded-3xl border border-dashed border-line bg-surface/60 p-7 text-lg text-muted"
+            >
+                Nu există kituri fără campanie. Emite mai întâi un kit din
+                studio.
+            </p>
         </section>
     </main>
 </template>
