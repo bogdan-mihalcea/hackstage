@@ -12,9 +12,10 @@ class BuildPlan
     private const FORMATS = ['pov', 'mesaj', 'tranzitie'];
 
     /**
+     * @param  array{pov_text?: string|null, message_text?: string|null, shots?: list<int>}  $content
      * @return array<string, mixed>
      */
-    public function build(Fragment $fragment, string $format): array
+    public function build(Fragment $fragment, string $format, array $content = []): array
     {
         if (! in_array($format, self::FORMATS, true)) {
             throw new InvalidArgumentException('Formatul clipului nu este recunoscut.');
@@ -35,10 +36,10 @@ class BuildPlan
         }
 
         $timings = $this->shotTimings($format, $duration, $lyrics);
-        $shots = $this->shots($fragment, $format, $timings, $footages);
+        $shots = $this->shots($fragment, $format, $timings, $footages, $content['shots'] ?? []);
         $texts = match ($format) {
-            'pov' => $this->povTexts($lyrics, $shots[0]['duration'], $duration),
-            'mesaj' => [$this->messageText($lyrics[0]['text'], $duration)],
+            'pov' => $this->povTexts($lyrics, $shots[0]['duration'], $duration, $content['pov_text'] ?? null),
+            'mesaj' => [$this->messageText($lyrics[0]['text'], $duration, $content['message_text'] ?? null)],
             'tranzitie' => $this->lyricTexts($lyrics),
         };
         $aiLabel = collect($shots)->contains(function (array $shot) use ($footages): bool {
@@ -188,16 +189,31 @@ class BuildPlan
     /**
      * @param  array<int, array{start: float, duration: float}>  $timings
      * @param  array<int, Footage>  $footages
+     * @param  list<int>  $preferredIds
      * @return array<int, array<string, mixed>>
      */
-    private function shots(Fragment $fragment, string $format, array $timings, array $footages): array
+    private function shots(Fragment $fragment, string $format, array $timings, array $footages, array $preferredIds): array
     {
         $formatOffset = array_search($format, self::FORMATS, true) * 2;
         $startOffset = (($fragment->position - 1) * 3 + $formatOffset) % count($footages);
+        $byId = collect($footages)->keyBy('id');
+        $ordered = [];
+
+        foreach ($preferredIds as $id) {
+            if (is_int($id) && $byId->has($id)) {
+                $ordered[$id] = $byId->get($id);
+            }
+        }
+
+        foreach (array_merge(array_slice($footages, $startOffset), array_slice($footages, 0, $startOffset)) as $footage) {
+            $ordered[$footage->id] = $footage;
+        }
+
+        $ordered = array_values($ordered);
         $shots = [];
 
         foreach ($timings as $index => $timing) {
-            $footage = $footages[($startOffset + $index) % count($footages)];
+            $footage = $ordered[$index % count($ordered)];
             $shots[] = [
                 'id' => 'c'.($index + 1),
                 'footage_id' => $footage->id,
@@ -230,13 +246,12 @@ class BuildPlan
      * @param  array<int, array<string, mixed>>  $lyrics
      * @return array<int, array<string, mixed>>
      */
-    private function povTexts(array $lyrics, float $firstShotDuration, float $duration): array
+    private function povTexts(array $lyrics, float $firstShotDuration, float $duration, ?string $override): array
     {
-        $label = Str::limit('POV: '.$lyrics[0]['text'], 60, '');
         $texts = [[
             'id' => 't1',
             'role' => 'pov',
-            'text' => $label,
+            'text' => $override ?? Str::limit('POV: '.$lyrics[0]['text'], 60, ''),
             'start' => 0.0,
             'end' => round(min($duration, max($firstShotDuration, 3)), 2),
             'position' => 'sus',
@@ -252,17 +267,18 @@ class BuildPlan
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $lyrics
      * @return array<string, mixed>
      */
-    private function messageText(string $text, float $duration): array
+    private function messageText(string $text, float $duration, ?string $override): array
     {
-        $text = preg_replace('/[.!?…]+$/u', '', Str::lower($text)) ?? Str::lower($text);
+        if ($override === null) {
+            $text = preg_replace('/[.!?…]+$/u', '', Str::lower($text)) ?? Str::lower($text);
+        }
 
         return [
             'id' => 't1',
             'role' => 'mesaj',
-            'text' => Str::limit($text, 90, ''),
+            'text' => $override ?? Str::limit($text, 90, ''),
             'start' => round(min(0.6, $duration / 4), 2),
             'end' => round($duration, 2),
             'position' => 'dreapta',

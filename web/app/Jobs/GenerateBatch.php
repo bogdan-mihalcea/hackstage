@@ -2,13 +2,16 @@
 
 namespace App\Jobs;
 
+use App\Ai\ChoosesFragments;
 use App\Models\ApiRequest;
 use App\Models\Batch;
+use App\Models\Footage;
 use App\Models\Fragment;
 use App\Models\Song;
 use App\Models\Variant;
 use App\Models\Version;
 use App\Songs\BuildPlan;
+use App\Songs\FragmentsFromAi;
 use App\Songs\PickFragments;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -40,31 +43,39 @@ class GenerateBatch implements ShouldQueue
         }
 
         try {
-            [$batch, $versions] = DB::transaction(function () use ($picker, $buildPlan): array {
+            $lyrics = $song->lyrics ?? [];
+            $answer = $this->chooseFragments($song, $lyrics);
+
+            [$batch, $versions] = DB::transaction(function () use ($picker, $buildPlan, $lyrics, $answer): array {
                 $song = Song::query()->lockForUpdate()->findOrFail($this->songId);
                 $song->forceFill([
                     'status' => 'analiza',
                     'error' => null,
                 ])->save();
 
+                $aiFragments = $answer !== null && ($song->lyrics ?? []) === $lyrics
+                    ? (new FragmentsFromAi($picker))->normalize($song, $answer)
+                    : null;
+                $selections = $aiFragments === null ? $picker->pick($song) : array_column($aiFragments, 'attributes');
+
                 $batch = Batch::query()->create([
                     'song_id' => $song->id,
                     'number' => ((int) $song->batches()->max('number')) + 1,
-                    'ai_mode' => 'simulat',
+                    'ai_mode' => $aiFragments === null ? 'simulat' : 'claude',
                     'started_at' => now(),
                 ]);
 
                 $fragments = [];
-                foreach ($picker->pick($song) as $attributes) {
+                foreach ($selections as $attributes) {
                     $fragments[] = Fragment::query()->create([
                         ...$attributes,
                         'batch_id' => $batch->id,
                         'song_id' => $song->id,
-                    ]);
+                    ])->setRelation('song', $song);
                 }
 
                 $versions = [];
-                foreach ($fragments as $fragment) {
+                foreach ($fragments as $index => $fragment) {
                     foreach (['pov', 'mesaj', 'tranzitie'] as $format) {
                         $variant = Variant::query()->create([
                             'song_id' => $song->id,
@@ -76,7 +87,7 @@ class GenerateBatch implements ShouldQueue
                             'variant_id' => $variant->id,
                             'number' => 1,
                             'author' => 'ai',
-                            'plan' => $buildPlan->build($fragment, $format),
+                            'plan' => $buildPlan->build($fragment, $format, $aiFragments[$index]['content'][$format] ?? []),
                             'render_status' => 'in_coada',
                         ]);
                     }
@@ -124,6 +135,23 @@ class GenerateBatch implements ShouldQueue
 
         foreach ($versions as $index => $version) {
             RenderVersion::dispatch($version->id)->onQueue($index === 0 ? 'priority' : 'default');
+        }
+    }
+
+    private function chooseFragments(Song $song, array $lyrics): ?array
+    {
+        if (! app()->bound(ChoosesFragments::class)) {
+            return null;
+        }
+
+        try {
+            $footages = $song->footages()->get(['id', 'label', 'duration'])
+                ->map(fn (Footage $footage): array => $footage->only(['id', 'label', 'duration']))
+                ->all();
+
+            return app(ChoosesFragments::class)->choose($lyrics, $footages);
+        } catch (Throwable) {
+            return null;
         }
     }
 
