@@ -231,12 +231,8 @@ export default function FanClipResultScreen() {
       setClipState({ kind: "ready", response: readyResponse, localUri, fanKey, reveal });
     } catch (error: unknown) {
       if (!mounted.current || currentRequest.current !== requestKey) return;
-      if (error instanceof ApiRequestError && error.kind === "network") {
-        if (isPending(statusRef.current)) return;
-      } else {
-        await discardWaitingFootage().catch(() => undefined);
-      }
-      if (!mounted.current || currentRequest.current !== requestKey) return;
+      // A failed status read says nothing about the render. Keep the original for retry.
+      if (error instanceof ApiRequestError && error.kind === "network" && isPending(statusRef.current)) return;
       statusRef.current = null;
       if (isAccessError(error)) {
         redirectForAccess();

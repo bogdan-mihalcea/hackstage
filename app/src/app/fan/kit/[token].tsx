@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -14,6 +14,7 @@ import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
+import { readPendingClip } from "@/fan/pending-clip";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatCampaignEndDate, formatCampaignEndDateForVoice, formatCampaignTimeLeft } from "@/lib/format";
 import { theme } from "@/theme";
@@ -60,6 +61,8 @@ export default function FanKitInvitationScreen() {
   const token = firstParam(tokenParam) ?? "";
   const entry = resolveEntry(firstParam(entryParam));
   const router = useRouter();
+  const navigation = useNavigation();
+  const opening = useRef(false);
   const hasAccess = useRequireAccess();
   const [kitState, setKitState] = useState<KitState>({ kind: "loading" });
   const [actionBarHeight, setActionBarHeight] = useState(0);
@@ -116,6 +119,24 @@ export default function FanKitInvitationScreen() {
     setAttempt((value) => value + 1);
   }, []);
 
+  const startFilming = async () => {
+    if (opening.current) return;
+    opening.current = true;
+    try {
+      // After a restart, recover the previous upload before starting another recording.
+      const pending = CAPTURE_MODE === "camera" && await readPendingClip(token);
+      if (!mounted.current || !navigation.isFocused()) return;
+      router.push({
+        pathname: pending ? "/fan/kit/[token]/filmare" : FILMING_PATH,
+        params: { token },
+      });
+    } catch {
+      if (mounted.current && navigation.isFocused()) Alert.alert("Nu pot deschide filmarea", "Încearcă din nou.");
+    } finally {
+      opening.current = false;
+    }
+  };
+
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
@@ -156,12 +177,7 @@ export default function FanKitInvitationScreen() {
               : "Ascultă fragmentul și alege o filmare din Poze."}
             color="pink"
             label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Alege o filmare"}
-            onPress={() =>
-              router.push({
-                pathname: FILMING_PATH,
-                params: { token },
-              } as never)
-            }
+            onPress={() => void startFilming()}
             variant="filled"
           />
         </FloatingActionBar>
