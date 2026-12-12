@@ -1,0 +1,24 @@
+{
+  "songs": [
+    {
+      "id": 101,
+      "title": "Drumul de hârtie",
+      "artist": "Mira de Hârtie",
+      "status": "gata",
+      "duration": 154,
+      "is_demo": true,
+      "is_stage": false,
+      "batch_id": 42
+    },
+    {
+      "id": 102,
+      "title": "Drumul de hârtie",
+      "artist": "Mira de Hârtie",
+      "status": "versuri",
+      "duration": 154,
+      "is_demo": false,
+      "is_stage": true,
+      "batch_id": null
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "version_id": 407,
+  "title": "Drumul de hârtie",
+  "artist": "Mira de Hârtie",
+  "fan_prompt": "Filmează un obiect care îți amintește de piesă.",
+  "duration": 8,
+  "limits": {
+    "min_seconds": 3,
+    "max_seconds": 8
+  },
+  "audio_url": "https://seed.example/media/versions/407/audio.m4a",
+  "lyrics": [
+    {
+      "id": "L2",
+      "start": 0,
+      "end": 4,
+      "text": "Toată gașca-n mașină, geamurile jos",
+      "words": [
+        [
+          "Toată",
+          0
+        ],
+        [
+          "gașca-n",
+          0.4
+        ],
+        [
+          "mașină,",
+          0.9
+        ],
+        [
+          "geamurile",
+          1.6
+        ],
+        [
+          "jos",
+          2.3
+        ]
+      ]
+    },
+    {
+      "id": "L3",
+      "start": 4.1,
+      "end": 6,
+      "text": "Ne prinde seara printre lumini",
+      "words": [
+        [
+          "Ne",
+          4.1
+        ],
+        [
+          "prinde",
+          4.4
+        ],
+        [
+          "seara",
+          4.8
+        ],
+        [
+          "printre",
+          5.2
+        ],
+        [
+          "lumini",
+          5.6
+        ]
+      ]
+    },
+    {
+      "id": "L4",
+      "start": 6.2,
+      "end": 8,
+      "text": "Drumul ne duce mai departe",
+      "words": [
+        [
+          "Drumul",
+          6.2
+        ],
+        [
+          "ne",
+          6.7
+        ],
+        [
+          "duce",
+          6.9
+        ],
+        [
+          "mai",
+          7.3
+        ],
+        [
+          "departe",
+          7.5
+        ]
+      ]
+    }
+  ],
+  "clip": {
+    "video_url": "https://seed.example/media/versions/407.mp4",
+    "poster_url": "https://seed.example/media/versions/407.jpg"
+  },
+  "layout": {
+    "center_y": 0.58,
+    "max_width": 0.84,
+    "font_size": 0.052
+  },
+  "ai_label": "Montaj asistat de AI"
+}

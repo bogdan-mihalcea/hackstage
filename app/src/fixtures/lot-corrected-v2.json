@@ -1,0 +1,1432 @@
+{
+  "song": {
+    "id": 101,
+    "title": "Drumul de hârtie",
+    "artist": "Mira de Hârtie",
+    "status": "gata"
+  },
+  "batch": {
+    "batch_id": 42,
+    "number": 1,
+    "ai_mode": "simulat",
+    "started_at": "2026-12-12T10:30:00Z",
+    "first_clip_ready_at": "2026-12-12T10:30:24Z",
+    "ready_at": "2026-12-12T10:34:12Z"
+  },
+  "fragments": [
+    {
+      "id": 201,
+      "position": 1,
+      "kind": "vers",
+      "start": 8,
+      "end": 16,
+      "reason": "Refrenul începe aici, iar energia piesei urcă.",
+      "fan_prompt": "Filmează un obiect care îți amintește de piesă."
+    },
+    {
+      "id": 202,
+      "position": 2,
+      "kind": "refren",
+      "start": 24,
+      "end": 32,
+      "reason": "Aici revine refrenul și se potrivește un cadru de tranziție.",
+      "fan_prompt": "Filmează un obiect care îți amintește de piesă."
+    }
+  ],
+  "variants": [
+    {
+      "id": 301,
+      "fragment_id": 201,
+      "format": "pov",
+      "status": "aprobat",
+      "approved_version_id": 407,
+      "corrections_count": 1,
+      "correction_seconds": 73,
+      "kit": {
+        "token": "AB12CD34EF",
+        "url": "https://seed.example/k/AB12CD34EF?e=qr"
+      },
+      "versions": [
+        {
+          "id": 401,
+          "number": 1,
+          "parent_id": null,
+          "author": "ai",
+          "render_status": "gata",
+          "render_ms": 1820,
+          "video_url": "https://seed.example/media/versions/401.mp4",
+          "poster_url": "https://seed.example/media/versions/401.jpg",
+          "message": null,
+          "checks": {
+            "passed": 13,
+            "total": 13
+          },
+          "changes": null,
+          "plan": {
+            "format": "pov",
+            "fragment": {
+              "start": 8,
+              "end": 16
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c2",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: am plecat fără să spunem cuiva",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "line_id": "L2",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L2",
+                "start": 0,
+                "end": 4,
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              },
+              {
+                "id": "L3",
+                "start": 4.1,
+                "end": 6,
+                "text": "Ne prinde seara printre lumini",
+                "words": [
+                  [
+                    "Ne",
+                    4.1
+                  ],
+                  [
+                    "prinde",
+                    4.4
+                  ],
+                  [
+                    "seara",
+                    4.8
+                  ],
+                  [
+                    "printre",
+                    5.2
+                  ],
+                  [
+                    "lumini",
+                    5.6
+                  ]
+                ]
+              },
+              {
+                "id": "L4",
+                "start": 6.2,
+                "end": 8,
+                "text": "Drumul ne duce mai departe",
+                "words": [
+                  [
+                    "Drumul",
+                    6.2
+                  ],
+                  [
+                    "ne",
+                    6.7
+                  ],
+                  [
+                    "duce",
+                    6.9
+                  ],
+                  [
+                    "mai",
+                    7.3
+                  ],
+                  [
+                    "departe",
+                    7.5
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        },
+        {
+          "id": 407,
+          "number": 2,
+          "parent_id": 401,
+          "author": "artist",
+          "render_status": "gata",
+          "render_ms": 1960,
+          "video_url": "https://seed.example/media/versions/407.mp4",
+          "poster_url": "https://seed.example/media/versions/407.jpg",
+          "message": null,
+          "checks": {
+            "passed": 13,
+            "total": 13
+          },
+          "changes": {
+            "author": "artist",
+            "mode": "simulat",
+            "summary": "Am schimbat primul cadru conform corecturii.",
+            "changed": [
+              "Cadrul 1: fereastra la apus → cana de pe birou"
+            ],
+            "kept": [
+              "Tăieturile și ritmul montajului"
+            ],
+            "rejected": []
+          },
+          "plan": {
+            "format": "pov",
+            "fragment": {
+              "start": 8,
+              "end": 16
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "artist"
+              },
+              {
+                "id": "c2",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: am plecat fără să spunem cuiva",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "line_id": "L2",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L2",
+                "start": 0,
+                "end": 4,
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              },
+              {
+                "id": "L3",
+                "start": 4.1,
+                "end": 6,
+                "text": "Ne prinde seara printre lumini",
+                "words": [
+                  [
+                    "Ne",
+                    4.1
+                  ],
+                  [
+                    "prinde",
+                    4.4
+                  ],
+                  [
+                    "seara",
+                    4.8
+                  ],
+                  [
+                    "printre",
+                    5.2
+                  ],
+                  [
+                    "lumini",
+                    5.6
+                  ]
+                ]
+              },
+              {
+                "id": "L4",
+                "start": 6.2,
+                "end": 8,
+                "text": "Drumul ne duce mai departe",
+                "words": [
+                  [
+                    "Drumul",
+                    6.2
+                  ],
+                  [
+                    "ne",
+                    6.7
+                  ],
+                  [
+                    "duce",
+                    6.9
+                  ],
+                  [
+                    "mai",
+                    7.3
+                  ],
+                  [
+                    "departe",
+                    7.5
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 302,
+      "fragment_id": 201,
+      "format": "mesaj",
+      "status": "propus",
+      "approved_version_id": null,
+      "corrections_count": 0,
+      "correction_seconds": null,
+      "kit": null,
+      "versions": [
+        {
+          "id": 402,
+          "number": 1,
+          "parent_id": null,
+          "author": "ai",
+          "render_status": "gata",
+          "render_ms": 1890,
+          "video_url": "https://seed.example/media/versions/402.mp4",
+          "poster_url": "https://seed.example/media/versions/402.jpg",
+          "message": null,
+          "checks": {
+            "passed": 13,
+            "total": 13
+          },
+          "changes": null,
+          "plan": {
+            "format": "mesaj",
+            "fragment": {
+              "start": 8,
+              "end": 16
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c2",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: am plecat fără să spunem cuiva",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "line_id": "L2",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L2",
+                "start": 0,
+                "end": 4,
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              },
+              {
+                "id": "L3",
+                "start": 4.1,
+                "end": 6,
+                "text": "Ne prinde seara printre lumini",
+                "words": [
+                  [
+                    "Ne",
+                    4.1
+                  ],
+                  [
+                    "prinde",
+                    4.4
+                  ],
+                  [
+                    "seara",
+                    4.8
+                  ],
+                  [
+                    "printre",
+                    5.2
+                  ],
+                  [
+                    "lumini",
+                    5.6
+                  ]
+                ]
+              },
+              {
+                "id": "L4",
+                "start": 6.2,
+                "end": 8,
+                "text": "Drumul ne duce mai departe",
+                "words": [
+                  [
+                    "Drumul",
+                    6.2
+                  ],
+                  [
+                    "ne",
+                    6.7
+                  ],
+                  [
+                    "duce",
+                    6.9
+                  ],
+                  [
+                    "mai",
+                    7.3
+                  ],
+                  [
+                    "departe",
+                    7.5
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 303,
+      "fragment_id": 201,
+      "format": "tranzitie",
+      "status": "propus",
+      "approved_version_id": null,
+      "corrections_count": 0,
+      "correction_seconds": null,
+      "kit": null,
+      "versions": [
+        {
+          "id": 403,
+          "number": 1,
+          "parent_id": null,
+          "author": "ai",
+          "render_status": "gata",
+          "render_ms": 2020,
+          "video_url": "https://seed.example/media/versions/403.mp4",
+          "poster_url": "https://seed.example/media/versions/403.jpg",
+          "message": null,
+          "checks": {
+            "passed": 13,
+            "total": 13
+          },
+          "changes": null,
+          "plan": {
+            "format": "tranzitie",
+            "fragment": {
+              "start": 8,
+              "end": 16
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c2",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: am plecat fără să spunem cuiva",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "line_id": "L2",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L2",
+                "start": 0,
+                "end": 4,
+                "text": "Toată gașca-n mașină, geamurile jos",
+                "words": [
+                  [
+                    "Toată",
+                    0
+                  ],
+                  [
+                    "gașca-n",
+                    0.4
+                  ],
+                  [
+                    "mașină,",
+                    0.9
+                  ],
+                  [
+                    "geamurile",
+                    1.6
+                  ],
+                  [
+                    "jos",
+                    2.3
+                  ]
+                ]
+              },
+              {
+                "id": "L3",
+                "start": 4.1,
+                "end": 6,
+                "text": "Ne prinde seara printre lumini",
+                "words": [
+                  [
+                    "Ne",
+                    4.1
+                  ],
+                  [
+                    "prinde",
+                    4.4
+                  ],
+                  [
+                    "seara",
+                    4.8
+                  ],
+                  [
+                    "printre",
+                    5.2
+                  ],
+                  [
+                    "lumini",
+                    5.6
+                  ]
+                ]
+              },
+              {
+                "id": "L4",
+                "start": 6.2,
+                "end": 8,
+                "text": "Drumul ne duce mai departe",
+                "words": [
+                  [
+                    "Drumul",
+                    6.2
+                  ],
+                  [
+                    "ne",
+                    6.7
+                  ],
+                  [
+                    "duce",
+                    6.9
+                  ],
+                  [
+                    "mai",
+                    7.3
+                  ],
+                  [
+                    "departe",
+                    7.5
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 304,
+      "fragment_id": 202,
+      "format": "pov",
+      "status": "propus",
+      "approved_version_id": null,
+      "corrections_count": 0,
+      "correction_seconds": null,
+      "kit": null,
+      "versions": [
+        {
+          "id": 404,
+          "number": 1,
+          "parent_id": null,
+          "author": "ai",
+          "render_status": "gata",
+          "render_ms": 1760,
+          "video_url": "https://seed.example/media/versions/404.mp4",
+          "poster_url": "https://seed.example/media/versions/404.jpg",
+          "message": null,
+          "checks": {
+            "passed": 13,
+            "total": 13
+          },
+          "changes": null,
+          "plan": {
+            "format": "pov",
+            "fragment": {
+              "start": 24,
+              "end": 32
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c2",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: mai ținem drumul încă puțin",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Ținem drumul aproape de noi",
+                "line_id": "L6",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Ținem",
+                    0
+                  ],
+                  [
+                    "drumul",
+                    0.5
+                  ],
+                  [
+                    "aproape",
+                    1.2
+                  ],
+                  [
+                    "de",
+                    2.2
+                  ],
+                  [
+                    "noi",
+                    2.6
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L6",
+                "start": 0,
+                "end": 3.7,
+                "text": "Ținem drumul aproape de noi",
+                "words": [
+                  [
+                    "Ținem",
+                    0
+                  ],
+                  [
+                    "drumul",
+                    0.5
+                  ],
+                  [
+                    "aproape",
+                    1.2
+                  ],
+                  [
+                    "de",
+                    2.2
+                  ],
+                  [
+                    "noi",
+                    2.6
+                  ]
+                ]
+              },
+              {
+                "id": "L7",
+                "start": 3.9,
+                "end": 6,
+                "text": "Mai rămâne-un cântec în zori",
+                "words": [
+                  [
+                    "Mai",
+                    3.9
+                  ],
+                  [
+                    "rămâne-un",
+                    4.2
+                  ],
+                  [
+                    "cântec",
+                    5
+                  ],
+                  [
+                    "în",
+                    5.5
+                  ],
+                  [
+                    "zori",
+                    5.7
+                  ]
+                ]
+              },
+              {
+                "id": "L8",
+                "start": 6.2,
+                "end": 8,
+                "text": "Și lumina ne găsește",
+                "words": [
+                  [
+                    "Și",
+                    6.2
+                  ],
+                  [
+                    "lumina",
+                    6.5
+                  ],
+                  [
+                    "ne",
+                    7.1
+                  ],
+                  [
+                    "găsește",
+                    7.4
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 305,
+      "fragment_id": 202,
+      "format": "mesaj",
+      "status": "propus",
+      "approved_version_id": null,
+      "corrections_count": 0,
+      "correction_seconds": null,
+      "kit": null,
+      "versions": [
+        {
+          "id": 405,
+          "number": 1,
+          "parent_id": null,
+          "author": "ai",
+          "render_status": "eroare",
+          "render_ms": 640,
+          "video_url": null,
+          "poster_url": null,
+          "message": "Nu am putut exporta clipul. Încearcă din nou.",
+          "checks": null,
+          "changes": null,
+          "plan": {
+            "format": "mesaj",
+            "fragment": {
+              "start": 24,
+              "end": 32
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c2",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: mai ținem drumul încă puțin",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Ținem drumul aproape de noi",
+                "line_id": "L6",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Ținem",
+                    0
+                  ],
+                  [
+                    "drumul",
+                    0.5
+                  ],
+                  [
+                    "aproape",
+                    1.2
+                  ],
+                  [
+                    "de",
+                    2.2
+                  ],
+                  [
+                    "noi",
+                    2.6
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L6",
+                "start": 0,
+                "end": 3.7,
+                "text": "Ținem drumul aproape de noi",
+                "words": [
+                  [
+                    "Ținem",
+                    0
+                  ],
+                  [
+                    "drumul",
+                    0.5
+                  ],
+                  [
+                    "aproape",
+                    1.2
+                  ],
+                  [
+                    "de",
+                    2.2
+                  ],
+                  [
+                    "noi",
+                    2.6
+                  ]
+                ]
+              },
+              {
+                "id": "L7",
+                "start": 3.9,
+                "end": 6,
+                "text": "Mai rămâne-un cântec în zori",
+                "words": [
+                  [
+                    "Mai",
+                    3.9
+                  ],
+                  [
+                    "rămâne-un",
+                    4.2
+                  ],
+                  [
+                    "cântec",
+                    5
+                  ],
+                  [
+                    "în",
+                    5.5
+                  ],
+                  [
+                    "zori",
+                    5.7
+                  ]
+                ]
+              },
+              {
+                "id": "L8",
+                "start": 6.2,
+                "end": 8,
+                "text": "Și lumina ne găsește",
+                "words": [
+                  [
+                    "Și",
+                    6.2
+                  ],
+                  [
+                    "lumina",
+                    6.5
+                  ],
+                  [
+                    "ne",
+                    7.1
+                  ],
+                  [
+                    "găsește",
+                    7.4
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 306,
+      "fragment_id": 202,
+      "format": "tranzitie",
+      "status": "propus",
+      "approved_version_id": null,
+      "corrections_count": 0,
+      "correction_seconds": null,
+      "kit": null,
+      "versions": [
+        {
+          "id": 406,
+          "number": 1,
+          "parent_id": null,
+          "author": "ai",
+          "render_status": "gata",
+          "render_ms": 2020,
+          "video_url": "https://seed.example/media/versions/406.mp4",
+          "poster_url": "https://seed.example/media/versions/406.jpg",
+          "message": null,
+          "checks": {
+            "passed": 13,
+            "total": 13
+          },
+          "changes": null,
+          "plan": {
+            "format": "tranzitie",
+            "fragment": {
+              "start": 24,
+              "end": 32
+            },
+            "duration": 8,
+            "accent": null,
+            "ai_label": "Montaj asistat de AI",
+            "shots": [
+              {
+                "id": "c1",
+                "footage_id": 114,
+                "label": "fereastra la apus",
+                "in": 1,
+                "start": 0,
+                "duration": 3,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c2",
+                "footage_id": 116,
+                "label": "luminițe pe perete",
+                "in": 1,
+                "start": 3,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              },
+              {
+                "id": "c3",
+                "footage_id": 118,
+                "label": "cana de pe birou",
+                "in": 1,
+                "start": 5.5,
+                "duration": 2.5,
+                "chosen_by": "ai"
+              }
+            ],
+            "texts": [
+              {
+                "id": "t1",
+                "role": "pov",
+                "text": "POV: mai ținem drumul încă puțin",
+                "start": 0,
+                "end": 3,
+                "position": "sus",
+                "chosen_by": "ai"
+              },
+              {
+                "id": "t2",
+                "role": "vers",
+                "text": "Ținem drumul aproape de noi",
+                "line_id": "L6",
+                "start": 0,
+                "end": 4,
+                "position": "jos",
+                "chosen_by": "ai",
+                "words": [
+                  [
+                    "Ținem",
+                    0
+                  ],
+                  [
+                    "drumul",
+                    0.5
+                  ],
+                  [
+                    "aproape",
+                    1.2
+                  ],
+                  [
+                    "de",
+                    2.2
+                  ],
+                  [
+                    "noi",
+                    2.6
+                  ]
+                ]
+              }
+            ],
+            "lyrics": [
+              {
+                "id": "L6",
+                "start": 0,
+                "end": 3.7,
+                "text": "Ținem drumul aproape de noi",
+                "words": [
+                  [
+                    "Ținem",
+                    0
+                  ],
+                  [
+                    "drumul",
+                    0.5
+                  ],
+                  [
+                    "aproape",
+                    1.2
+                  ],
+                  [
+                    "de",
+                    2.2
+                  ],
+                  [
+                    "noi",
+                    2.6
+                  ]
+                ]
+              },
+              {
+                "id": "L7",
+                "start": 3.9,
+                "end": 6,
+                "text": "Mai rămâne-un cântec în zori",
+                "words": [
+                  [
+                    "Mai",
+                    3.9
+                  ],
+                  [
+                    "rămâne-un",
+                    4.2
+                  ],
+                  [
+                    "cântec",
+                    5
+                  ],
+                  [
+                    "în",
+                    5.5
+                  ],
+                  [
+                    "zori",
+                    5.7
+                  ]
+                ]
+              },
+              {
+                "id": "L8",
+                "start": 6.2,
+                "end": 8,
+                "text": "Și lumina ne găsește",
+                "words": [
+                  [
+                    "Și",
+                    6.2
+                  ],
+                  [
+                    "lumina",
+                    6.5
+                  ],
+                  [
+                    "ne",
+                    7.1
+                  ],
+                  [
+                    "găsește",
+                    7.4
+                  ]
+                ]
+              }
+            ]
+          },
+          "suggestions": [
+            "Înlocuiește fereastra la apus cu cana de pe birou",
+            "Mută versurile sus",
+            "Inversează cadrele 1 și 2"
+          ]
+        }
+      ]
+    }
+  ]
+}

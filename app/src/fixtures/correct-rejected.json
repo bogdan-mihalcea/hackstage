@@ -1,0 +1,12 @@
+{
+  "status": "gata",
+  "request_id": "c0a20000-0000-4000-8000-000000000408",
+  "version_id": null,
+  "rejected": {
+    "mode": "simulat",
+    "summary": "Corectura nu poate schimba piesa.",
+    "reasons": [
+      "Poți modifica montajul și textul, dar nu poți înlocui piesa."
+    ]
+  }
+}

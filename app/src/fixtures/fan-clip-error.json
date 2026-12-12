@@ -1,0 +1,10 @@
+{
+  "id": 501,
+  "status": "eroare",
+  "message": "Nu am putut monta clipul. Filmarea rămâne pe telefon pentru o nouă încercare.",
+  "warning": null,
+  "video_url": null,
+  "poster_url": null,
+  "render_ms": 640,
+  "display_consent": false
+}
