@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import Sticker from '@/components/Sticker.vue';
+
+const confetti = Array.from({ length: 28 }, (_, index) => ({
+    angle: Number((index * (360 / 28)).toFixed(2)),
+    distance: 42 + (index % 4) * 14,
+    tone: ['bg-artist', 'bg-ai', 'bg-fan'][index % 3],
+}));
 </script>
 
 <template>
@@ -111,8 +117,17 @@ import Sticker from '@/components/Sticker.vue';
                     </div>
                 </div>
                 <div
-                    class="confetti-burst pointer-events-none absolute inset-0 overflow-hidden"
-                ></div>
+                    class="approval-confetti pointer-events-none absolute inset-0"
+                >
+                    <i
+                        v-for="(piece, index) in confetti"
+                        :key="index"
+                        class="confetti-piece absolute top-1/2 left-1/2 h-1.5 w-2 rounded-sm opacity-0"
+                        :class="piece.tone"
+                        :data-angle="piece.angle"
+                        :data-distance="piece.distance"
+                    ></i>
+                </div>
             </div>
         </div>
     </article>

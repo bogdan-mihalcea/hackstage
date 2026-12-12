@@ -32,6 +32,11 @@ const fanClips = [
     'fan-4.webp',
     'clip-tranzitie.webp',
 ];
+const confetti = Array.from({ length: 28 }, (_, index) => ({
+    angle: Number((index * (360 / 28)).toFixed(2)),
+    distance: 44 + (index % 4) * 13,
+    tone: ['bg-fan', 'bg-fan', 'bg-fan', 'bg-ai', 'bg-artist'][index % 5],
+}));
 </script>
 
 <template>
@@ -134,9 +139,27 @@ const fanClips = [
                                 ><br />geamurile jos
                             </p>
                             <span
-                                class="relative mx-auto mt-3 grid size-8 place-items-center rounded-full border-[3px] border-fan bg-fan/50 sm:size-10"
-                                >●</span
+                                class="relative mx-auto mt-3 grid size-9 place-items-center rounded-full bg-fan/50 sm:size-11"
                             >
+                                <svg
+                                    class="rec-ring absolute inset-0 size-full -rotate-90"
+                                    viewBox="0 0 44 44"
+                                    aria-hidden="true"
+                                >
+                                    <circle
+                                        class="rec-progress"
+                                        cx="22"
+                                        cy="22"
+                                        r="19"
+                                        fill="none"
+                                        stroke="var(--color-fan)"
+                                        stroke-width="3"
+                                        stroke-dasharray="119.4"
+                                        stroke-dashoffset="119.4"
+                                    />
+                                </svg>
+                                <i class="size-3 rounded-full bg-fan"></i>
+                            </span>
                         </div>
                         <div
                             class="phone-state phone-done relative min-h-32 p-3 text-center sm:min-h-40"
@@ -183,10 +206,35 @@ const fanClips = [
                     :tilt="3"
                     >♥ filmarea fanului</Sticker
                 >
-                <div
-                    class="fan-confetti pointer-events-none absolute inset-0 overflow-hidden"
-                ></div>
+                <div class="fan-confetti pointer-events-none absolute inset-0">
+                    <i
+                        v-for="(piece, index) in confetti"
+                        :key="index"
+                        class="confetti-piece absolute top-1/2 left-1/2 h-1.5 w-2 rounded-sm opacity-0"
+                        :class="piece.tone"
+                        :data-angle="piece.angle"
+                        :data-distance="piece.distance"
+                    ></i>
+                </div>
             </div>
         </div>
     </article>
 </template>
+
+<style scoped>
+:global(.story-scene.is-horizontal) .phone-frame {
+    width: auto;
+    height: min(60svh, 34rem);
+    aspect-ratio: 9 / 19.5;
+}
+
+:global(.story-scene.is-horizontal) .phone-screen {
+    height: 100%;
+}
+
+:global(.story-scene.is-horizontal) .phone-state {
+    position: absolute;
+    inset: 0;
+    min-height: 100%;
+}
+</style>
