@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\SongController;
+use App\Http\Controllers\VariantApprovalController;
 use Illuminate\Support\Facades\Route;
 
 // The app's JSON contract lives in plan/03-date-si-fluxuri.md.
@@ -15,6 +16,7 @@ Route::get('/ping', fn () => [
 Route::get('/songs', [SongController::class, 'index'])->name('api.songs.index');
 Route::get('/songs/{id}/lot', [SongController::class, 'lot'])->whereNumber('id')->name('api.songs.lot');
 Route::post('/songs/{id}/generate', [SongController::class, 'generate'])->whereNumber('id')->name('api.songs.generate');
+Route::post('/variants/{id}/approve', [VariantApprovalController::class, 'api'])->whereNumber('id')->name('api.variants.approve');
 
 // Everything after the kit token belongs to M (plan/03, „Împărțirea serverului”). Keep this line last.
 require __DIR__.'/kits.php';
