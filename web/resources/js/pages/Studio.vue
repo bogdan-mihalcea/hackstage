@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
 import DeleteSong from '@/components/studio/DeleteSong.vue';
 import FilePicker from '@/components/studio/FilePicker.vue';
+import type { Overview } from '@/components/studio/overview';
 import {
     clockTime,
     type SongStatus as Status,
@@ -12,6 +13,7 @@ import {
 import SongCover from '@/components/studio/SongCover.vue';
 import SongStageBadge from '@/components/studio/SongStageBadge.vue';
 import SongStatus from '@/components/studio/SongStatus.vue';
+import StudioOverview from '@/components/studio/StudioOverview.vue';
 
 type StudioSong = {
     id: number;
@@ -35,6 +37,7 @@ const props = defineProps<{
     link_import: boolean;
     transcription_available: boolean;
     songs: StudioSong[];
+    overview: Overview;
 }>();
 
 const audioMode = ref<'file' | 'link'>(props.link_import ? 'link' : 'file');
@@ -220,6 +223,8 @@ onBeforeUnmount(() => {
                 </span>
             </p>
         </div>
+
+        <StudioOverview v-if="songs.length" :overview="overview" />
 
         <div
             class="mt-5 grid items-start gap-7 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-9"

@@ -30,6 +30,16 @@
     --color-fan: #ff7ab8;
 }
 
+@theme static {
+    --color-chart-artist: #7fb01c;
+    --color-chart-fan: #e85aa0;
+    --color-chart-ai: #8f74f2;
+}
+
+@utility studio-chart-tooltip {
+    @apply pointer-events-none invisible absolute z-10 mb-1 w-max max-w-56 rounded-lg border border-line bg-night px-2.5 py-1.5 text-xs font-medium text-ink shadow-lg group-hover:visible group-focus:visible;
+}
+
 @utility studio-shell {
     @apply mx-auto w-full max-w-[75rem] px-4 sm:px-6 lg:px-8;
 }
