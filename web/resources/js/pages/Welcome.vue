@@ -239,7 +239,7 @@ onBeforeUnmount(() => mm?.revert());
         <meta name="description" :content="subtitle" />
     </Head>
 
-    <div class="landing overflow-x-clip">
+    <div class="overflow-x-clip">
         <section
             ref="hero"
             class="relative isolate flex min-h-svh flex-col overflow-hidden lg:h-svh lg:min-h-[40rem]"
@@ -514,9 +514,3 @@ onBeforeUnmount(() => mm?.revert());
         </ClosingBand>
     </div>
 </template>
-
-<style scoped>
-.landing :deep(img) {
-    filter: grayscale(1);
-}
-</style>
