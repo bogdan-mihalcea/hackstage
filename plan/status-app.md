@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 01:11
+Actualizat: dum. 13 dec., 01:13
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -112,7 +112,9 @@ Actualizat: dum. 13 dec., 01:11
 - 01:11 · Reprodus înainte și verificat după pe iPhone 17e simulat în Release cu date de probă și un clip nou de 4 s. Pe iPhone 18 Pro simulat, clip din istoric la 0:00 → concurs fără salvare → revenire pe pauză → salvat în Poze → concurs din nou. Sol a probat înscrierea fictivă și textul maxim pe iPhone 17 Pro simulat. La mărimea maximă, premiul și durata pot fi scurtate vizual. Premiul întreg rămâne în eticheta accesibilă. Am verificat local 29 de combinații cu interfața simulată, inclusiv concurs închis, absent sau cu înscriere. TypeScript, git diff --check, ambele build-uri Release, semnătura și instalarea pe iPhone-ul lui Bogdan au trecut. Nicio postare reală. Metro local de test oprit.
 
 ## În lucru
-- Rămâne proba pe telefon cu serverul Principal.
+- A26 · Player, slider, ecran complet și Liquid Glass (Sol, taskId …c67a256e-acd2-4017-a53b-bff8b7759e81).
+- A27 · Sheet pentru concurs, gesturi și haptică la filmare (Sol, taskId …460c6da2-9af2-4b44-984c-a7a31f85f47d).
+- Urmează miniaturile, acțiunile din istoric, tranziția de zoom, setările native, apoi README-ul proiectului.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -148,6 +150,7 @@ Actualizat: dum. 13 dec., 01:11
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 01:13 · M a aprobat cele șase îmbunătățiri native și documentația repository-ului. Păstrăm playerul integrat, identitatea Festival și rutele existente.
 - 01:02 · Fanul poate ajunge la concurs fără derulare și înaintea salvării. Un singur rând pentru premiu și acțiune, lângă comenzile de salvare și distribuire. Păstrăm playerul integrat și culorile Festival.
 - 00:57 · Resursele native ale lansării au nume separate pentru a evita vechea imagine la actualizare. Păstrăm identificatorul, versiunea și datele aplicației.
 - 00:34 · Folosim un PNG opac pentru iconița iOS în ambele aparențe. iOS aplică forma colțurilor. Doar sigla de la pornire are colțuri transparente.
