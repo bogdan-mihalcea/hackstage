@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 00:57
+Actualizat: dum. 13 dec., 01:02
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -109,7 +109,7 @@ Actualizat: dum. 13 dec., 00:57
 - 00:57 · Versiunea Release de la 8fe1e5c, semnată și instalată peste aplicația de pe iPhone-ul lui Bogdan. TypeScript, ambele moduri de prebuild, build-urile pentru simulator și telefon, verificarea semnăturii și a resurselor din pachet au trecut. Iconița iPhone de 120 px este opacă, fără pixeli albi. Metro de test de pe 8095 a fost oprit. Afișarea pe ecranul telefonului fizic rămâne de confirmat.
 
 ## În lucru
-- Verificările automate A23 și A24 s-au încheiat. Rămâne proba pe telefon cu serverul Principal.
+- A25 · Concursul pe ecranul clipului gata (Sol, taskId …1ec3cffa-0764-4c82-84a6-8c83bfc9e441). Reprodus pe iPhone 17e simulat cu un clip de 4 s. Premiul și acțiunea erau vizibile doar la derulare înainte de salvare.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -145,6 +145,7 @@ Actualizat: dum. 13 dec., 00:57
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 01:02 · Fanul poate ajunge la concurs fără derulare și înaintea salvării. Un singur rând pentru premiu și acțiune, lângă comenzile de salvare și distribuire. Păstrăm playerul integrat și culorile Festival.
 - 00:57 · Resursele native ale lansării au nume separate pentru a evita vechea imagine la actualizare. Păstrăm identificatorul, versiunea și datele aplicației.
 - 00:34 · Folosim un PNG opac pentru iconița iOS în ambele aparențe. iOS aplică forma colțurilor. Doar sigla de la pornire are colțuri transparente.
 - 00:21 · M a aprobat paleta și direcția de design ale studioului web. Folosim tema festivalului și simbolul cu vlăstar din antetul studioului. Păstrăm fluxurile mobile și comenzile native.
