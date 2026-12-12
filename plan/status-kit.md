@@ -35,6 +35,8 @@ Actualizat: sâm. 12 dec., 16:43
 - De la W: aceleași trei linii `TIKTOK_…` în `.env`-ul lui; calea `/tiktok/` fără parolă în politica ngrok; limitele de upload PHP mărite; `IssueKit::run` chemat la aprobare.
 
 ## Buguri și riscuri cunoscute
+- **Pagina de avertizare ngrok în browser** (`ERR_NGROK_6024`, „Visit Site”): apare la orice pagină deschisă în browser prin tunel (login-ul TikTok din aplicație la `/tiktok/start` și `/tiktok/callback`, pagina kitului `/k/{token}`, pagina de proiector), fiindcă browserul nu trimite antetul `ngrok-skip-browser-warning`. Raportat de orchestratorul aplicației la 16:51; la fel pe tunelul lui W. Dispare doar cu un server stabil fără ngrok gratuit (hotărârea de hosting e a oamenilor). Până atunci: înainte de demo, deschide o dată adresa tunelului în Safari pe fiecare telefon de scenă și apasă „Visit Site” (neverificat că ține și în foaia de login a aplicației).
+- 16:51 · Traversarea din aplicație pe `KMZLD75UZA` (simulator) a ajuns până la pagina de login TikTok fără diferențe față de fixture-uri; restul cere contul lui M.
 - Cadrele din videoclipul „Jackpot” sunt late (1920×800); motorul le taie pe centru la 9:16, deci unele cadre prind prost subiectul. De refăcut cadrele gata tăiate pe verticală, în jurul subiectului.
 - Pe serverul lui M textele POV și „Mesaj netrimis” vin din reguli („AI simulat”): repetă primul vers. AI-ul real e doar pe serverul lui W.
 - Postarea de probă a lui M de la 16:15 nu mai apare în contul TikTok (ștearsă sau privată): înscrierea `46W-S72` are nota „Postarea nu apare în contul TikTok conectat.”
