@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 17:47
+Actualizat: sâm. 12 dec., 17:50
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -47,6 +47,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - A4 · aplicația partenerului, simulată (Sol, pe `main`): pe start, „Aplicația partenerului” → ecranul `/gazda` cu numele partenerului, eticheta „Simulare · aplicația unui partener”, campaniile din `GET /api/campaigns` (rută nouă, aprobată de M la 17:40, făcută de orchestratorul de server și trecută în `plan/03`) și butonul „Fă-ți clipul”; dedesubt „Scanează un cod QR”. Verificat pe simulator, pe serverul lui M, la 17:45–17:48: campania „Festival demo” cu posterul kitului `KMZLD75UZA`; „Fă-ți clipul” → `POST …/open` cu `{"entry":"buton"}` → invitația; filmare → clip gata → „Gata” → „Ieși fără să salvezi” → înapoi în ecranul partenerului; „Înapoi” de acolo duce la start, nu la clip. Neverificat: telefonul, lista goală și eroarea pe server real (doar pe răspunsuri simulate, în raportul lui Sol), o campanie închisă.
 
 ## În lucru
+- A6 · aplicația pornește direct în ecranul partenerului (Sol, `high`, pornit 17:50): dispare alegerea rolului; serverul, accesul, sursa de date și starea conexiunii se mută în „Setări demo” (butonul cu roată din bară); ecranele artistului rămân în cod, ca rezervă, deschise doar din „Setări demo”. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3Ae4f63e0c-77d6-4824-817f-33871d9df8aa`.
 - A5 · previzualizarea părții alese cu piesa peste ea, înainte de trimitere („Potrivește filmarea cu piesa”, „Trimite filmarea” / „Alege altă parte”); Sol, `high`, pornit 17:43. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3A58b753de-8ff7-4250-a4d1-564bd91c7ebd`.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
@@ -86,6 +87,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 17:50 · **M: aplicația mobilă arată doar aplicația partenerului;** partea artistului („Piesele tale”, lotul, corectura, aprobarea, QR-ul kitului) se arată pe desktop, în studioul web. Pentru W: drumul de demo al artistului trece acum prin web, deci corectura cu „Ce am înțeles”, aprobarea și QR-ul trebuie să meargă acolo. Ecranele artistului din aplicație rămân ca rezervă (decizia orchestratorului), în „Setări demo”.
 - 17:43 · Tăierea filmării se face cu pasul de tăiere al iOS, nu cu un ecran propriu: merge azi, fără modul nativ nou și fără tăiere pe server. Potrivirea cu piesa se face într-o previzualizare înainte de trimitere (A5). Un ecran propriu de tăiere, cu piesa în timp real, rămâne pentru după demo.
 - 17:38 · **M: Seed e un demo de integrare.** Ecranele fanului stau, ca idee, în aplicația altcuiva (de exemplu a unui festival); în campanie se intră cu un buton din acea aplicație sau cu QR-ul. Aplicația arată asta printr-un ecran de aplicație-gazdă simulat, etichetat ca simulare; nu pretindem integrări reale și nu folosim branduri reale.
 - 15:52 · M: implementatorii aplicației rulează pe Sol (`gpt-6.2-sol`, `reasoningEffort: "high"`, `serviceTier: "ultrafast"`), nu pe Luna. A2 abia pornise pe Luna (15:44), așa că a fost oprită și repornită pe Sol; T21 era aproape gata și rămâne pe Luna.
