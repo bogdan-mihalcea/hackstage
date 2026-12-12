@@ -105,6 +105,8 @@ function ContestBanner({ campaign, reduceMotion }: { campaign: CampaignListItem;
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
+    // Leave the Home ticker and the 44 pt history/settings controls tappable.
+    top: 84,
     zIndex: 1,
     overflow: "hidden",
     paddingTop: topInset,
