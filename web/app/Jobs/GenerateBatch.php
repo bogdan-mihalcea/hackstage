@@ -164,7 +164,10 @@ class GenerateBatch implements ShouldQueue
 
     private function canGenerate(Song $song): bool
     {
-        return in_array($song->status, ['versuri', 'analiza', 'gata'], true) && $this->hasPendingRequest();
+        $canGenerate = in_array($song->status, ['versuri', 'analiza', 'gata'], true)
+            || ($song->status === 'nou' && ! empty($song->lyrics));
+
+        return $canGenerate && $this->hasPendingRequest();
     }
 
     private function chooseFragments(Song $song, array $lyrics): ?array
