@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 16:51
+Actualizat: sâm. 12 dec., 16:55
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -41,16 +41,16 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - 16:28–16:36 · **Prima traversare în aplicație pe server real** (simulator, tunelul de pe Mac-ul lui M; accesul tastat în ecranul de acces din `~/.config/seed-tunnel/credentials.txt`, fără să fie afișat). A trecut: acces („Conectat”) → `GET /api/songs` → lotul (6/6, cu postere, „AI simulat”) → clipul (MP4 redat) → `POST /api/variants/2/approve` → kitul `MSLFWYK3YQ` cu QR → „Deschide kitul aici” → invitația fără campanie (clipul artistului, eticheta AI) → fragmentul audio → filmare de 5 s din galerie → `POST /api/k/MSLFWYK3YQ/fan-clips` → `fan_clip_id` 3, `gata` în ~3 s → „Clipul tău e gata” (versuri și „Montaj asistat de AI” în imagine) → acordul (`PUT consent` 200) → „Salvează în Poze” (`POST saved` 200) → „Gata”. Corectura în cuvinte: `POST /api/variants/4/correct` cu „Mută versurile sus” → „Ce am înțeles” („Versurile: jos → sus”), v2 randat și redat. Nicio diferență de formă față de fixture-uri pe acest drum. Neprobat încă pe server: concursul și TikTok din aplicație (vezi bugurile), „Distribuie”, camera, telefonul.
 - 16:35 · Eticheta de sub clipul fanului e mereu „Montaj asistat de AI” (db92874, pe `main`); înainte prelua eticheta kitului.
 - 16:46–16:50 · Pe piesa reală („Jackpot”, The Motans), simulator, serverul lui M: lista pieselor și lotul (6/6) apar; kitul cu campanie `KMZLD75UZA` → invitația cu premiul și clipul artistului → filmare din galerie → `fan_clip_id` 8, `gata` → „Salvează în Poze” → cardul „Intră în concurs” → ecranul „Concurs” (campania reală, `#seedfest`) → „Conectează TikTok”: `POST /api/fan-clips/8/tiktok/connect` 200 cu `{ url }` → foaia de autentificare → `GET /tiktok/start` 302 → pagina „Log in to TikTok”. Oprit aici: login-ul cere contul TikTok al lui M. Neprobat din aplicație: întoarcerea pe `seed://tiktok-conectat`, lista postărilor, înscrierea.
+- A3 · comutatorul de server (Sol `xhigh`, ~8 min; pe `main`): în ecranul de acces alegi „Principal” (tunelul lui W) sau „Rezervă” (tunelul lui M); accesul se păstrează separat pe fiecare server, iar ecranul de start are „Server și acces” și arată serverul în rândul de stare („Conectat · Rezervă · …”). Verificat pe simulator, la 16:52–16:55: ambele servere se conectează cu accesul lor; la schimbarea serverului câmpurile sunt goale și apare „Folosește accesul salvat” doar unde există; alegerea rămâne după repornire; pe „Principal”, linkul unui kit de pe „Rezervă” e refuzat („Linkul nu e valid…”). `tsc` trece, `API_ORIGIN` nu mai există, `Authorization` e doar în `http.ts`. Neverificat: VoiceOver pe comutator, telefonul, build-ul Release.
 
 ## În lucru
-- A3 · comutator de server în ecranul de acces („Principal” = tunelul lui W, „Rezervă” = tunelul lui M), cu accesul păstrat separat pe fiecare server; Sol, `xhigh` (zonă de acces), pornit 16:42. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3A6ac35737-fb52-4bd8-a0ea-bc92e3e34283`. De ce: telefonul și build-ul Release pot trece de pe un server pe altul fără editări de cod, iar serverul de demo nu e încă hotărât.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: ajunsă la pagina de login TikTok (16:50); restul (login, listă, înscriere) cere contul TikTok al lui M, pe simulator sau pe telefon.
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
 ## Urmează (în ordine)
 1. Concursul și TikTok din aplicație pe server real, pe simulator, imediat ce există kitul cu campanie.
-2. Același drum pe „Bogdan's iPhone”: QR-ul, camera din aplicație, sunetul clipurilor, „Salvează în Poze”, TikTok. Pentru telefon, adresa serverului din `app/src/config.ts` trebuie să fie cea a serverului de demo (acum e tunelul lui W pe `main`; tunelul lui M e pus doar local, în worktree-ul de probă).
+2. Același drum pe „Bogdan's iPhone”: QR-ul, camera din aplicație, sunetul clipurilor, „Salvează în Poze”, TikTok. Pe telefon se alege „Rezervă” în ecranul de acces și se tastează accesul tunelului lui M; Metro-ul lui M (8081) trebuie să ruleze dintr-un checkout adus la zi cu `main`.
 3. Al doilea iPhone; build Release pe ambele; auditul drumului de demo cu Astra.
 
 ## Ce aștept de la oameni
