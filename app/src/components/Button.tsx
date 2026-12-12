@@ -15,6 +15,7 @@ interface ButtonProps {
   icon?: IconName;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  maxFontSizeMultiplier?: number;
 }
 
 const buttonColors: Record<ButtonColor, string> = {
@@ -33,6 +34,7 @@ export function Button({
   icon,
   accessibilityLabel,
   accessibilityHint,
+  maxFontSizeMultiplier,
 }: ButtonProps) {
   const accent = buttonColors[color];
   const fill = color === "fan" ? theme.colors.fan : accent;
@@ -61,7 +63,9 @@ export function Button({
       ]}
     >
       {icon ? <Icon name={icon} color={labelColor} size={18} /> : null}
-      <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: labelColor }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
