@@ -1,10 +1,10 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 22:17
+Actualizat: dum. 13 dec., 00:05
 
 ## Blocul curent
-**16:30–18:30 · Corectura și aprobarea** (în `plan/07`) → urmează **18:30–20:30 · Kitul fanului: prima traversare**. Pe pista aplicației, prima traversare a kitului pe server real e deja făcută pe simulator și pe un telefon; de la 17:50 aplicația arată doar partea fanului, în „aplicația partenerului” (decizia lui M).
-Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de pe `main` (pornire în campanii, tăiere, previzualizare) probat pe telefon, cu Metro-ul lui M dintr-un checkout adus la zi, și înscrierea în concurs cu o postare reală.
+**23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
+**Prioritate** — drumul Home sau QR → invitație → cameră → clip → salvare în Poze → concurs, în Release pe telefon, cu serverul Principal.
 
 ## Făcut
 - MW2 · randarea clipului fanului (a004171, pe `main`): filmarea de pe telefon → MP4 1080x1920, 30 fps, H.264, cu fragmentul piesei, versurile pe rând (GD + PNG, fiindcă FFmpeg-ul local n-are `drawtext`), eticheta AI vizibilă și în metadate, poster; ~1,4 s pentru 5 s. Fontul Bricolage (variabil) cu OFL în `web/resources/fonts/`. Verificat de mine: 17 teste trec; cadrul extras are diacriticele și eticheta în zona sigură.
@@ -90,27 +90,21 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - A20 · plasa de siguranță pentru demo (Sol `xhigh`; `b384468`, pe `main`, 23:52), idee aprobată de M: (1) datele de probă se pot porni de mână și în build-ul Release, din „Setări demo” sau din ecranul de acces („Folosește datele de probă”); implicit rămâne serverul; cât sunt pornite, jos pe fiecare ecran stă banda „Date de probă”, iar `http.ts` refuză orice cerere către server; (2) „Resetează demo-ul” cere confirmare, șterge starea locală a fanului (cheia de fan, clipul în așteptare, fișierele din cache, kiturile ținute minte) și se întoarce pe Home; accesul și serverul ales rămân, serverul nu e atins. Verificat de mine pe al doilea simulator, cu Metro în mod de producție (`--no-dev`, deci `__DEV__` fals): fără acces salvat → „Folosește datele de probă” → Home cu campania și bara de file; „Resetează demo-ul” → dialogul cu textul cerut → „Resetează” → Home; „Folosește serverul” → ecranul de acces; după repornire tot ecranul de acces. `tsc` trece; `Authorization` doar în `http.ts`. Neverificat de mine: drumul fanului pe date de probă în mod de producție și ștergerea efectivă a contului TikTok și a înscrierii (probate de Sol), build-ul Release nativ, telefonul. De știut: pe date de probă nu se încarcă posterele, clipul artistului și linkurile de kit (sunt pe `seed.example`); clipul rezultat e în pachet și merge fără rețea. Banda „Date de probă” e mov și stă sub bara de file, deci se vede pe carcasa neagră a festivalului.
 - A21 · banner de concurs pe Home-ul festivalului (Sol; `e191b07`, pe `main`, 23:54), idee aprobată de M: la ~3 s după ce se deschide Home cu o campanie, coboară peste banda verde un card „NEW CONTEST” cu piesa, artistul și premiul; atingerea deschide pagina piesei; dispare după ~7 s sau la glisare în sus; o singură dată pe pornire pentru o campanie. Verificat de mine pe simulator, pe date de probă, cu o înregistrare a pornirii: apare peste bandă, cu „Drumul de hârtie · Mira de Hârtie” și „Premiu: 2 abonamente de 3 zile”; `tsc` trece. Neverificat de mine: atingerea, glisarea, că nu reapare (probate de Sol), VoiceOver, Reduce Motion, vibrația pe telefon. De știut: cât e afișat, acoperă roata „Setări demo”.
 
+- A19 · Pe `main` la `6851116`. La așteptare apare filmarea mută cu versuri. Clipul nou pornește singur o dată, cu sunet. Invitația arată timpul rămas sub 48 h. După consultul Astra am păstrat filmarea la erori de citire și am pus reluarea înainte de cameră la redeschiderea kitului. Verificat pe simulator cu date de probă — termen, alegere, previzualizare, redare automată până la final și oprire. Sol a probat reîncercarea și resetarea. Verificări locale cu răspunsuri simulate — 503 → eroare de montaj → reîncercare fără ștergere, alegerea camerei sau reluării la revenire. TypeScript și `git diff --check` trec.
+
+- 00:04 · Release la `6851116` cu A19–A21 instalat pe iPhone-ul lui Bogdan. Am regenerat tipurile Expo Router în worktree-ul de build, apoi au trecut TypeScript, build-ul Xcode, verificarea semnăturii și instalarea. Ecranul telefonului și camera sunt încă neverificate.
+
 ## În lucru
-- 23:20 · M a aprobat toate cele șapte idei (23:16). Rămase în lucru:
-  - **A19** (Sol; `taskId` …2ac94c2d, a treia rundă): clipul pornește singur când e gata, așteptarea arată filmarea fanului cu versul, pastila cu timpul rămas. Prima rundă scosese „Încearcă din nou” cu aceeași filmare la un montaj eșuat; am cerut-o înapoi (făcută, `fcf8ccc`). Acum: rebase peste A20 (conflict în `pending-clip.ts`) și proba cap-coadă pe simulator, inclusiv montajul eșuat și resetarea.
-  - În coadă, după A19: **A22** „Clipurile mele” (listă ținută pe telefon; se sprijină pe A19 și pe `resetDemoState()` din A20).
-- 21:25 · Trecere pe simulator, pe date de probă, prin tot drumul fanului (serverul „Rezervă” nu răspundea): merge cap-coadă. Găsit: concursul e sub marginea ecranului pe „Clipul tău e gata”; codul de concurs ajunge jos după înscriere; banda barei de navigare nu ține toată lățimea (se vede pe clip și pe concurs); `splash-icon.png` are fundal alb opac (pătrat alb la pornire; cere build nativ); pe clipul fanului, apăsarea lungă oferă ridicarea subiectului din iOS. Simulatorul „iPhone 18 Pro” a rămas pe „Date de probă”.
-- 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
-- Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
-- M: aplicația se mută curând pe serverul lui W („Principal” în ecranul de acces). Acolo trebuie probat din nou drumul fanului și TikTok.
-- Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
+- A22 · „Clipurile mele” (Sol, `taskId` …2fe09e05-00cb-4a4f-b23f-72c391c14997). Istoric local al clipurilor gata, cu redeschiderea clipului și acces la concurs. La resetarea demo-ului se șterge istoricul.
+- Verificare suplimentară pe simulator la erori succesive. Metro de test local pe 8095, cel din worktree-ul de build pe 8097.
 
 ## Urmează (în ordine)
-0. (18:27) **Prejurizare diseară, 20:00–22:00** (`plan/11-prejurizare.md`): partea de telefon a videoclipului e o înregistrare de ecran de pe „Bogdan's iPhone”, pe build-ul Release: campanii → scanarea QR-ului din studio → invitația → filmare → clip gata → salvare → postare pe TikTok → „Intră în concurs” → codul de concurs. Înainte de filmare: o trecere de probă completă pe telefon, pe serverul ales de M. Neprobate pe telefon: Release, tăierea și previzualizarea, „Salvează în Poze”, lista cu o postare reală, înscrierea. Doar reparații pe drumul ăsta, fără funcții noi.
-1. Înscrierea în concurs cu o postare reală (M postează clipul pe TikTok, public, cu `#seedfest`), apoi drumul nou pe telefon: pornirea în campanii, tăierea, previzualizarea cu piesa, sunetul.
-2. Același drum pe „Bogdan's iPhone”: QR-ul, camera din aplicație, sunetul clipurilor, „Salvează în Poze”, TikTok. Pe telefon se alege „Rezervă” în ecranul de acces și se tastează accesul tunelului lui M; Metro-ul lui M (8081) trebuie să ruleze dintr-un checkout adus la zi cu `main`.
-3. Al doilea iPhone; build Release pe ambele; auditul drumului de demo cu Astra.
+1. Verificarea istoricului, a izolării clipurilor între surse și a resetării, apoi Release actualizat pe „Bogdan's iPhone”.
+2. Proba pe telefon cu serverul Principal, în special oprirea redării artistului când pornește camera, evidențierea cuvintelor, reluarea, sunetul și salvarea în Poze.
+3. Auditul drumului de demo înainte de 06:00. Partea de server a lui M e urmărită în `plan/status-kit.md`.
 
 ## Ce aștept de la oameni
-- De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
-- De la W: rutele `/api/songs`, `/api/songs/{id}/lot` și un MP4 randat, ca să verificăm redarea reală.
-- Al doilea iPhone: legat prin cablu când ajungem la proba pe două telefoane (nu acum).
-- W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
+- Confirmarea probei direct pe iPhone, inclusiv înscrierea în concurs cu o postare reală, dacă M decide să o facă.
 
 ## Buguri și riscuri cunoscute
 - 19:10 · **Clipul vechi în locul celui nou**, semnalat de M pe telefon: fișierul MP4 al clipului de fan era păstrat sub numele serverului și al id-ului și refolosit dacă exista. Baza lui W a fost golită la 18:21 și la 18:59, id-urile au pornit din nou de la 1, deci clipul nou deschidea fișierul unui clip mai vechi (ar fi fost salvat sau distribuit tot cel vechi). Reparat (`117f685`): numele fișierului ține și de tokenul kitului, iar un fișier rămas dintr-o pornire anterioară a aplicației nu se mai refolosește. Verificat: `tsc`; pe simulator, pe date de probă, ecranul „Clipul tău e gata” merge (datele de probă nu trec prin descărcare). **Neverificat pe server real** (tunelul lui M e oprit, pe „Principal” nu am cont de echipă). Build-ul Release de pe „Bogdan's iPhone” refăcut la `117f685` și reinstalat.
@@ -138,6 +132,7 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 00:04 · M a amânat doar paleta până se stabilizează cea de pe web. Dezvoltarea și verificările pe telefon continuă.
 - 22:42 · Direcția de design pentru ecranele Seed: **A** (aceeași paletă mov/roz și Bricolage, doar așezare nouă), decizia lui M, ca aplicația să rămână consistentă cu studioul web. Respinse: B (lime și font lat) și C (culorile partenerului).
 - 22:06 · **M: carcasa de festival copiază exact așezarea, culorile, fontul și textele de interfață ale aplicației reale, dar rămâne fictivă** („Festival demo”, artiști inventați, grafică desenată de noi; fără numele, logoul, pozele artiștilor sau logourile sponsorilor). Ales de M dintre trei variante; regula 4 din `plan/README.md` rămâne neschimbată. Textele de interfață ale carcasei pot fi în engleză, ca în aplicația reală; conținutul campaniilor și ecranele Seed rămân în română.
 - 21:35 · Carcasa de festival (A9) pornește cu partener fictiv și fără nimic copiat din aplicația reală (nume, logo, fotografii de artiști, logouri de sponsori, hartă): seamănă prin structură, culori și tipografie. De ce: regula 4 din `plan/README.md` (festival fără nume, logo sau parteneriat anunțat) și decizia de la 17:38; în juriu sunt oameni de la festival. Numele real pe ecran rămâne hotărârea lui M și W (schimbă regula 4); se schimbă dintr-un singur fișier.
