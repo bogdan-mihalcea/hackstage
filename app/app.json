@@ -58,6 +58,7 @@
         "expo-camera",
         {
           "cameraPermission": "Seed folosește camera ca să scanezi codul QR și să filmezi un obiect pentru clipul tău.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
@@ -65,12 +66,14 @@
         "expo-image-picker",
         {
           "photosPermission": false,
-          "cameraPermission": "Seed folosește camera ca să scanezi codul QR și să filmezi un obiect pentru clipul tău."
+          "cameraPermission": "Seed folosește camera ca să scanezi codul QR și să filmezi un obiect pentru clipul tău.",
+          "microphonePermission": false
         }
       ],
       [
         "expo-audio",
         {
+          "microphonePermission": false,
           "recordAudioAndroid": false,
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
@@ -87,7 +90,12 @@
       ],
       "expo-video",
       "expo-sharing",
-      "expo-secure-store"
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

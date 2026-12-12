@@ -254,7 +254,8 @@ export default function FanClipResultScreen() {
     }
   }, [saveState]);
 
-  const finish = useCallback(() => router.replace("/"), [router]);
+  // Pops back to the start screen, so no finished fan screens stay underneath it.
+  const finish = useCallback(() => router.dismissTo("/"), [router]);
 
   const handleDone = useCallback(() => {
     if (clipState.kind !== "ready" || saveState === "saved") {
