@@ -174,6 +174,7 @@ export default function ArtistClipScreen() {
   const [pendingCorrection, setPendingCorrection] = useState<PendingCorrection | null>(null);
   const [isCorrecting, setIsCorrecting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
   const [rejection, setRejection] = useState<Rejection | null>(null);
   const [keptExpanded, setKeptExpanded] = useState(false);
   const [approvingVersionId, setApprovingVersionId] = useState<number | null>(null);
@@ -313,14 +314,14 @@ export default function ArtistClipScreen() {
     if (!variant || !selectedVersion || selectedVersion.render_status !== "gata" || approveInFlight.current) return;
     approveInFlight.current = true;
     setApprovingVersionId(selectedVersion.id);
-    setActionError(null);
+    setApprovalError(null);
     try {
       await api.approve(variant.id, selectedVersion.id);
       if (mounted.current) setLocallyApprovedVersionId(selectedVersion.id);
       await refetch();
     } catch (approveError: unknown) {
       if (isAccessError(approveError)) redirectForAccess();
-      else if (mounted.current) setActionError(displayError(approveError));
+      else if (mounted.current) setApprovalError(displayError(approveError));
     } finally {
       approveInFlight.current = false;
       if (mounted.current) setApprovingVersionId(null);
@@ -481,12 +482,15 @@ export default function ArtistClipScreen() {
                         <Text style={styles.cardTitle}>Corectează v{selectedVersion.number + 1}</Text>
                         <TextInput
                           accessibilityLabel={`Instrucțiunea pentru corectura v${selectedVersion.number + 1}`}
+                          autoCapitalize="sentences"
+                          autoCorrect={false}
                           editable={!isCorrecting}
                           multiline
                           onChangeText={(value) => { setInstruction(value); setRejection(null); }}
                           placeholder={CORRECTION_PLACEHOLDER}
                           placeholderTextColor={theme.colors.muted}
                           returnKeyType="default"
+                          spellCheck={false}
                           textAlignVertical="top"
                           value={instruction}
                           style={styles.textInput}
@@ -543,27 +547,34 @@ export default function ArtistClipScreen() {
 
             {hasAccess && !notFound && variant && selectedVersion ? (
               <View style={styles.bottomBar}>
-                {isApproved ? (
-                  <>
-                    <Text accessibilityLiveRegion="polite" style={styles.approvedStatus}>v{selectedVersion.number} e aprobată</Text>
-                    <Button label="Kit de fan" color="violet" onPress={openKit} />
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      label={approvingVersionId === selectedVersion.id ? "Se aprobă…" : `Aprobă v${selectedVersion.number}`}
-                      color="lime"
-                      variant="filled"
-                      disabled={selectedVersion.render_status !== "gata" || approvingVersionId !== null || isCorrecting}
-                      onPress={() => void approve()}
-                    />
-                    {selectedVersion.checks?.passed === 13 && selectedVersion.checks.total === 13 ? (
-                      <View accessibilityLabel="13 din 13 verificări tehnice trecute" style={styles.exportChip}>
-                        <Text style={styles.exportChipText}>✓ Export 13/13</Text>
-                      </View>
-                    ) : null}
-                  </>
-                )}
+                {approvalError ? (
+                  <Text accessibilityRole="alert" numberOfLines={1} style={styles.approvalErrorText}>
+                    {approvalError}
+                  </Text>
+                ) : null}
+                <View style={styles.bottomBarActions}>
+                  {isApproved ? (
+                    <>
+                      <Text accessibilityLiveRegion="polite" style={styles.approvedStatus}>v{selectedVersion.number} e aprobată</Text>
+                      <Button label="Kit de fan" color="violet" onPress={openKit} />
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        label={approvingVersionId === selectedVersion.id ? "Se aprobă…" : `Aprobă v${selectedVersion.number}`}
+                        color="lime"
+                        variant="filled"
+                        disabled={selectedVersion.render_status !== "gata" || approvingVersionId !== null || isCorrecting}
+                        onPress={() => void approve()}
+                      />
+                      {selectedVersion.checks?.passed === 13 && selectedVersion.checks.total === 13 ? (
+                        <View accessibilityLabel="13 din 13 verificări tehnice trecute" style={styles.exportChip}>
+                          <Text style={styles.exportChipText}>✓ Export 13/13</Text>
+                        </View>
+                      ) : null}
+                    </>
+                  )}
+                </View>
               </View>
             ) : null}
           </View>
@@ -887,15 +898,24 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
   },
   bottomBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm,
+    alignItems: "stretch",
+    gap: theme.spacing.xs,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.background,
+  },
+  approvalErrorText: {
+    color: theme.colors.danger,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  bottomBarActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
   },
   approvedStatus: {
     flex: 1,

@@ -49,7 +49,7 @@ function copyableKitUrl(kitUrl: string): string {
 function BackControl({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
-      accessibilityLabel="Înapoi la lot"
+      accessibilityLabel="Înapoi"
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.backControl, pressed && styles.pressed]}
@@ -158,7 +158,7 @@ export default function ArtistFanKitScreen() {
         ) : !hasAccess ? null : !kitDetails ? (
           <View style={styles.stateBlock}>
             <Text style={styles.stateText}>Aprobă o versiune ca să apară kitul de fan.</Text>
-            <Button label="Înapoi la lot" color="neutral" onPress={() => router.back()} />
+            <Button label="Înapoi" color="neutral" onPress={() => router.back()} />
           </View>
         ) : (
           <View style={styles.kitContent}>

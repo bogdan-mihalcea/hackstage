@@ -31,9 +31,13 @@ const POLL_INTERVAL_MS = 2_000;
 
 type ScreenState = "loading" | "alege" | "trimit" | "montez" | "retea" | "refuzata" | "randare-eroare";
 
-function secondsLabel(seconds: number): string {
+function secondsValue(seconds: number): string {
   const value = Number.isInteger(seconds) ? String(seconds) : String(seconds).replace(".", ",");
-  return `${value} s`;
+  return value;
+}
+
+function secondsLabel(seconds: number): string {
+  return `${secondsValue(seconds)} s`;
 }
 
 function errorText(error: unknown): string {
@@ -458,7 +462,7 @@ export default function FanFilmingScreen() {
               )}
             </View>
             <Text style={styles.instructions}>
-              Între {secondsLabel(kit.limits.min_seconds)} și {secondsLabel(kit.limits.max_seconds)}, cu telefonul vertical. Fără persoane în cadru.
+              Între {secondsValue(kit.limits.min_seconds)} și {secondsLabel(kit.limits.max_seconds)}, cu telefonul vertical. Fără persoane în cadru.
             </Text>
             {durationNote && <Text style={styles.note}>{durationNote}</Text>}
             {errorMessage && <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>}
