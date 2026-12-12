@@ -118,9 +118,9 @@ it('keeps fragments and render versions in lot order while counting corrections 
         ->where('insights.facts.approved_versions', 1)
         ->where('insights.kit', null)
         ->where('insights.renders', [
-            ['label' => 'POV · v1', 'format' => 'pov', 'number' => 1, 'render_ms' => 8050, 'approved' => false],
-            ['label' => 'POV · v2', 'format' => 'pov', 'number' => 2, 'render_ms' => 700, 'approved' => true],
-            ['label' => 'Mesaj · v1', 'format' => 'mesaj', 'number' => 1, 'render_ms' => null, 'approved' => false],
+            ['label' => 'Refren · POV · v1', 'format' => 'pov', 'number' => 1, 'render_ms' => 8050, 'approved' => false],
+            ['label' => 'Refren · POV · v2', 'format' => 'pov', 'number' => 2, 'render_ms' => 700, 'approved' => true],
+            ['label' => 'Refren · Mesaj · v1', 'format' => 'mesaj', 'number' => 1, 'render_ms' => null, 'approved' => false],
         ]));
 });
 

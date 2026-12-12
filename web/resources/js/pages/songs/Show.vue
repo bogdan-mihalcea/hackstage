@@ -792,6 +792,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                 ['versuri', 'analiza', 'gata'].includes(song.status)
             "
             :insights="insights"
+            part="map"
             class="mt-6 sm:mt-8"
         />
 
@@ -823,6 +824,16 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
                 </p>
             </div>
         </LotBoard>
+
+        <SongInsights
+            v-if="
+                lyrics.length &&
+                ['versuri', 'analiza', 'gata'].includes(song.status)
+            "
+            :insights="insights"
+            part="numbers"
+            class="mt-8 sm:mt-10"
+        />
     </main>
 </template>
 

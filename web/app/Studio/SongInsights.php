@@ -25,6 +25,7 @@ final class SongInsights
         $variants = $fragments->mapWithKeys(fn (Fragment $fragment) => [
             $fragment->id => $fragment->variants->sortBy(fn (Variant $variant) => array_search($variant->format, array_keys(self::FORMATS), true))->values(),
         ]);
+        $kinds = $fragments->pluck('kind', 'id');
         $footage = $song->footages()->selectRaw('count(*) as total, count(duration) as videos')->first();
         $versions = Version::query()->join('variants', 'variants.id', '=', 'versions.variant_id')
             ->where('variants.song_id', $song->id);
@@ -65,7 +66,7 @@ final class SongInsights
             'renders' => $variants->collapse()->flatMap(fn (Variant $variant) => $variant->versions
                 ->where('render_status', 'gata')
                 ->map(fn (Version $version) => [
-                    'label' => (self::FORMATS[$variant->format] ?? $variant->format).' · v'.$version->number,
+                    'label' => ($kinds[$variant->fragment_id] === 'refren' ? 'Refren' : 'Vers').' · '.(self::FORMATS[$variant->format] ?? $variant->format).' · v'.$version->number,
                     'format' => $variant->format,
                     'number' => $version->number,
                     'render_ms' => $version->render_ms,

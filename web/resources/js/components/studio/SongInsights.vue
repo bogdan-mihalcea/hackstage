@@ -8,7 +8,11 @@ import { clockTime } from './song';
 import type { SongInsightsData } from './songInsights';
 import SongKitInsights from './SongKitInsights.vue';
 
-const props = defineProps<{ insights: SongInsightsData }>();
+// The map sits above the lot and the numbers below it, so the lot stays near the top.
+const props = defineProps<{
+    insights: SongInsightsData;
+    part: 'map' | 'numbers';
+}>();
 const card = 'min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5';
 const heading = 'mb-4 text-xl font-extrabold tracking-tight text-ink';
 const sources: Record<string, string> = {
@@ -49,14 +53,14 @@ const facts = computed(() => {
             value: facts.lot_number === null ? null : count(facts.clips),
         },
         {
-            label: 'Primul clip în',
+            label: 'Până la primul clip',
             value:
                 facts.first_clip_seconds === null
                     ? null
                     : seconds(facts.first_clip_seconds),
         },
         {
-            label: 'Lotul întreg în',
+            label: 'Până la lotul întreg',
             value:
                 facts.lot_seconds === null ? null : seconds(facts.lot_seconds),
         },
@@ -69,6 +73,7 @@ const facts = computed(() => {
 
 let refresh: number;
 onMounted(() => {
+    if (props.part !== 'map') return;
     refresh = window.setInterval(() => {
         if (document.visibilityState === 'visible') {
             router.reload({ only: ['insights'] });
@@ -80,12 +85,19 @@ onUnmounted(() => window.clearInterval(refresh));
 
 <template>
     <div class="grid gap-3 sm:gap-4">
-        <section :class="card" aria-labelledby="song-map-heading">
+        <section
+            v-if="part === 'map'"
+            :class="card"
+            aria-labelledby="song-map-heading"
+        >
             <h2 id="song-map-heading" :class="heading">Harta piesei</h2>
             <SongTimeline :map="insights.map" />
         </section>
 
-        <div class="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
+        <div
+            v-if="part === 'numbers'"
+            class="grid items-start gap-3 sm:gap-4 lg:grid-cols-2"
+        >
             <section :class="card" aria-labelledby="song-facts-heading">
                 <h2 id="song-facts-heading" :class="heading">Despre piesă</h2>
                 <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -120,7 +132,11 @@ onUnmounted(() => window.clearInterval(refresh));
             </section>
         </div>
 
-        <section :class="card" aria-labelledby="song-kit-heading">
+        <section
+            v-if="part === 'numbers'"
+            :class="card"
+            aria-labelledby="song-kit-heading"
+        >
             <h2 id="song-kit-heading" :class="heading">Kitul în cifre</h2>
             <SongKitInsights v-if="insights.kit" :kit="insights.kit" />
             <p v-else class="text-sm text-muted">

@@ -25,7 +25,9 @@ const legend = computed(() => [
             : 'Fragment ales de AI',
         color: 'bg-chart-ai',
     },
-    { label: 'Fragment ales de artist', color: 'bg-chart-artist' },
+    ...(props.map.fragments.some(({ author }) => author === 'artist')
+        ? [{ label: 'Fragment ales de artist', color: 'bg-chart-artist' }]
+        : []),
 ]);
 const track = ref<HTMLElement>();
 const width = ref(0);
