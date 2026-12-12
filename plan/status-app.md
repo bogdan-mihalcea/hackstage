@@ -22,7 +22,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T11 · „Clipul tău e gata” (5e0c7a6). Verificat pe simulator, pe date de probă, tot drumul fanului: link → invitație → galerie → trimitere → „Montez clipul…” → clipul se redă; „Salvează în galerie” cere doar dreptul de adăugare („Allow Seed to add photos and videos…”) și ajunge la „Salvat în galerie ✓”; „Distribuie” deschide foaia nativă cu fișierul video; bifa de acord se pune prin `setConsent`. Neverificat: descărcarea clipului real de pe server cu cheia de fan.
 
 ## În lucru
-- T12 · camera din aplicație (`/fan/kit/[token]/camera`): pregătirea piesei, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere — Luna, worktree, pornit 12:40 — `taskId`: (îl trec la pornire)
+- T12 · camera din aplicație (`/fan/kit/[token]/camera`): pregătirea piesei, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere — Luna, worktree, pornit 12:40 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Ac8ed5308-c71e-4382-88aa-cdf4637627ec`
 
 ## Urmează (în ordine)
 1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
