@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useIsFocused, useNavigation, useRouter } from "expo-router";
+import { Stack, useIsFocused, useNavigation, useRouter } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, Platform, StyleSheet } from "react-native";
 
 import { api } from "@/api";
 import { clearAccess, getAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
 import { getServer, subscribe as subscribeServer } from "@/api/server";
 import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
-import { Button } from "@/components/Button";
+import { DemoSettingsList } from "@/components/DemoSettingsList";
 import { Screen } from "@/components/Screen";
 import { resetDemoState } from "@/fan/demo-reset";
-import { theme } from "@/theme";
 
 type PingState =
   | { kind: "loading" }
@@ -33,6 +32,20 @@ function getErrorMessage(error: unknown): string {
   return "Ceva nu a mers. Încearcă din nou.";
 }
 
+function connectionLabel(state: PingState, server: ReturnType<typeof getServer> | null): string {
+  switch (state.kind) {
+    case "no-access":
+      return "Acces necesar pentru server";
+    case "error":
+      return state.message;
+    case "loading":
+      return "Verific conexiunea…";
+    case "success":
+      if (state.server !== server) return "Verific conexiunea…";
+      return server === null ? "Conexiune locală" : `Conectat · ${server.label} · ${displayTime(state.time)}`;
+  }
+}
+
 export default function DemoSettingsScreen() {
   const router = useRouter();
   const navigation = useNavigation();
@@ -42,6 +55,7 @@ export default function DemoSettingsScreen() {
   const [pingState, setPingState] = useState<PingState>({ kind: "loading" });
   const [pingAttempt, setPingAttempt] = useState(0);
   const busy = useRef(false);
+  const [switchingSource, setSwitchingSource] = useState(false);
   const [resetting, setResetting] = useState(false);
   const pingServer = source === "server" ? server : null;
 
@@ -94,6 +108,12 @@ export default function DemoSettingsScreen() {
     };
   }, [isFocused, pingAttempt, pingServer, router, source]);
 
+  useEffect(() => {
+    if (Platform.OS === "ios" && isFocused && pingState.kind === "error") {
+      AccessibilityInfo.announceForAccessibility(pingState.message);
+    }
+  }, [isFocused, pingState]);
+
   const retryPing = useCallback(() => setPingAttempt((current) => current + 1), []);
 
   const toggleSource = useCallback(async () => {
@@ -101,6 +121,7 @@ export default function DemoSettingsScreen() {
     const nextSource = source === "fixtures" ? "server" : "fixtures";
 
     busy.current = true;
+    setSwitchingSource(true);
     try {
       await setSource(nextSource);
       if ((await getAccess()) === null) {
@@ -110,6 +131,7 @@ export default function DemoSettingsScreen() {
       setPingState({ kind: "error", message: getErrorMessage(error) });
     } finally {
       busy.current = false;
+      setSwitchingSource(false);
     }
   }, [router, source]);
 
@@ -147,65 +169,20 @@ export default function DemoSettingsScreen() {
   };
 
   return (
-    <Screen headerInset contentStyle={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never">
-        <View style={styles.settings}>
-          {pingState.kind === "no-access" ? (
-            <Text style={styles.status}>Acces necesar pentru server</Text>
-          ) : pingState.kind === "loading" || (pingState.kind === "success" && pingState.server !== pingServer) ? (
-            <Text style={styles.status}>Verific conexiunea…</Text>
-          ) : pingState.kind === "error" ? (
-            <View style={styles.errorRow}>
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {pingState.message}
-              </Text>
-              <Button
-                accessibilityLabel="Încearcă din nou conectarea la server."
-                label="Încearcă din nou"
-                color="neutral"
-                disabled={resetting}
-                onPress={retryPing}
-              />
-            </View>
-          ) : source === "fixtures" ? (
-            <Text style={styles.status}>Conexiune locală</Text>
-          ) : (
-            <Text style={styles.status}>Conectat · {server.label} · {displayTime(pingState.time)}</Text>
-          )}
-
-          <Button color="artist" label="Server și acces" disabled={resetting} onPress={() => router.push("/acces")} />
-          {source !== null ? (
-            <Button
-              accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
-              label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
-              color="neutral"
-              variant="toned"
-              disabled={resetting}
-              onPress={() => void toggleSource()}
-            />
-          ) : null}
-          <Button
-            label={resetting ? "Resetez demo-ul…" : "Resetează demo-ul"}
-            color="neutral"
-            variant="toned"
-            disabled={resetting}
-            onPress={confirmReset}
-          />
-        </View>
-
-        <View style={styles.reserve}>
-          <Pressable
-            accessibilityLabel="Deschide ecranele artistului, păstrate ca rezervă."
-            accessibilityRole="button"
-            disabled={resetting}
-            onPress={() => router.push("/artist")}
-            style={({ pressed }) => [styles.reserveRow, pressed && styles.pressed]}
-          >
-            <Text style={styles.reserveLabel}>Ecranele artistului (rezervă)</Text>
-          </Pressable>
-          <Text style={styles.status}>Partea artistului se folosește din studioul web.</Text>
-        </View>
-      </ScrollView>
+    <Screen contentStyle={styles.screen}>
+      <Stack.Screen options={{ headerTransparent: false }} />
+      <DemoSettingsList
+        connectionStatus={connectionLabel(pingState, pingServer)}
+        connectionError={pingState.kind === "error"}
+        source={source}
+        switchingSource={switchingSource}
+        resetting={resetting}
+        onRetry={retryPing}
+        onOpenAccess={() => router.push("/acces")}
+        onToggleSource={() => void toggleSource()}
+        onConfirmReset={confirmReset}
+        onOpenArtist={() => router.push("/artist")}
+      />
     </Screen>
   );
 }
@@ -214,54 +191,5 @@ const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: 0,
     paddingVertical: 0,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "space-between",
-    gap: theme.spacing.lg,
-    padding: theme.spacing.md,
-  },
-  settings: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.studioBorder,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    gap: theme.spacing.sm,
-    padding: theme.spacing.md,
-  },
-  reserve: {
-    borderTopColor: theme.colors.border,
-    borderTopWidth: 1,
-    paddingTop: theme.spacing.xs,
-  },
-  reserveRow: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    paddingVertical: theme.spacing.sm,
-  },
-  reserveLabel: {
-    ...theme.type.label,
-    color: theme.colors.artist,
-    textAlign: "center",
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  status: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 13,
-    textAlign: "center",
-  },
-  errorRow: {
-    alignItems: "center",
-    gap: theme.spacing.sm,
-  },
-  errorText: {
-    color: theme.colors.danger,
-    fontFamily: theme.fonts.body,
-    fontSize: 14,
-    textAlign: "center",
   },
 });

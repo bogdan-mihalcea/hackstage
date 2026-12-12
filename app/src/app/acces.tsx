@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { api } from "@/api";
 import { ApiRequestError } from "@/api/http";
@@ -18,8 +9,11 @@ import { getServer, setServer, subscribe as subscribeServer } from "@/api/server
 import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
-import { SERVERS, type ServerId } from "@/config";
+import { ServerPicker } from "@/components/ServerPicker";
+import type { ServerId } from "@/config";
 import { theme } from "@/theme";
+
+const serverSwitchError = "Nu am putut schimba serverul. Încearcă din nou.";
 
 export default function AccessScreen() {
   const router = useRouter();
@@ -64,7 +58,7 @@ export default function AccessScreen() {
     try {
       await setServer(id);
     } catch {
-      setError("Nu am putut schimba serverul. Încearcă din nou.");
+      setError(serverSwitchError);
     } finally {
       busy.current = false;
       setOperation(null);
@@ -119,51 +113,34 @@ export default function AccessScreen() {
 
   return (
     <Screen contentStyle={styles.screen}>
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoidingView}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      <Stack.Screen options={{ title: "Acces la demo", headerTransparent: false }} />
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.scrollContent}
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          contentContainerStyle={styles.scrollContent}
-          contentInsetAdjustmentBehavior="automatic"
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.title}>Acces la demo</Text>
+        {source !== "fixtures" && (
+          <Text style={styles.explanation}>
+            Introdu datele primite în privat. Le păstrăm pe acest telefon.
+          </Text>
+        )}
+
+        <View style={styles.form}>
+          <View style={styles.field}>
+            <Text accessibilityRole="header" style={styles.label}>Server</Text>
+            <ServerPicker
+              // Restore the persisted selection if SwiftUI selected a server that could not be saved.
+              key={error === serverSwitchError ? "switch-failed" : "picker"}
+              selection={server.id}
+              inactive={operation !== null}
+              onSelect={(id) => void chooseServer(id)}
+            />
+            <Text style={styles.hint}>Fiecare server are datele lui de acces.</Text>
+          </View>
+
           {source !== "fixtures" && (
-            <Text style={styles.explanation}>
-              Introdu datele primite în privat. Le păstrăm pe acest telefon.
-            </Text>
-          )}
-
-          <View style={styles.form}>
             <View style={styles.field}>
-              <Text style={styles.label}>Server</Text>
-              <View accessibilityLabel="Server" accessibilityRole="radiogroup" style={styles.segments}>
-                {SERVERS.map(({ id, label }) => {
-                  const selected = id === server.id;
-                  return (
-                    <Pressable
-                      key={id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected, disabled: operation !== null }}
-                      disabled={operation !== null}
-                      onPress={() => void chooseServer(id)}
-                      style={({ pressed }) => [
-                        styles.segment,
-                        selected && styles.selectedSegment,
-                        pressed && styles.pressedSegment,
-                      ]}
-                    >
-                      <Text style={[styles.segmentLabel, selected && styles.selectedSegmentLabel]}>{label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Text style={styles.hint}>Fiecare server are datele lui de acces.</Text>
-            </View>
-
-            {source !== "fixtures" && <View style={styles.field}>
               <Text style={styles.label}>Nume de utilizator</Text>
               <TextInput
                 accessibilityLabel="Numele de utilizator pentru demo."
@@ -178,9 +155,11 @@ export default function AccessScreen() {
                 textContentType="none"
                 value={user}
               />
-            </View>}
+            </View>
+          )}
 
-            {source !== "fixtures" && <View style={styles.field}>
+          {source !== "fixtures" && (
+            <View style={styles.field}>
               <Text style={styles.label}>Parolă</Text>
               <TextInput
                 accessibilityLabel="Parola pentru demo."
@@ -197,51 +176,51 @@ export default function AccessScreen() {
                 textContentType="oneTimeCode"
                 value={password}
               />
-            </View>}
+            </View>
+          )}
 
-            {error ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {error}
-              </Text>
-            ) : null}
+          {error ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {error}
+            </Text>
+          ) : null}
 
-            {source === "fixtures" ? (
-              <Button
-                label="Revino la festival"
-                color="artist"
-                variant="filled"
-                disabled={operation !== null}
-                onPress={() => router.dismissTo("/")}
-              />
-            ) : (
-              <Button
-                accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
-                label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
-                color="artist"
-                variant="filled"
-                disabled={operation !== null || source === null}
-                onPress={() => void submit()}
-              />
-            )}
-
-            {source !== null ? (
-              <Button
-                accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
-                label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
-                color="neutral"
-                variant="toned"
-                disabled={operation !== null}
-                onPress={() => void toggleSource()}
-              />
-            ) : null}
+          {source === "fixtures" ? (
             <Button
-              label="Setări demo"
+              label="Revino la festival"
+              color="artist"
+              variant="filled"
               disabled={operation !== null}
-              onPress={() => router.push("/setari")}
+              onPress={() => router.dismissTo("/")}
             />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          ) : (
+            <Button
+              accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
+              label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
+              color="artist"
+              variant="filled"
+              disabled={operation !== null || source === null}
+              onPress={() => void submit()}
+            />
+          )}
+
+          {source !== null ? (
+            <Button
+              accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
+              label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
+              color="neutral"
+              variant="toned"
+              disabled={operation !== null}
+              onPress={() => void toggleSource()}
+            />
+          ) : null}
+          <Button
+            label="Setări demo"
+            disabled={operation !== null}
+            onPress={() => router.push("/setari")}
+          />
+        </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -251,20 +230,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: 0,
   },
-  keyboardAvoidingView: {
-    flex: 1,
-  },
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.xl,
     gap: theme.spacing.md,
-  },
-  title: {
-    ...theme.type.title,
-    color: theme.colors.text,
-    textAlign: "center",
   },
   explanation: {
     color: theme.colors.muted,
@@ -275,7 +246,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: theme.spacing.md,
-    marginTop: theme.spacing.lg,
   },
   field: {
     gap: theme.spacing.xs,
@@ -284,39 +254,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.body,
     fontSize: 14,
-  },
-  segments: {
-    flexDirection: "row",
-    gap: theme.spacing.xs,
-    padding: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.studioBorder,
-    backgroundColor: theme.colors.surface,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-  },
-  selectedSegment: {
-    backgroundColor: theme.colors.raised,
-  },
-  pressedSegment: {
-    opacity: 0.75,
-  },
-  segmentLabel: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    textAlign: "center",
-  },
-  selectedSegmentLabel: {
-    color: theme.colors.artist,
   },
   hint: {
     color: theme.colors.muted,
