@@ -25,6 +25,23 @@ export type Version = {
 
 export type Kit = { token: string; url: string };
 
+export type Refusal = { mode: AiMode; summary: string; reasons: string[] };
+export type CorrectionRequest = {
+    instruction: string;
+    base_version_id: number;
+    request_id: string;
+};
+export type CorrectionReply = {
+    status: 'in_lucru' | 'gata';
+    version_id: number | null;
+    rejected?: Refusal;
+};
+export type ApprovalReply = {
+    variant_id: number;
+    approved_version_id: number;
+    kit: Kit;
+};
+
 export type Variant = {
     id: number;
     fragment_id: number;
@@ -61,6 +78,47 @@ export function aiModeLabel(mode: AiMode): string {
     return mode === 'simulat' ? 'AI simulat' : 'Montaj asistat de AI';
 }
 
+export function newRequestId(): string {
+    if (typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+
+    // getRandomValues is available on the studio's local HTTP origin.
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) =>
+        byte.toString(16).padStart(2, '0'),
+    ).join('');
+    return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
+export async function postVariant<T>(
+    variantId: number,
+    action: 'approve' | 'correct',
+    body: CorrectionRequest | { version_id: number },
+    signal: AbortSignal,
+): Promise<{ ok: true; data: T } | { ok: false; message?: string }> {
+    const response = await fetch(`/api/variants/${variantId}/${action}`, {
+        method: 'POST',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+
+    if (!response.ok) {
+        const error: { message?: string } | null = await response
+            .json()
+            .catch(() => null);
+        return { ok: false, message: error?.message };
+    }
+
+    return { ok: true, data: await response.json() };
+}
+
 export function useLot(songId: number, generating: () => boolean) {
     const lot = shallowRef<Lot>();
     const error = ref('');
@@ -92,6 +150,10 @@ export function useLot(songId: number, generating: () => boolean) {
                 cache: 'no-store',
                 signal: request.signal,
             });
+
+            if (request.signal.aborted) {
+                return;
+            }
 
             if (response.status === 404) {
                 unavailable.value = true;
@@ -148,5 +210,32 @@ export function useLot(songId: number, generating: () => boolean) {
         active?.abort();
     });
 
-    return { lot, error, unavailable, visible, pending, refresh };
+    function applyApproval(approval: ApprovalReply) {
+        if (lot.value) {
+            lot.value = {
+                ...lot.value,
+                variants: lot.value.variants.map((variant) =>
+                    variant.id === approval.variant_id
+                        ? {
+                              ...variant,
+                              status: 'aprobat',
+                              approved_version_id: approval.approved_version_id,
+                              kit: approval.kit,
+                          }
+                        : variant,
+                ),
+            };
+        }
+        void refresh(true);
+    }
+
+    return {
+        lot,
+        error,
+        unavailable,
+        visible,
+        pending,
+        refresh,
+        applyApproval,
+    };
 }

@@ -71,7 +71,10 @@ const workInProgress = computed(() =>
     ['nou', 'pregatire', 'analiza'].includes(props.song.status),
 );
 const showLot = computed(
-    () => props.song.status === 'analiza' || props.song.status === 'gata',
+    () =>
+        !!props.batch ||
+        props.song.status === 'analiza' ||
+        props.song.status === 'gata',
 );
 const poll = usePoll(
     2000,
@@ -308,7 +311,7 @@ const tonedButton =
             </div>
 
             <section
-                v-if="workInProgress && !showLot"
+                v-if="workInProgress && song.status !== 'analiza'"
                 class="max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8"
                 aria-live="polite"
             >
@@ -347,32 +350,6 @@ const tonedButton =
                     Înapoi la studio
                 </Link>
             </section>
-
-            <LotBoard
-                v-else-if="showLot"
-                :key="song.id"
-                :song-id="song.id"
-                :generating="song.status === 'analiza'"
-                :toned-button="tonedButton"
-            >
-                <button
-                    v-if="song.status === 'gata'"
-                    type="button"
-                    class="mt-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist"
-                    :class="tonedButton"
-                    :disabled="saving"
-                    @click="generate"
-                >
-                    Generează alt lot
-                </button>
-                <p
-                    v-if="generateForm.errors.batch"
-                    class="mt-3 text-sm text-fan"
-                    role="alert"
-                >
-                    {{ generateForm.errors.batch }}
-                </p>
-            </LotBoard>
 
             <section v-else-if="song.status === 'versuri'">
                 <h1 class="text-3xl font-extrabold tracking-tight sm:text-5xl">
@@ -629,6 +606,33 @@ const tonedButton =
                     </div>
                 </form>
             </section>
+
+            <LotBoard
+                v-if="showLot"
+                :key="song.id"
+                :class="song.status === 'eroare' ? 'mt-6' : undefined"
+                :song-id="song.id"
+                :generating="song.status === 'analiza'"
+                :toned-button="tonedButton"
+            >
+                <button
+                    v-if="song.status === 'gata'"
+                    type="button"
+                    class="mt-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-artist sm:mt-0"
+                    :class="tonedButton"
+                    :disabled="saving"
+                    @click="generate"
+                >
+                    Generează alt lot
+                </button>
+                <p
+                    v-if="generateForm.errors.batch"
+                    class="mt-3 text-sm text-fan"
+                    role="alert"
+                >
+                    {{ generateForm.errors.batch }}
+                </p>
+            </LotBoard>
         </main>
     </div>
 </template>
