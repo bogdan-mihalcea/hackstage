@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { CommonActions } from "expo-router/react-navigation";
+import { CommonActions, useHeaderHeight } from "expo-router/react-navigation";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -14,6 +13,7 @@ import type { FanClipResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
+import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
@@ -75,8 +75,10 @@ export default function FanClipResultScreen() {
   const token = firstParam(tokenParam);
   const router = useRouter();
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const hasAccess = useRequireAccess();
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [actionBarHeight, setActionBarHeight] = useState(0);
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [isActive, setIsActive] = useState(AppState.currentState === "active");
@@ -353,14 +355,20 @@ export default function FanClipResultScreen() {
     params: { id: String(clipId), token: token ?? "" },
   } as never);
   const barContestAction = campaign && saveState === "saved" ? contestAction : null;
+  // Leave room for the title and AI label between the transparent header and the bar.
+  const clipTextHeight = 68 + 2 * theme.spacing.sm + 2 * theme.spacing.md;
+  const maxFrameHeight = viewportHeight > 0 && actionBarHeight > 0
+    ? Math.max(180, viewportHeight - headerHeight - clipTextHeight)
+    : undefined;
 
   return (
-    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
+    <Screen contentStyle={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
+        onLayout={({ nativeEvent }) => setViewportHeight(nativeEvent.layout.height)}
         showsVerticalScrollIndicator={false}
-        style={styles.scrollView}
+        style={[styles.scrollView, clipState.kind === "ready" && { marginBottom: actionBarHeight }]}
       >
         {clipState.kind === "loading" ? (
           <StateView kind="loading" label="Verific clipul…" loadingColor={theme.colors.pink} />
@@ -394,7 +402,7 @@ export default function FanClipResultScreen() {
         ) : (
           <View style={styles.content}>
             <Heading />
-            <ClipPlayer videoUrl={null} posterUrl={null} localUri={clipState.localUri} />
+            <ClipPlayer videoUrl={null} posterUrl={null} localUri={clipState.localUri} maxFrameHeight={maxFrameHeight} />
             <View style={styles.aiTag}>
               <Text style={styles.aiTagText}>{aiLabel}</Text>
             </View>
@@ -458,59 +466,59 @@ export default function FanClipResultScreen() {
         )}
       </ScrollView>
       {clipState.kind === "ready" ? (
-        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.md }]}>
-          {barContestAction ? (
-            <Text accessibilityLabel="Clipul a fost salvat în Poze." style={styles.savedConfirmation}>
-              Salvat în Poze ✓
-            </Text>
-          ) : null}
-          <View style={styles.bottomBarActions}>
-            <View style={styles.bottomButton}>
+        <FloatingActionBar
+          onHeightChange={setActionBarHeight}
+          status={
+            <>
               {barContestAction ? (
-                <Button {...barContestAction} color="pink" onPress={openContest} variant="filled" />
-              ) : (
-                <Button
-                  accessibilityLabel={saveState === "saved"
-                    ? "Clipul a fost salvat în Poze."
-                    : saveState === "saving"
-                      ? undefined
-                      : "Salvează clipul în aplicația Poze."}
-                  color="pink"
-                  disabled={saveState === "saving" || saveState === "saved"}
-                  icon={saveState === "saved" ? "checkmark" : undefined}
-                  label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
-                  onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
-                  variant="filled"
-                />
-              )}
-            </View>
-            <View style={styles.bottomButton}>
-              <Button
-                accessibilityLabel="Deschide opțiunile de partajare a clipului."
-                color="pink"
-                label="Distribuie"
-                onPress={() => void shareClip(clipState.localUri, token)}
-                variant="toned"
-              />
-            </View>
-          </View>
-          {saveState === "denied" ? (
-            <View style={styles.messageBlock}>
-              <Text style={styles.quietError}>Seed nu poate salva clipul în Poze. Permite adăugarea în Configurări.</Text>
-              <Button
-                accessibilityLabel="Deschide Configurări pentru a permite adăugarea clipului în Poze."
-                color="neutral"
-                label="Deschide Configurări"
-                onPress={() => void Linking.openSettings().catch(() => undefined)}
-              />
-            </View>
-          ) : saveState === "error" ? (
-            <Text accessibilityRole="alert" style={styles.quietError}>Nu am putut salva clipul. Încearcă din nou.</Text>
-          ) : null}
-          {shareUnavailable ? (
-            <Text accessibilityRole="alert" style={styles.quietError}>Nu pot deschide opțiunile de partajare. Încearcă din nou.</Text>
-          ) : null}
-        </View>
+                <Text accessibilityLabel="Clipul a fost salvat în Poze." style={styles.savedConfirmation}>
+                  Salvat în Poze ✓
+                </Text>
+              ) : null}
+              {saveState === "denied" ? (
+                <View style={styles.messageBlock}>
+                  <Text style={styles.quietError}>Seed nu poate salva clipul în Poze. Permite adăugarea în Configurări.</Text>
+                  <Button
+                    accessibilityLabel="Deschide Configurări pentru a permite adăugarea clipului în Poze."
+                    color="neutral"
+                    label="Deschide Configurări"
+                    onPress={() => void Linking.openSettings().catch(() => undefined)}
+                  />
+                </View>
+              ) : saveState === "error" ? (
+                <Text accessibilityRole="alert" style={styles.quietError}>Nu am putut salva clipul. Încearcă din nou.</Text>
+              ) : null}
+              {shareUnavailable ? (
+                <Text accessibilityRole="alert" style={styles.quietError}>Nu pot deschide opțiunile de partajare. Încearcă din nou.</Text>
+              ) : null}
+            </>
+          }
+        >
+          {barContestAction ? (
+            <Button {...barContestAction} color="pink" onPress={openContest} variant="filled" />
+          ) : (
+            <Button
+              accessibilityLabel={saveState === "saved"
+                ? "Clipul a fost salvat în Poze."
+                : saveState === "saving"
+                  ? undefined
+                  : "Salvează clipul în aplicația Poze."}
+              color="pink"
+              disabled={saveState === "saving" || saveState === "saved"}
+              icon={saveState === "saved" ? "checkmark" : undefined}
+              label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
+              onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
+              variant="filled"
+            />
+          )}
+          <Button
+            accessibilityLabel="Deschide opțiunile de partajare a clipului."
+            color="pink"
+            label="Distribuie"
+            onPress={() => void shareClip(clipState.localUri, token)}
+            variant="toned"
+          />
+        </FloatingActionBar>
       ) : null}
       <DoneToolbar onPress={handleDone} />
     </Screen>
@@ -588,26 +596,11 @@ const styles = StyleSheet.create({
   messageBlock: {
     gap: theme.spacing.sm,
   },
-  bottomBar: {
-    gap: theme.spacing.sm,
-    marginHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
-  },
   savedConfirmation: {
     color: theme.colors.muted,
     fontFamily: theme.fonts.body,
     fontSize: 13,
     textAlign: "center",
-  },
-  bottomBarActions: {
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-  },
-  bottomButton: {
-    flex: 1,
   },
   campaignCard: {
     gap: theme.spacing.sm,

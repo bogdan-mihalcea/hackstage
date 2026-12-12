@@ -20,6 +20,8 @@ interface ClipPlayerProps {
   fanKey?: string;
   /** A smaller frame, for a clip shown as an example next to other content. */
   compact?: boolean;
+  /** Override the default height limit. null sizes the frame to the content width. */
+  maxFrameHeight?: number | null;
   /** Accessible name for an artist clip with a known format and version. */
   accessibilityLabel?: string;
 }
@@ -43,10 +45,12 @@ function Placeholder({ label }: { label: string }) {
   );
 }
 
-export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey, compact = false, accessibilityLabel }: ClipPlayerProps) {
+export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey, compact = false, maxFrameHeight, accessibilityLabel }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const frameHeight = Math.round(Math.min(windowHeight * (compact ? 0.3 : 0.52), ((windowWidth - 2 * theme.spacing.md) * 16) / 9));
+  const contentWidth = windowWidth - 2 * theme.spacing.md;
+  const heightLimit = maxFrameHeight === null ? Infinity : maxFrameHeight ?? windowHeight * (compact ? 0.3 : 0.52);
+  const frameHeight = Math.round(Math.min(heightLimit, (contentWidth * 16) / 9));
   const frameStyle = [styles.frame, { height: frameHeight, width: Math.round((frameHeight * 9) / 16) }];
   const player = useVideoPlayer(null, (instance) => {
     instance.loop = false;
@@ -96,8 +100,12 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey
   }, [fanKey, localUri, player, posterUrl, retry, validVideoUrl, videoUrl]);
 
   if (!localUri && !validVideoUrl) {
+    // Keep an empty, full-width invitation frame compact since there's no video to size.
+    const placeholderStyle = maxFrameHeight === null
+      ? [styles.frame, { width: contentWidth, aspectRatio: 6 / 5 }]
+      : frameStyle;
     return (
-      <View style={frameStyle}>
+      <View style={placeholderStyle}>
         {loadingLabel ? (
           <View style={styles.loadingOverlay}>
             <ActivityIndicator color={theme.colors.violet} />

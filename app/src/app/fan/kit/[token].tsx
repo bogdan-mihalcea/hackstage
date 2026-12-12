@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -10,6 +9,7 @@ import type { KitEntry, KitOpenResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
+import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
@@ -60,9 +60,9 @@ export default function FanKitInvitationScreen() {
   const token = firstParam(tokenParam) ?? "";
   const entry = resolveEntry(firstParam(entryParam));
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const [kitState, setKitState] = useState<KitState>({ kind: "loading" });
+  const [actionBarHeight, setActionBarHeight] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(false);
   const startedRequest = useRef<string | null>(null);
@@ -125,9 +125,12 @@ export default function FanKitInvitationScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
+    <Screen contentStyle={styles.screen}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          kitState.kind === "ready" && { paddingBottom: actionBarHeight + theme.spacing.lg },
+        ]}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         style={styles.scrollView}
@@ -146,7 +149,7 @@ export default function FanKitInvitationScreen() {
         )}
       </ScrollView>
       {kitState.kind === "ready" ? (
-        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.sm }]}>
+        <FloatingActionBar onHeightChange={setActionBarHeight}>
           <Button
             accessibilityLabel={CAPTURE_MODE === "camera"
               ? "Deschide camera și filmează în timp ce asculți piesa."
@@ -161,7 +164,7 @@ export default function FanKitInvitationScreen() {
             }
             variant="filled"
           />
-        </View>
+        </FloatingActionBar>
       ) : null}
     </Screen>
   );
@@ -169,9 +172,12 @@ export default function FanKitInvitationScreen() {
 
 function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const { campaign } = kit;
+  const minSeconds = formatSeconds(kit.limits.min_seconds);
+  const maxSeconds = formatSeconds(kit.limits.max_seconds);
   const durationInstruction = CAPTURE_MODE === "camera"
-    ? `Ține telefonul vertical. Filmează între ${formatSeconds(kit.limits.min_seconds)} și ${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea ta.`
-    : `Alege o filmare verticală de ${formatSeconds(kit.limits.min_seconds)}–${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea, cel mult ${formatSeconds(kit.limits.max_seconds)} s.`;
+    ? `Ține telefonul vertical. Filmează între ${minSeconds} și ${maxSeconds} s. Clipul ține cât filmarea ta.`
+    : `Alege o filmare verticală de ${minSeconds}–${maxSeconds} s. Clipul ține cât filmarea, cel mult ${maxSeconds} s.`;
   const audioInstruction = CAPTURE_MODE === "camera"
     ? "Cât filmezi, auzi piesa și vezi versurile. În clip se aude înregistrarea din studio."
     : "Ascultă fragmentul, apoi alege filmarea. În clip se aude înregistrarea din studio.";
@@ -183,16 +189,20 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
           {kit.title} · {kit.artist}
         </Text>
         <Text style={styles.prompt}>{kit.fan_prompt}</Text>
-        {kit.campaign ? (
-          <View style={styles.campaignCard}>
-            <Text style={styles.campaignEyebrow}>{kit.campaign.partner_name} · Concurs</Text>
-            <Text style={styles.campaignTitle}>{kit.campaign.title}</Text>
-            <Text style={styles.campaignReward}>Premiu: {kit.campaign.reward}</Text>
-            <Text style={styles.campaignText}>{kit.campaign.rules}</Text>
-            {kit.campaign.ends_at ? (
-              <Text style={styles.campaignText}>Până pe {formatCampaignEndDate(kit.campaign.ends_at)}</Text>
-            ) : null}
-            {!kit.campaign.entry_open ? (
+        <View style={styles.chips}>
+          {campaign ? <FactChip prize>Premiu: {campaign.reward}</FactChip> : null}
+          {campaign?.ends_at ? (
+            <FactChip>Până pe {formatCampaignEndDate(campaign.ends_at)}</FactChip>
+          ) : null}
+          <FactChip>Filmare de {minSeconds}–{maxSeconds} s</FactChip>
+          <FactChip>Doar un obiect. Fără oameni în cadru.</FactChip>
+        </View>
+        {campaign ? (
+          <View style={styles.campaignDetails}>
+            <Text style={styles.campaignText}>
+              {campaign.partner_name} · {campaign.title} · {campaign.rules}
+            </Text>
+            {!campaign.entry_open ? (
               <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
             ) : null}
           </View>
@@ -203,6 +213,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
         <ClipPlayer
           videoUrl={kit.clip.video_url}
           posterUrl={kit.clip.poster_url}
+          maxFrameHeight={null}
         />
         <View style={styles.aiTag}>
           <Text style={styles.aiTagText}>{kit.ai_label}</Text>
@@ -213,7 +224,6 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
       </View>
 
       <View style={styles.instructionList}>
-        <InstructionRow icon="shippingbox">Doar un obiect. Fără oameni în cadru.</InstructionRow>
         <InstructionRow icon="timer">{durationInstruction}</InstructionRow>
         <InstructionRow icon="waveform">{audioInstruction}</InstructionRow>
       </View>
@@ -242,7 +252,15 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   );
 }
 
-function InstructionRow({ icon, children }: { icon: "shippingbox" | "timer" | "waveform"; children: string }) {
+function FactChip({ children, prize = false }: { children: ReactNode; prize?: boolean }) {
+  return (
+    <View style={[styles.chip, prize && styles.prizeChip]}>
+      <Text style={[styles.chipText, prize && styles.prizeText]}>{children}</Text>
+    </View>
+  );
+}
+
+function InstructionRow({ icon, children }: { icon: "timer" | "waveform"; children: string }) {
   return (
     <View style={styles.instructionRow}>
       <Icon name={icon} size={20} color={theme.colors.pink} />
@@ -286,31 +304,35 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.body,
     fontSize: 14,
   },
-  campaignCard: {
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: theme.spacing.sm,
-    padding: theme.spacing.md,
+  },
+  chip: {
+    maxWidth: "100%",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderWidth: 1,
-    borderColor: theme.colors.pink,
-    borderRadius: theme.radii.md,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.surface,
   },
-  campaignEyebrow: {
-    color: theme.colors.pink,
+  prizeChip: {
+    backgroundColor: theme.colors.pink,
+    borderColor: theme.colors.pink,
+  },
+  chipText: {
+    color: theme.colors.text,
     fontFamily: theme.fonts.body,
     fontSize: 13,
     fontWeight: "700",
   },
-  campaignTitle: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.titleSemi,
-    fontSize: 20,
-    lineHeight: 26,
+  prizeText: {
+    color: theme.colors.background,
   },
-  campaignReward: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    fontWeight: "700",
+  campaignDetails: {
+    gap: theme.spacing.xs,
   },
   campaignText: {
     color: theme.colors.muted,
@@ -400,14 +422,6 @@ const styles = StyleSheet.create({
   },
   expandedNote: {
     gap: theme.spacing.sm,
-  },
-  bottomBar: {
-    marginHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
   },
   pressed: {
     opacity: 0.75,
