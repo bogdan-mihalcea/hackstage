@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 18:40
+Actualizat: sâm. 12 dec., 18:50
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -28,8 +28,9 @@ Actualizat: sâm. 12 dec., 18:40
 
 ## În lucru
 - **Prejurizarea de diseară (20:00–22:00):** regulile și propunerea de prezentare sunt în `plan/11-prejurizare.md`. M vrea un videoclip web → telefon → web; propunerea mea e videoclipul ca bază (~2:20, fără voce, cu texte), cu partea fanului pe viu la masă. Montajul îl fac eu din fișierele puse de M și W în `~/Desktop/seed-video/` (FFmpeg-ul local nu are `drawtext`: textele se pun ca PNG-uri suprapuse).
-- **Serverul pentru filmare și pentru prejurizare e al lui W („Principal”) — hotărârea lui M, 18:40.** M vrea și înregistrarea ecranului, și o postare nouă făcută pe viu la masă. La 18:26 pe serverul lui W lipseau: o campanie pe kitul „Jackpot” (`GET /api/campaigns` întorcea o listă goală), adresa de întoarcere a tunelului lui W în portalul TikTok, contul TikTok al lui M conectat acolo și un cont de echipă tastat pe telefon (kitul unei piese de scenă se vede doar cu el). A doua postare a aceluiași cont se poate înscrie dacă pleacă de la un clip de fan nou (verificat în cod: `fan_clip_id` unic, `campaign_id` + `video_id` unic).
+- **Serverul pentru filmare și pentru prejurizare e al lui W („Principal”) — hotărârea lui M, 18:30.** M vrea și înregistrarea ecranului, și o postare nouă făcută pe viu la masă. La 18:26 pe serverul lui W lipseau: o campanie pe kitul „Jackpot” (`GET /api/campaigns` întorcea o listă goală), adresa de întoarcere a tunelului lui W în portalul TikTok, contul TikTok al lui M conectat acolo și un cont de echipă tastat pe telefon (kitul unei piese de scenă se vede doar cu el). A doua postare a aceluiași cont se poate înscrie dacă pleacă de la un clip de fan nou (verificat în cod: `fan_clip_id` unic, `campaign_id` + `video_id` unic).
 - Raportul orchestratorului aplicației (18:28): pe telefon e build-ul Release de la `c7dc368`, neprobat de M. Neprobate pe telefon: tăierea și previzualizarea, „Salvează în Poze”; neprobate nicăieri pe server real: lista cu o postare reală, „Înscrie postarea”, codul. Pagina ngrok „Visit Site” poate intra în cadru la login-ul TikTok. Înainte de filmare trebuie o trecere de probă completă pe telefon, pe serverul ales.
+- **MW11 · deconectarea TikTok, pe `main` (18:50), la cererea lui M din thread-ul aplicației:** `DELETE /api/fan-clips/{id}/tiktok` → 204. Tokenurile se șterg și se revocă la TikTok, cât se poate; o înscriere făcută își păstrează cifrele, iar la reconectarea aceluiași cont se citesc din nou. Reparat de mine: revocarea se face în afara tranzacției. Verificat: 326 de teste trec; pe `seed.test`, fără cheie sau cu altă cheie → 404. **Neprobat cu un cont TikTok real.** Pe serverul lui W ajunge după `git pull` acolo.
 - Nimic delegat acum. Tunelul nostru e oprit până îl pornește M.
 
 ## Urmează (în ordine)
@@ -55,7 +56,7 @@ Actualizat: sâm. 12 dec., 18:40
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
-- 18:40 · Prejurizarea rulează pe serverul lui W (hotărârea lui M): acolo e AI-ul real și piesa cu cadre din videoclipul oficial. Serverul de pe Mac-ul lui M rămâne rezervă, cu tunelul oprit.
+- 18:30 · Prejurizarea rulează pe serverul lui W (hotărârea lui M): acolo e AI-ul real și piesa cu cadre din videoclipul oficial. Serverul de pe Mac-ul lui M rămâne rezervă, cu tunelul oprit.
 - 17:36 · **Seed e un demo de integrare (M, în thread-ul aplicației):** ecranele fanului stau, ca idee, în aplicația altcuiva (de exemplu a unui festival); în campanie se intră cu un buton din acea aplicație sau cu QR-ul. Pe server: `GET /api/campaigns`; înscrierea în concurs trebuie să meargă și din pagina de browser a kitului.
 - 16:31 · **Piesa demo e The Motans – „Jackpot” (M).** M confirmă că avem aprobarea Global Records pentru piesă, versuri și videoclip; sursa e videoclipul oficial de pe YouTube. Prioritatea lui M: un clip real postat în seara asta, ca la demo să arătăm vizualizări reale. Materialele nu intră în Git (`plan/09`).
 - 16:10 · **Tunel propriu pentru partea lui M (M),** ca să nu mai depindem de tunelul lui W la probe: `https://rewrite-hedge-pretender.ngrok-free.dev` → `seed.test` pe Mac-ul lui M (ngrok, `--host-header=seed.test`). Parolă HTTP Basic peste tot, mai puțin `/tiktok/`; utilizatorul și parola stau doar în `~/.config/seed-tunnel/credentials.txt` pe Mac-ul lui M. `TIKTOK_REDIRECT_URI` din `web/.env` local arată spre acest tunel. Serverul pentru demo (al lui W sau al lui M) rămâne de hotărât.
