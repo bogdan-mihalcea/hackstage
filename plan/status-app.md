@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 15:15
+Actualizat: sâm. 12 dec., 16:38
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -38,16 +38,17 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - A2 · „Concurs” pe contractul nou (0a71f5b, pe `main`, făcut de Sol în ~3 min): întâi „Conectează TikTok”, apoi lista postărilor contului, cu cea sugerată selectată, și lipirea linkului ca rezervă; `tiktok` în starea clipului, `GET …/tiktok/videos`, `entry` cu `video_id` (text) sau `post_url`, întoarcerea pe `seed://tiktok-conectat?clip={id}`. Verificat pe simulator, pe date de probă: conectarea fără înscriere → „Cont conectat: @fan.de.proba”; lista cu „Probabil clipul tău” selectat; „Înscrie postarea” → codul `7KQ-4P2`, „Postare verificată”, grila de cifre cu „Date de probă” și ora citirii; un clip nou repornește pașii; rezerva cu link → „Înscriere trimisă” și „Vizualizări: nemăsurate”. Neverificat: tot ce ține de server (MW5b), login-ul TikTok real și întoarcerea din el, răspunsurile 409 și 422, lista goală, eroarea de listă, tastatura peste câmpul de rezervă pe telefon.
 - T21 · ecranele fanului rearanjate (52edea1, pe `main`): invitația (premiul, clipul artistului la mijloc cu eticheta AI, cele trei reguli pe rânduri cu simbol, „Ce se întâmplă cu filmarea” cu „Mai multe” / „Mai puține”), filmarea (butonul jos; trimiterea și „Montez clipul…” centrate, titlul rămâne „Filmare”), „Clipul tău” (Salvează și Distribuie în bara de jos, cardul de concurs, fără eticheta „MP4”), lotul artistului (derulează până jos), „Aplică corectura” ca buton plin. Verificat pe simulator, pe date de probă: invitația cu premiu, „Mai multe”, filmarea, „Montez clipul…”, „Clipul tău”. Neverificat: invitația fără campanie, lotul și foaia de corectură după schimbare, VoiceOver, text mărit.
 
+- 16:28–16:36 · **Prima traversare în aplicație pe server real** (simulator, tunelul de pe Mac-ul lui M; accesul tastat în ecranul de acces din `~/.config/seed-tunnel/credentials.txt`, fără să fie afișat). A trecut: acces („Conectat”) → `GET /api/songs` → lotul (6/6, cu postere, „AI simulat”) → clipul (MP4 redat) → `POST /api/variants/2/approve` → kitul `MSLFWYK3YQ` cu QR → „Deschide kitul aici” → invitația fără campanie (clipul artistului, eticheta AI) → fragmentul audio → filmare de 5 s din galerie → `POST /api/k/MSLFWYK3YQ/fan-clips` → `fan_clip_id` 3, `gata` în ~3 s → „Clipul tău e gata” (versuri și „Montaj asistat de AI” în imagine) → acordul (`PUT consent` 200) → „Salvează în Poze” (`POST saved` 200) → „Gata”. Corectura în cuvinte: `POST /api/variants/4/correct` cu „Mută versurile sus” → „Ce am înțeles” („Versurile: jos → sus”), v2 randat și redat. Nicio diferență de formă față de fixture-uri pe acest drum. Neprobat încă pe server: concursul și TikTok din aplicație (vezi bugurile), „Distribuie”, camera, telefonul.
+- 16:35 · Eticheta de sub clipul fanului e mereu „Montaj asistat de AI” (db92874, pe `main`); înainte prelua eticheta kitului.
+
 ## În lucru
+- Proba concursului pe server real (invitație cu campanie → „Intră în concurs” → „Conectează TikTok” → lista → înscriere): așteaptă de la orchestratorul de server un kit cu campanie și materiale reale; cerut la 16:36 în thread-ul „Produsul real și pitch-ul demo”.
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
 ## Urmează (în ordine)
-1. MW3 · `POST /api/k/{token}/fan-clips` (cu `request_id`), jobul RenderFanClip pe coada `priority`, `GET /api/fan-clips/{id}` cu adrese semnate legate de cheia de fan, `consent`, `saved`, `share`; testul „telefonul B nu vede clipul lui A”.
-2. MW4 · campaniile (`plan/03`, „Campaniile cu premii și vizualizările din TikTok”): tabelele, `campaign` în `open`, înscrierea cu link verificat prin oEmbed și codul de concurs, pagina organizatorului cu clasamentul și drumul prin kit. Reia patch-urile campaniilor anulate.
-3. MW5 · „Conectează TikTok” (Login Kit, `video.list`) și citirea vizualizărilor, imediat ce există aplicația TikTok for Developers (sandbox) și cheile pe server.
-4. Aplicația (orchestratorul din thread-ul „Planificarea Aplicației Mobile”): ecranul „Intră în concurs” cu „Conectează TikTok”; aplicația pe serverul real la drumul fanului.
-5. MW6 · invitația din browser `/k/{token}` (prototipul de predare, fără APK).
-6. Legătura cu W: `IssueKit` chemat la aprobare; demo-ul cap-coadă pe serverul lui W.
+1. Concursul și TikTok din aplicație pe server real, pe simulator, imediat ce există kitul cu campanie.
+2. Același drum pe „Bogdan's iPhone”: QR-ul, camera din aplicație, sunetul clipurilor, „Salvează în Poze”, TikTok. Pentru telefon, adresa serverului din `app/src/config.ts` trebuie să fie cea a serverului de demo (acum e tunelul lui W pe `main`; tunelul lui M e pus doar local, în worktree-ul de probă).
+3. Al doilea iPhone; build Release pe ambele; auditul drumului de demo cu Astra.
 
 ## Ce aștept de la oameni
 - De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
@@ -59,7 +60,9 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Pe invitație, banda estompată de sub bara de navigare nu ține toată lățimea când derulezi (se oprește la marginile conținutului). Cosmetic.
 - 15:12 · PHP-ul din Yerd (global, pe Mac-ul lui M) avea `upload_max_filesize` 2M: filmările de pe iPhone ar fi fost refuzate. L-am pus pe 200M și `post_max_size` pe 210M (înainte: 40M). Pe serverul lui W (Herd) trebuie făcut la fel.
 - În build-ul de dezvoltare, butonul plutitor Expo („Tools”) stă peste elementul din dreapta barei („Gata” pe clipul fanului). Pe simulator l-am ascuns la 14:57 din meniul de dezvoltare („Tools button”: oprit; meniul se deschide în continuare cu Ctrl+Cmd+Z). Pe telefon se poate ascunde la fel; în build-ul Release nu există.
-- Din lista de texte: eticheta de AI de lângă clipul fanului se ia acum din kit, iar `plan/05` spune că MP4-ul fanului poartă „Montaj asistat de AI”; de verificat cu W că cele două coincid.
+- 16:33 · **Server (M):** fișierele kitului `demoKit001` au fost suprascrise la 16:20 cu date de umplutură (`clip.mp4` 13 octeți, `poster.jpg` 15, `fragment.m4a` 2048), probabil de un test care scrie în stocarea reală. În aplicație: „Nu pot reda clipul.” pe invitație, iar filmarea trimisă (`fan_clip_id` 4) ajunge în `eroare`. Spus orchestratorului de server la 16:36.
+- 16:33 · **Server (M):** la `eroare`, `GET /api/fan-clips/4` întoarce în `message` ieșirea FFmpeg și calea de pe disc („Nu am putut randa clipul fanului. [in#1 @ 0x…] moov atom not found … Error opening input file /Users/…/kits/demoKit001/fragment.m4a …”), iar aplicația o arată fanului așa cum vine. Spus orchestratorului de server.
+- 16:28 · Neexplicat, o singură dată: prima cerere `GET /api/ping` din aplicație spre tunelul lui M a primit o eroare care nu e 401 („Serverul nu a putut răspunde.”) și nu apare în inspectorul ngrok; a doua încercare a mers. Nereprodus.
 - Metro rulează din terminalul lui M (de la ~13:15), nu ca sarcină a orchestratorului; cel pornit de orchestrator s-a oprit la 13:09, la limita de 2 ore. Dacă aplicația de dezvoltare nu găsește serverul: `cd app && npx expo start --dev-client`.
 - Orele notate în acest fișier între 12:15 și 13:45 au fost estimate și sunt cu circa 35 de minute înaintea ceasului real (ultima intrare reală: 13:10). Ordinea lor e corectă.
 - Tunelul lui W a fost oprit la 12:26 (`ERR_NGROK_3200`, „endpoint is offline”): aplicația arată „Serverul a răspuns cu o eroare (404)”. Îl repornește W; până atunci lucrăm pe date de probă.
