@@ -76,6 +76,7 @@ class RenderPlan
             $this->writeAiLabel($label, $labelPath);
             $temporaryOutputs[] = $labelPath;
             $textOverlays = $this->buildTextOverlays($plan, $duration, $workspace);
+            $subtitlePath = $this->writeSubtitleTrack($plan, $duration, $workspace);
 
             $command = $this->buildFfmpegCommand(
                 $plan,
@@ -84,6 +85,7 @@ class RenderPlan
                 $labelPath,
                 $label,
                 $textOverlays,
+                $subtitlePath,
                 $duration,
                 $temporaryVideo,
                 $temporaryPoster,
@@ -229,6 +231,7 @@ class RenderPlan
             }
 
             if ($format === 'tranzitie' && $role === 'pov') {
+                // The shared fixture includes POV copy on transition plans; this format opens on image only.
                 continue;
             }
 
@@ -241,7 +244,14 @@ class RenderPlan
             $start = is_numeric($text['start'] ?? null) ? max(0, (float) $text['start']) : 0.0;
             $end = is_numeric($text['end'] ?? null) ? min($duration, (float) $text['end']) : $duration;
 
+            if ($format === 'mesaj' && ! $hasMessageRole && $role === 'pov') {
+                // The shared fixture uses the existing POV copy as the message bubble text.
+                $start = min($start, min(0.6, $duration / 4));
+                $end = $duration;
+            }
+
             if ($format === 'tranzitie' && $role === 'vers') {
+                // Let the first second establish the transition format visually.
                 $start = max($start, 1.0);
             }
 
@@ -573,6 +583,67 @@ class RenderPlan
         }
     }
 
+    private function writeSubtitleTrack(array $plan, float $duration, string $workspace): ?string
+    {
+        $lyrics = $plan['lyrics'] ?? [];
+
+        if (! is_array($lyrics) || $lyrics === []) {
+            return null;
+        }
+
+        $cues = [];
+        $cueNumber = 1;
+
+        foreach ($lyrics as $lyric) {
+            if (! is_array($lyric) || ! is_string($lyric['text'] ?? null) || trim($lyric['text']) === '') {
+                continue;
+            }
+
+            if (! is_numeric($lyric['start'] ?? null) || ! is_numeric($lyric['end'] ?? null)) {
+                continue;
+            }
+
+            $start = max(0, (float) $lyric['start']);
+            $end = min($duration, (float) $lyric['end']);
+
+            if ($end <= $start) {
+                continue;
+            }
+
+            $text = trim(str_replace(["\r\n", "\r", "\n", "\0"], ' ', $lyric['text']));
+
+            if ($text === '') {
+                continue;
+            }
+
+            $cues[] = $cueNumber."\n".$this->srtTimestamp($start).' --> '.$this->srtTimestamp($end)."\n".$text;
+            $cueNumber++;
+        }
+
+        if ($cues === []) {
+            return null;
+        }
+
+        $path = $workspace.'/lyrics.srt';
+
+        if (file_put_contents($path, implode("\n\n", $cues)."\n") === false) {
+            throw new RenderFailed('Pista de subtitrare nu poate fi pregătită.');
+        }
+
+        return $path;
+    }
+
+    private function srtTimestamp(float $seconds): string
+    {
+        $milliseconds = (int) round($seconds * 1000);
+        $hours = (int) floor($milliseconds / 3_600_000);
+        $minutes = (int) floor(($milliseconds % 3_600_000) / 60_000);
+        $wholeSeconds = (int) floor(($milliseconds % 60_000) / 1000);
+        $millisecondPart = $milliseconds % 1000;
+
+        return sprintf('%02d:%02d:%02d,%03d', $hours, $minutes, $wholeSeconds, $millisecondPart);
+    }
+
     /**
      * @param  array<string, mixed>  $plan
      * @param  array<int|string, string>  $footage
@@ -585,6 +656,7 @@ class RenderPlan
         string $labelPath,
         string $label,
         array $textOverlays,
+        ?string $subtitlePath,
         float $duration,
         string $temporaryVideo,
         string $temporaryPoster,
@@ -693,6 +765,12 @@ class RenderPlan
         $fragmentStart = is_numeric($plan['fragment']['start'] ?? null) ? (float) $plan['fragment']['start'] : 0.0;
         array_push($arguments, '-ss', $this->seconds(max(0, $fragmentStart)), '-t', $this->seconds($duration), '-i', $audioPath);
         $audioInput = $inputIndex++;
+        $subtitleInput = null;
+
+        if ($subtitlePath !== null) {
+            array_push($arguments, '-i', $subtitlePath);
+            $subtitleInput = $inputIndex++;
+        }
 
         $posterFrame = max(0, min(
             (int) floor($this->posterTime($duration) * self::FPS),
@@ -704,8 +782,7 @@ class RenderPlan
             $posterFrame,
         );
 
-        array_push(
-            $arguments,
+        array_push($arguments,
             '-filter_complex', implode(';', $filters),
             '-map', '[videoout]',
             '-map', $audioInput.':a:0',
@@ -718,6 +795,8 @@ class RenderPlan
             '-color_trc', 'bt709',
             '-colorspace', 'bt709',
             '-color_range', 'tv',
+            '-c:a', 'aac',
+            '-b:a', '192k',
             '-af', sprintf(
                 'aresample=48000,atrim=duration=%1$s,asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.75,afade=t=out:st=%2$s:d=0.4',
                 $this->seconds($duration),
@@ -727,6 +806,14 @@ class RenderPlan
             '-metadata', 'comment='.$label,
             '-metadata', 'description='.$label,
             '-movflags', '+faststart',
+        );
+
+        if ($subtitleInput !== null) {
+            array_push($arguments, '-map', $subtitleInput.':s:0', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=ron');
+        }
+
+        array_push(
+            $arguments,
             $temporaryVideo,
             '-map', '[poster]',
             '-frames:v', '1',
@@ -813,14 +900,48 @@ class RenderPlan
 
     private function publishOutputs(string $temporaryVideo, string $temporaryPoster, string $videoPath, string $posterPath): void
     {
-        if (! @rename($temporaryPoster, $posterPath)) {
-            throw new RenderFailed('Posterul clipului nu a putut fi salvat.');
+        $backupVideo = dirname($temporaryVideo).'/previous.mp4';
+        $backupPoster = dirname($temporaryPoster).'/previous.jpg';
+        $backups = [];
+
+        foreach ([[$videoPath, $backupVideo], [$posterPath, $backupPoster]] as [$output, $backup]) {
+            if (is_file($output)) {
+                if (! @rename($output, $backup)) {
+                    foreach ($backups as [$original, $saved]) {
+                        @rename($saved, $original);
+                    }
+
+                    throw new RenderFailed('Clipul existent nu poate fi înlocuit.');
+                }
+
+                $backups[] = [$output, $backup];
+            }
         }
 
-        if (! @rename($temporaryVideo, $videoPath)) {
-            @unlink($posterPath);
+        $published = [];
 
-            throw new RenderFailed('Clipul nu a putut fi salvat.');
+        try {
+            if (! @rename($temporaryPoster, $posterPath)) {
+                throw new RenderFailed('Posterul clipului nu a putut fi salvat.');
+            }
+
+            $published[] = $posterPath;
+
+            if (! @rename($temporaryVideo, $videoPath)) {
+                throw new RenderFailed('Clipul nu a putut fi salvat.');
+            }
+
+            $published[] = $videoPath;
+        } catch (RenderFailed $exception) {
+            foreach ($published as $output) {
+                @unlink($output);
+            }
+
+            foreach ($backups as [$original, $saved]) {
+                @rename($saved, $original);
+            }
+
+            throw $exception;
         }
     }
 }

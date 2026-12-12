@@ -19,7 +19,7 @@ function videoTestProbe(string $binary, string $videoPath): array
     $process = new Process([
         $binary,
         '-v', 'error',
-        '-show_entries', 'stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt:format=duration:format_tags=comment',
+        '-show_entries', 'stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt:stream_tags=language:format=duration:format_tags=comment',
         '-of', 'json',
         $videoPath,
     ]);
@@ -55,7 +55,9 @@ it('renders a short plan to a vertical mp4 and poster', function () {
                 ['footage_id' => 1, 'in' => 0, 'start' => 0, 'duration' => 2],
             ],
             'texts' => [],
-            'lyrics' => [],
+            'lyrics' => [
+                ['id' => 'L1', 'start' => 0.1, 'end' => 1.8, 'text' => 'Ținem drumul aproape de noi'],
+            ],
         ], $audioPath, [1 => $footagePath], $outputBase);
 
         expect($result['video_path'])->toBe($outputBase.'.mp4')
@@ -67,6 +69,7 @@ it('renders a short plan to a vertical mp4 and poster', function () {
         $probe = videoTestProbe($ffprobe, $result['video_path']);
         $video = collect($probe['streams'])->firstWhere('codec_type', 'video');
         $audio = collect($probe['streams'])->firstWhere('codec_type', 'audio');
+        $subtitles = collect($probe['streams'])->firstWhere('codec_type', 'subtitle');
 
         expect($video['codec_name'])->toBe('h264')
             ->and($video['width'])->toBe(1080)
@@ -74,6 +77,8 @@ it('renders a short plan to a vertical mp4 and poster', function () {
             ->and($video['r_frame_rate'])->toBe('30/1')
             ->and($video['pix_fmt'])->toBe('yuv420p')
             ->and($audio['codec_name'])->toBe('aac')
+            ->and($subtitles['codec_name'])->toBe('mov_text')
+            ->and($subtitles['tags']['language'])->toBe('ron')
             ->and((float) $probe['format']['duration'])->toBeBetween(1.85, 2.15)
             ->and($probe['format']['tags']['comment'])->toBe('Montaj asistat de AI');
     } finally {
