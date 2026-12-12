@@ -131,14 +131,14 @@ export function HomeSongs() {
   return (
     <View style={styles.rail}>
       <View style={styles.railHeader}>
-        <Text accessibilityRole="header" style={styles.railTitle}>MELODII NOI</Text>
+        <Text accessibilityRole="header" style={styles.railTitle}>NEW MUSIC</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Vezi toate melodiile noi"
           onPress={() => router.push("/melodii")}
           style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
         >
-          <Text style={hostText.overline}>VEZI TOATE →</Text>
+          <Text style={hostText.overline}>SEE ALL →</Text>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent}>
@@ -169,13 +169,13 @@ export function SongBackButton({ fallback }: { fallback: "/" | "/melodii" }) {
 }
 
 const styles = StyleSheet.create({
-  rail: { gap: 8, marginBottom: 36 },
+  rail: { gap: 6, marginBottom: 36 },
   railHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: hostGutter },
-  railTitle: { ...hostText.section, flex: 1 },
+  railTitle: { ...hostText.section, flex: 1, fontSize: 17 },
   seeAll: { minHeight: 44, minWidth: 44, justifyContent: "center" },
   railContent: { paddingHorizontal: hostGutter, gap: 12 },
   card: { width: 142, gap: 8 },
-  cover: { width: 142, aspectRatio: 1, borderRadius: 13 },
+  cover: { width: 142, aspectRatio: 1, borderRadius: 14, borderWidth: 1, borderColor: colors.greenBorder },
   coverTag: { position: "absolute", top: 8, left: 8 },
   cardCopy: { gap: 4 },
   title: { color: colors.white, fontFamily: fonts.display, fontSize: 13 },

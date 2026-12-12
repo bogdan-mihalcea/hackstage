@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { Icon } from "@/components/Icon";
 import type { FestivalAnnouncement } from "@/host/brand";
@@ -12,12 +13,34 @@ export function HeroArt() {
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
     >
-      <View style={styles.heroSweep} />
-      <View style={[styles.heroSweep, styles.secondarySweep]} />
-      <View style={styles.heroOrbit} />
-      <View style={[styles.heroOrbit, styles.innerOrbit]} />
-      <View style={styles.heroSlash} />
-      <View style={[styles.heroSlash, styles.magentaSlash]} />
+      <Svg width="100%" height="100%" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid slice">
+        <Defs>
+          <LinearGradient id="sky" x2="0%" y2="100%">
+            <Stop offset="0" stopColor="#161020" />
+            <Stop offset="0.48" stopColor="#61313D" />
+            <Stop offset="0.69" stopColor="#142228" />
+            <Stop offset="1" stopColor="#080D0E" />
+          </LinearGradient>
+          <RadialGradient id="glow" cx="70%" cy="36%" rx="62%" ry="37%">
+            <Stop offset="0" stopColor="#FFC873" stopOpacity="0.77" />
+            <Stop offset="0.35" stopColor="#D67045" stopOpacity="0.55" />
+            <Stop offset="1" stopColor="#962D52" stopOpacity="0" />
+          </RadialGradient>
+          <LinearGradient id="water" x2="0%" y2="100%">
+            <Stop offset="0" stopColor="#204044" />
+            <Stop offset="1" stopColor="#080C11" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="400" height="560" fill="url(#sky)" />
+        <Rect width="400" height="560" fill="url(#glow)" />
+        <Circle cx="279" cy="181" r="44" fill="#F5AF72" opacity={0.31} />
+        <Path d="M0 259 Q68 213 133 243 T253 250 T400 221 V320 H0Z" fill="#221E2A" opacity={0.86} />
+        <Path d="M0 271 Q82 252 144 274 T290 267 T400 265 V536 H0Z" fill="url(#water)" />
+        <Path d="M0 395 C125 406 175 348 228 342 C293 335 324 363 400 349 V560 H0Z" fill="#101315" />
+        <Path d="M0 403 C121 418 184 350 231 347 C290 341 323 369 400 357" fill="none" stroke="#B57750" opacity={0.55} strokeWidth={2} />
+        <Path d="M6 281 L116 282 M210 294 L334 291 M68 312 L170 314 M251 324 L363 328 M5 349 L101 346" stroke="#E7A270" opacity={0.22} strokeWidth={2} />
+        <Path d="M0 473 L40 456 L103 471 L159 446 L220 461 L273 430 L338 454 L400 438 V560 H0Z" fill="#0B0D11" />
+      </Svg>
     </View>
   );
 }
@@ -47,6 +70,21 @@ export function AnnouncementArt({ art }: { art: NonNullable<FestivalAnnouncement
     );
   }
 
+  if (art.kind === "community") {
+    return (
+      <View style={[artFrame, styles.community]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width="100%" height="100%" viewBox="0 0 320 320">
+          <Ellipse cx="160" cy="160" rx="119" ry="97" fill="none" stroke={colors.shallows} strokeWidth={2} transform="rotate(-18, 160, 160)" />
+          <Ellipse cx="160" cy="160" rx="135" ry="108" fill="none" stroke={colors.shallows} strokeWidth={1} transform="rotate(-18, 160, 160)" />
+          <Path d="M58 163 H92 L109 113 L133 220 L158 71 L186 249 L209 118 L227 163 H262" stroke={colors.green} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx="58" cy="163" r="5" fill={colors.paleGreen} />
+          <Circle cx="262" cy="163" r="5" fill={colors.paleGreen} />
+        </Svg>
+        <Text style={styles.artLabel}>SCENA VAL</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={[artFrame, styles.bus]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.busWater} />
@@ -58,35 +96,18 @@ export function AnnouncementArt({ art }: { art: NonNullable<FestivalAnnouncement
       </View>
       <View style={styles.busBranch} />
       <View style={styles.busDestination} />
+      <Text style={styles.artLabel}>TRASEU DEMO</Text>
     </View>
   );
 }
 
 const frame = StyleSheet.create({
-  art: { width: "100%", aspectRatio: 4 / 5, borderColor: colors.greenBorder, borderWidth: 1, borderRadius: 16, overflow: "hidden" },
+  art: { width: "100%", aspectRatio: 1.06, borderColor: colors.greenBorder, borderWidth: 1, borderRadius: 19, overflow: "hidden" },
 });
 
 export const artFrame = frame.art;
 
 const styles = StyleSheet.create({
-  heroSweep: {
-    position: "absolute", left: "-36%", top: "22%", width: "155%", height: "28%",
-    backgroundColor: colors.sea, opacity: 0.46, borderRadius: 100, transform: [{ rotate: "-26deg" }],
-  },
-  secondarySweep: {
-    left: "30%", top: "40%", backgroundColor: colors.magenta, opacity: 0.1, transform: [{ rotate: "-32deg" }],
-  },
-  heroOrbit: {
-    position: "absolute", top: "9%", right: "-13%", width: "90%", aspectRatio: 1,
-    borderRadius: "50%", borderWidth: 1, borderColor: colors.green, opacity: 0.25,
-    transform: [{ rotate: "-28deg" }, { scaleY: 0.68 }],
-  },
-  innerOrbit: { top: "13%", right: "-7%", width: "78%", borderColor: colors.magenta, opacity: 0.38 },
-  heroSlash: {
-    position: "absolute", top: "36%", right: "-17%", width: "80%", height: 2,
-    backgroundColor: colors.green, opacity: 0.48, transform: [{ rotate: "-27deg" }],
-  },
-  magentaSlash: { top: "55%", left: "-28%", backgroundColor: colors.magenta, opacity: 0.5 },
   contest: { ...StyleSheet.absoluteFill, backgroundColor: colors.darkInk, alignItems: "center", justifyContent: "center" },
   contestFrame: {
     width: "65%", aspectRatio: 1, justifyContent: "center", alignItems: "center",
@@ -115,15 +136,20 @@ const styles = StyleSheet.create({
     position: "absolute", left: "-14%", bottom: "16%", width: "55%", height: 6,
     backgroundColor: colors.green, transform: [{ rotate: "-22deg" }],
   },
-  bus: { backgroundColor: colors.darkInk },
+  community: { backgroundColor: "#0D333A" },
+  artLabel: {
+    position: "absolute", left: 18, bottom: 17, color: colors.white,
+    fontSize: 10, fontFamily: fonts.displayBold, letterSpacing: 1.8,
+  },
+  bus: { backgroundColor: "#48209C" },
   busWater: {
     position: "absolute", top: "-15%", right: "-27%", width: "73%", height: "138%",
-    backgroundColor: colors.sea, borderColor: colors.shallows, borderWidth: 2,
+    backgroundColor: "#101025", borderColor: "#9467EC", borderWidth: 2,
     borderRadius: "44%", transform: [{ rotate: "24deg" }],
   },
   busBlock: {
     position: "absolute", top: "12%", left: "8%", width: "39%", height: "42%",
-    borderColor: colors.greenBorder, borderWidth: 1, borderRadius: 22, transform: [{ rotate: "18deg" }],
+    borderColor: "#B898FF", borderWidth: 1, borderRadius: 22, transform: [{ rotate: "18deg" }],
   },
   busRoute: {
     position: "absolute", top: "23%", left: "23%", height: "56%", width: "51%", borderLeftWidth: 4,

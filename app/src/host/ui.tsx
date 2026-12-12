@@ -1,19 +1,21 @@
 import { useCallback, type ReactNode } from "react";
 import { useFocusEffect } from "expo-router";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/Icon";
 import { hostColors as colors, hostFonts as fonts, hostGutter, tabBarGap, tabBarHeight } from "@/host/theme";
 import { useCampaigns } from "@/host/use-campaigns";
 
-export function HostScreen({ children, scroll = true, refreshable = false, contentStyle, fixedHeader, withTabBar = true }: {
+export function HostScreen({ children, scroll = true, refreshable = false, contentStyle, fixedHeader, withTabBar = true, backgroundColor, safeAreaColor }: {
   children: ReactNode;
   scroll?: boolean;
   refreshable?: boolean;
   contentStyle?: ViewStyle;
   fixedHeader?: ReactNode;
   withTabBar?: boolean;
+  backgroundColor?: string;
+  safeAreaColor?: string;
 }) {
   const { bottom } = useSafeAreaInsets();
   const { hasAccess, loadOnFocus, refresh, refreshing, result } = useCampaigns();
@@ -22,39 +24,42 @@ export function HostScreen({ children, scroll = true, refreshable = false, conte
   const paddingBottom = bottom + (withTabBar ? tabBarHeight + tabBarGap : 0) + 16;
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
-      {!hasAccess ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.green} />
-          <Text style={styles.body}>Verific accesul…</Text>
-        </View>
-      ) : scroll ? (
-        <>
-          {fixedHeader}
-          <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom }, contentStyle]}
-            contentInsetAdjustmentBehavior="never"
-            keyboardShouldPersistTaps="handled"
-            refreshControl={refreshable ? <RefreshControl onRefresh={refresh} refreshing={refreshing} tintColor={colors.green} /> : undefined}
-            scrollIndicatorInsets={{ bottom: paddingBottom }}
-          >
-            {children}
-          </ScrollView>
-        </>
-      ) : (
-        <View style={[styles.content, styles.fill, { paddingBottom }, contentStyle]}>{children}</View>
-      )}
+    <SafeAreaView edges={["top", "left", "right"]} style={[styles.screen, { backgroundColor: safeAreaColor ?? backgroundColor ?? colors.background }]}>
+      <View style={[styles.fill, { backgroundColor: backgroundColor ?? colors.background }]}>
+        {!hasAccess ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.green} />
+            <Text style={styles.body}>Verific accesul…</Text>
+          </View>
+        ) : scroll ? (
+          <>
+            {fixedHeader}
+            <ScrollView
+              contentContainerStyle={[styles.content, { paddingBottom }, contentStyle]}
+              contentInsetAdjustmentBehavior="never"
+              keyboardShouldPersistTaps="handled"
+              refreshControl={refreshable ? <RefreshControl onRefresh={refresh} refreshing={refreshing} tintColor={colors.green} /> : undefined}
+              scrollIndicatorInsets={{ bottom: paddingBottom }}
+            >
+              {children}
+            </ScrollView>
+          </>
+        ) : (
+          <View style={[styles.content, styles.fill, { paddingBottom }, contentStyle]}>{children}</View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
-export function HostButton({ label, onPress, icon, variant = "filled", accessibilityLabel, style, disabled }: {
+export function HostButton({ label, onPress, icon, variant = "filled", accessibilityLabel, style, labelStyle, disabled }: {
   label: string;
   onPress: () => void;
   icon?: IconName;
   variant?: "filled" | "outline";
   accessibilityLabel?: string;
   style?: ViewStyle;
+  labelStyle?: TextStyle;
   disabled?: boolean;
 }) {
   const filled = variant === "filled";
@@ -72,7 +77,7 @@ export function HostButton({ label, onPress, icon, variant = "filled", accessibi
       ]}
     >
       {icon && <Icon name={icon} color={tint} size={16} weight="semibold" />}
-      <Text style={[styles.buttonLabel, { color: tint }]}>{label}</Text>
+      <Text style={[styles.buttonLabel, { color: tint }, labelStyle]}>{label}</Text>
     </Pressable>
   );
 }

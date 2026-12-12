@@ -111,6 +111,7 @@ export default function RootLayout() {
         />
         <Stack.Screen name="melodii/index" options={{ ...hostPageOptions, title: "Melodii noi" }} />
         <Stack.Screen name="melodii/[id]" options={{ ...hostPageOptions, title: "Piesă" }} />
+        <Stack.Screen name="anunt" options={{ ...hostPageOptions, animation: "slide_from_right", title: "Anunț" }} />
         <Stack.Screen name="acces" options={{ title: "Acces" }} />
         <Stack.Screen name="setari" options={{ title: "Setări demo" }} />
         <Stack.Screen name="artist/index" options={{ title: "Piesele tale", headerLargeTitle: true }} />

@@ -39,7 +39,14 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
       style={styles.band}
     >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={[styles.text, styles.static, moving && styles.invisible]}>{festival.ticker}</Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit={reduceMotion}
+          minimumFontScale={0.65}
+          style={[styles.text, styles.static, moving && styles.invisible]}
+        >
+          {festival.ticker}
+        </Text>
         {!reduceMotion && (
           <View pointerEvents="none" style={styles.measure}>
             <Text
@@ -67,8 +74,8 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.green, paddingVertical: 8, overflow: "hidden" },
-  text: { color: colors.darkInk, fontFamily: fonts.displayBold, fontSize: 9 },
+  band: { backgroundColor: colors.green, paddingVertical: 9, overflow: "hidden" },
+  text: { color: colors.darkInk, fontFamily: fonts.displayBold, fontSize: 11, letterSpacing: 0.1 },
   static: { textAlign: "center", paddingHorizontal: 6 },
   invisible: { opacity: 0 },
   measure: { position: "absolute", left: 0, top: 0, width: 2048, flexDirection: "row", opacity: 0 },

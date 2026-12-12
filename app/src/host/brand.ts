@@ -59,7 +59,7 @@ export type FestivalAnnouncement = {
   emoji: string;
   headline: string;
   summary: string;
-  art?: { kind: "artist"; initials: string } | { kind: "bus" };
+  art?: { kind: "artist"; initials: string } | { kind: "bus" | "community" };
 };
 
 export const festivalAnnouncements: readonly FestivalAnnouncement[] = [
@@ -72,12 +72,12 @@ export const festivalAnnouncements: readonly FestivalAnnouncement[] = [
     art: { kind: "artist", initials: "CN" },
   },
   {
-    id: "bus",
+    id: "community",
     date: "10 dec. 2026",
-    emoji: "🚌",
-    headline: "Autobuze spre festival",
-    summary: "Pregătim o hartă cu punctele de plecare și traseele spre intrarea în festival.",
-    art: { kind: "bus" },
+    emoji: "🎛️",
+    headline: "Comunitatea alege ultimul bis",
+    summary: "Spune-ne ce ritm vrei să auzi la finalul serii pe Scena Val.",
+    art: { kind: "community" },
   },
   {
     id: "refund",
@@ -85,6 +85,14 @@ export const festivalAnnouncements: readonly FestivalAnnouncement[] = [
     emoji: "💸",
     headline: "Politica de retur",
     summary: "Aici vor apărea informațiile despre retur și pașii pentru a trimite o cerere.",
+  },
+  {
+    id: "bus",
+    date: "6 dec. 2026",
+    emoji: "🚌",
+    headline: "Autobuze spre festival",
+    summary: "Pregătim o hartă cu punctele de plecare și traseele spre intrarea în festival.",
+    art: { kind: "bus" },
   },
 ];
 
@@ -95,8 +103,6 @@ export const extraFestivalAnnouncement: FestivalAnnouncement = {
   headline: "Ghid pentru prima vizită",
   summary: "Pregătim un ghid cu reperele de la intrare și locurile unde poți cere ajutor.",
 };
-
-export const festivalAnnouncementNote = "Anunțul nu face parte din demo.";
 
 const detailsPending = "Detaliile apar aici înainte de festival.";
 

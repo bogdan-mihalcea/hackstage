@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { AccessibilityInfo, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { CampaignListItem } from "@/api/types";
 import {
   extraFestivalAnnouncement,
-  festivalAnnouncementNote,
   festivalAnnouncements,
   festivalFaq,
   type FestivalAnnouncement,
@@ -17,7 +17,7 @@ import { CampaignState, HostButton, hostText } from "@/host/ui";
 import { useCampaigns } from "@/host/use-campaigns";
 import { formatCampaignEndDate } from "@/lib/format";
 
-function Announcement({ art, date, emoji, headline, summary, action, onPress, note, summaryLines }: {
+function Announcement({ art, date, emoji, headline, summary, action, onPress, summaryLines }: {
   art?: ReactNode;
   date?: string;
   emoji: string;
@@ -25,10 +25,9 @@ function Announcement({ art, date, emoji, headline, summary, action, onPress, no
   summary: string;
   action: string;
   onPress: () => void;
-  note?: string;
   summaryLines?: number;
 }) {
-  const label = [date && `${date}.`, `${headline}.`, summary.replace(" · ", ". "), `${action}.`, note]
+  const label = [date && `${date}.`, `${headline}.`, summary.replace(" · ", ". "), `${action}.`]
     .filter(Boolean)
     .join(" ");
 
@@ -48,7 +47,6 @@ function Announcement({ art, date, emoji, headline, summary, action, onPress, no
         <Text style={styles.storyLink}>
           {action.toLocaleUpperCase("ro-RO")} <Text style={styles.arrow}>→</Text>
         </Text>
-        {note && <Text style={styles.note}>{note}</Text>}
       </View>
     </Pressable>
   );
@@ -87,7 +85,7 @@ function CampaignAnnouncement({ campaign, attempt, onPress }: {
 }
 
 function FestivalStory({ story }: { story: FestivalAnnouncement }) {
-  const [showNote, setShowNote] = useState(false);
+  const router = useRouter();
 
   return (
     <Announcement
@@ -97,12 +95,8 @@ function FestivalStory({ story }: { story: FestivalAnnouncement }) {
       headline={story.headline}
       summary={story.summary}
       summaryLines={2}
-      action="Vezi mai mult"
-      note={showNote ? festivalAnnouncementNote : undefined}
-      onPress={() => {
-        setShowNote(true);
-        AccessibilityInfo.announceForAccessibility(festivalAnnouncementNote);
-      }}
+      action="See more"
+      onPress={() => router.push("/anunt")}
     />
   );
 }
@@ -112,7 +106,7 @@ function FestivalFaq({ reduceMotion }: { reduceMotion: boolean }) {
 
   return (
     <View style={styles.faq}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>ÎNTREBĂRI FRECVENTE</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>FAQ</Text>
       <View style={styles.faqRows}>
         {festivalFaq.map(({ question, answer }) => {
           const expanded = question === expandedQuestion;
@@ -150,7 +144,7 @@ export function HomeFeed({ reduceMotion }: { reduceMotion: boolean }) {
     <View style={styles.sheet}>
       <HomeSongs />
       <View style={styles.feed}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>ANUNȚURI</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>ANNOUNCEMENTS</Text>
         <CampaignState />
         {result.kind === "ready" && result.campaigns.map((campaign) => (
           <View key={campaign.id}>
@@ -169,11 +163,12 @@ export function HomeFeed({ reduceMotion }: { reduceMotion: boolean }) {
           </View>
         ))}
         <HostButton
-          label={showMore ? "Asta e tot" : "ÎNCARCĂ MAI MULTE"}
+          label="LOAD MORE"
           disabled={showMore}
           variant={showMore ? "outline" : "filled"}
           onPress={() => setShowMore(true)}
           style={styles.loadMore}
+          labelStyle={styles.loadMoreLabel}
         />
       </View>
       <FestivalFaq reduceMotion={reduceMotion} />
@@ -184,35 +179,35 @@ export function HomeFeed({ reduceMotion }: { reduceMotion: boolean }) {
 const styles = StyleSheet.create({
   sheet: {
     backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28,
-    marginTop: -24, paddingTop: 42, borderTopWidth: 1, borderTopColor: colors.greenBorder,
+    marginTop: -22, paddingTop: 26, borderTopWidth: 1, borderTopColor: colors.greenBorder,
   },
   feed: { paddingHorizontal: hostGutter, gap: 22 },
-  sectionTitle: { ...hostText.heading, fontSize: 23, textAlign: "center", marginBottom: 8 },
-  story: { gap: 15 },
-  storyCopy: { gap: 9 },
-  date: { ...hostText.overline, letterSpacing: 1.6 },
-  headline: { ...hostText.section, fontSize: 19, letterSpacing: -0.3 },
-  summary: { ...hostText.meta, fontSize: 15, lineHeight: 21 },
+  sectionTitle: { ...hostText.heading, fontSize: 25, textAlign: "center", marginBottom: 10 },
+  story: { gap: 14 },
+  storyCopy: { gap: 10, paddingHorizontal: 2 },
+  date: { ...hostText.overline, fontSize: 10, letterSpacing: 1.4 },
+  headline: { ...hostText.section, fontSize: 18, lineHeight: 24, letterSpacing: -0.45 },
+  summary: { ...hostText.meta, fontSize: 14, lineHeight: 20 },
   storyLink: {
     color: colors.white, fontFamily: fonts.displayBold, fontSize: 10, letterSpacing: 1.25, marginTop: 4,
   },
   arrow: { color: colors.green, fontSize: 16 },
   contestTag: { position: "absolute", top: 12, left: 12 },
-  note: { ...hostText.meta, borderLeftWidth: 2, borderLeftColor: colors.greenBorder, paddingLeft: 10 },
   pressed: { opacity: 0.72 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginTop: 22, marginHorizontal: 20 },
-  loadMore: { minHeight: 50, borderRadius: 14, marginTop: 12 },
+  divider: { height: 1, backgroundColor: colors.border, marginTop: 22, marginHorizontal: 23 },
+  loadMore: { minHeight: 49, borderRadius: 11, marginTop: 20 },
+  loadMoreLabel: { fontFamily: fonts.display, fontSize: 15, letterSpacing: 1.2 },
   faq: {
-    borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, borderTopColor: colors.greenBorder,
-    backgroundColor: colors.background, marginTop: 28, paddingTop: 38, paddingHorizontal: hostGutter, gap: 16,
+    borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 1, borderTopColor: colors.green,
+    backgroundColor: colors.background, marginTop: 26, paddingTop: 46, paddingHorizontal: hostGutter, gap: 17,
   },
-  faqRows: { gap: 10 },
-  faqRow: { borderWidth: 1, borderColor: colors.border, borderRadius: 15, backgroundColor: colors.panel },
+  faqRows: { gap: 12 },
+  faqRow: { borderWidth: 1, borderColor: colors.border, borderRadius: 13, backgroundColor: colors.panel },
   faqTrigger: {
-    minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    minHeight: 51, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 15, paddingVertical: 11, gap: 12,
   },
-  question: { ...hostText.body, flex: 1, fontFamily: fonts.label, fontSize: 16 },
-  indicator: { color: colors.green, fontFamily: fonts.display, fontSize: 23 },
+  question: { ...hostText.body, flex: 1, fontFamily: fonts.label, fontSize: 15 },
+  indicator: { color: colors.green, fontFamily: fonts.display, fontSize: 17 },
   answer: { ...hostText.meta, fontSize: 15, lineHeight: 21, paddingHorizontal: 15, paddingBottom: 15 },
 });

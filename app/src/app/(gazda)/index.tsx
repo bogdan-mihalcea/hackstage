@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useIsFocused, useRouter } from "expo-router";
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { festival } from "@/host/brand";
@@ -9,8 +10,10 @@ import { HomeFeed } from "@/host/home-feed";
 import { HomeTicker } from "@/host/home-ticker";
 import { hostColors as colors, hostFonts as fonts, hostGutter } from "@/host/theme";
 import { HostButton, HostScreen, hostText } from "@/host/ui";
+import { useReduceMotion } from "@/host/use-reduce-motion";
 
 const startsAt = Date.parse(festival.startsAt);
+const [taglineLead, ...taglineDetail] = festival.tagline.toLocaleUpperCase("ro-RO").split(" ");
 
 function timeLabel(value: number, singular: string, plural: string) {
   if (value === 1) return singular;
@@ -34,8 +37,8 @@ function Countdown() {
   const minutes = Math.floor(seconds / 60) % 60;
   const remainder = seconds % 60;
   const parts = [
-    { label: "ZILE", value: days },
-    { label: "ORE", value: hours },
+    { label: "DAYS", value: days },
+    { label: "HRS", value: hours },
     { label: "MIN", value: minutes },
     { label: "SEC", value: remainder },
   ];
@@ -50,7 +53,7 @@ function Countdown() {
       accessibilityLiveRegion="none"
       style={styles.countdown}
     >
-      <Text style={styles.countdownLabel}>PÂNĂ ÎNCEPE FESTIVALUL</Text>
+      <Text style={styles.countdownLabel}>TIME LEFT UNTIL {festival.fallbackName.toUpperCase()}</Text>
       <View style={styles.countdownRow}>
         {parts.map(({ label, value }) => (
           <View key={label} style={styles.timeBox}>
@@ -65,73 +68,62 @@ function Countdown() {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [reduceMotion, setReduceMotion] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) => {
-      active = false;
-      setReduceMotion(enabled);
-    });
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => { if (active) setReduceMotion(enabled); })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
+  const focused = useIsFocused();
+  const reduceMotion = useReduceMotion();
 
   return (
-    <HostScreen contentStyle={styles.content} fixedHeader={<HomeTicker reduceMotion={reduceMotion} />} refreshable>
+    <HostScreen
+      contentStyle={styles.content}
+      fixedHeader={<HomeTicker reduceMotion={reduceMotion} />}
+      safeAreaColor={colors.green}
+      refreshable
+    >
+      {focused && <StatusBar style="dark" />}
       <View style={styles.hero}>
         <HeroArt />
         <View style={styles.heroTop}>
           <View style={styles.dates}>
-            <Text style={hostText.overline}>{festival.dates.toLocaleUpperCase("ro-RO")}</Text>
-            <Text style={hostText.meta}>{festival.location}</Text>
+            <View style={styles.dateLine}>
+              <View style={styles.dateDot} />
+              <Text style={styles.dateText}>{festival.dates.toLocaleUpperCase("ro-RO")}</Text>
+            </View>
+            <Text style={styles.location}>{festival.location.toLocaleUpperCase("ro-RO")}</Text>
           </View>
-          <Text style={styles.tagline}>{festival.tagline.toLocaleUpperCase("ro-RO")}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Setări demo"
-            onPress={() => router.push("/setari")}
-            style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
-          >
-            <Icon name="gearshape" size={18} color={colors.muted} />
-          </Pressable>
+          <View style={styles.tagline}>
+            <Text style={styles.taglineLead}>{taglineLead}</Text>
+            <Text style={[styles.location, styles.taglineDetail]}>{taglineDetail.join(" ")}</Text>
+          </View>
         </View>
         <View style={styles.identity}>
-          <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2} style={styles.wordmark}>
-            {festival.fallbackName.toLocaleUpperCase("ro-RO")}
-          </Text>
+          <View style={styles.mark}>
+            <Text accessibilityRole="header" accessibilityLabel={festival.fallbackName} style={styles.wordmark}>
+              {festival.fallbackName.replace(" ", "\n").toUpperCase()}
+            </Text>
+            <View style={styles.markEdge} />
+          </View>
           <Text style={styles.simulation}>Simulare · aplicația unui partener</Text>
         </View>
+        <Countdown />
         <View style={styles.actions}>
-          <Countdown />
           <HostButton
-            label="CAMPANII CU PREMII"
-            icon="arrow.up.right"
+            label="WIN TICKETS"
             onPress={() => router.navigate("/(gazda)/descopera")}
             style={styles.primary}
+            labelStyle={styles.primaryLabel}
           />
           <View style={styles.secondary}>
-            <HostButton
-              label="SCANEAZĂ QR"
-              icon="qrcode.viewfinder"
-              onPress={() => router.push("/fan")}
-              variant="outline"
-              style={styles.half}
-            />
-            <HostButton
-              label="LINE-UP"
-              icon="music.note.list"
-              onPress={() => router.navigate("/(gazda)/lineup")}
-              variant="outline"
-              style={styles.half}
-            />
+            <HostButton label="SCAN QR" onPress={() => router.push("/fan")} variant="outline" style={styles.half} />
+            <HostButton label="LINE-UP" onPress={() => router.navigate("/(gazda)/lineup")} variant="outline" style={styles.half} />
           </View>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Setări demo"
+          onPress={() => router.push("/setari")}
+          style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
+        >
+          <Icon name="gearshape" size={16} color={colors.white} />
+        </Pressable>
       </View>
       <HomeFeed reduceMotion={reduceMotion} />
     </HostScreen>
@@ -141,31 +133,37 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: { paddingTop: 0, paddingHorizontal: 0, gap: 0 },
   hero: {
-    overflow: "hidden", backgroundColor: colors.darkInk, minHeight: 535, gap: 18,
-    paddingHorizontal: hostGutter, paddingTop: 20, paddingBottom: 50,
+    overflow: "hidden", backgroundColor: colors.darkInk, minHeight: 533, gap: 20,
+    paddingHorizontal: hostGutter, paddingTop: 54, paddingBottom: 43,
   },
-  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  dates: { flex: 1.15, gap: 3 },
+  heroTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
+  dates: { flex: 1, gap: 4 },
+  dateLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dateDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green },
+  dateText: { ...hostText.overline, fontSize: 13, letterSpacing: 0.1, flexShrink: 1 },
+  location: { ...hostText.meta, color: "#C9C4C8", fontSize: 10, letterSpacing: 1.7, fontFamily: fonts.label },
+  tagline: { alignItems: "flex-end", gap: 4, flexShrink: 1 },
+  taglineLead: { ...hostText.overline, color: colors.magenta, fontSize: 13, textAlign: "right" },
+  taglineDetail: { textAlign: "right" },
   gear: {
-    width: 44, height: 44, justifyContent: "center", alignItems: "center",
-    borderRadius: 22, borderWidth: 1, borderColor: colors.greenBorder, backgroundColor: colors.darkInk,
+    position: "absolute", right: hostGutter, top: 4, width: 44, height: 44,
+    justifyContent: "center", alignItems: "flex-end", paddingRight: 2,
   },
   pressed: { opacity: 0.6 },
-  identity: { flexGrow: 1, minHeight: 208, gap: 15, alignItems: "center", justifyContent: "center" },
-  wordmark: {
-    color: colors.white,
-    fontFamily: fonts.display,
-    fontSize: 50,
-    letterSpacing: -2,
-    lineHeight: 55,
-    textAlign: "center",
-    width: "100%",
-    maxWidth: 350,
-    textShadowColor: colors.darkInk,
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 8,
+  identity: { flexGrow: 1, minHeight: 161, gap: 18, alignItems: "center", justifyContent: "center" },
+  mark: {
+    backgroundColor: colors.green, paddingLeft: 21, paddingRight: 36, paddingVertical: 10,
+    borderTopLeftRadius: 32, borderBottomRightRadius: 32, borderTopRightRadius: 7, borderBottomLeftRadius: 7,
+    transform: [{ rotate: "-6deg" }],
   },
-  tagline: { ...hostText.overline, flex: 1, color: colors.magenta, letterSpacing: 0.8, textAlign: "right" },
+  markEdge: { position: "absolute", width: 3, top: 13, bottom: 24, right: 16, backgroundColor: colors.darkInk, borderRadius: 2 },
+  wordmark: {
+    color: colors.darkInk,
+    fontFamily: fonts.display,
+    fontSize: 30,
+    letterSpacing: -1.5,
+    lineHeight: 32,
+  },
   simulation: {
     ...hostText.meta,
     textAlign: "center",
@@ -175,26 +173,29 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderWidth: 1,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4,
+    fontSize: 11,
   },
-  countdown: { gap: 7, marginBottom: 7 },
-  countdownLabel: { ...hostText.overline, color: colors.muted, fontSize: 11, textAlign: "center" },
-  countdownRow: { flexDirection: "row", gap: 7 },
+  countdown: { gap: 10, width: "100%", maxWidth: 302, alignSelf: "center" },
+  countdownLabel: { ...hostText.overline, color: colors.white, fontSize: 10, letterSpacing: 1.5, textAlign: "center" },
+  countdownRow: { flexDirection: "row", gap: 8 },
   timeBox: {
     flex: 1,
-    minHeight: 54,
+    minHeight: 64,
+    gap: 2,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.panel,
+    backgroundColor: "#111715ED",
     borderColor: colors.greenBorder,
     borderWidth: 1,
     borderRadius: 12,
     padding: 6,
   },
-  digits: { color: colors.green, fontFamily: fonts.display, fontVariant: ["tabular-nums"], fontSize: 22 },
-  unit: { ...hostText.overline, color: colors.muted, fontSize: 10 },
-  actions: { gap: 8, width: "100%", maxWidth: 330, alignSelf: "center" },
-  primary: { minHeight: 53, borderRadius: 15 },
+  digits: { color: colors.green, fontFamily: fonts.display, fontVariant: ["tabular-nums"], fontSize: 24 },
+  unit: { ...hostText.overline, color: colors.muted, fontSize: 9 },
+  actions: { gap: 9, width: "100%", maxWidth: 228, alignSelf: "center" },
+  primary: { minHeight: 51, borderRadius: 12 },
+  primaryLabel: { fontFamily: fonts.display, fontSize: 16, letterSpacing: 0.9 },
   secondary: { flexDirection: "row", gap: 8 },
-  half: { flex: 1, borderRadius: 13, backgroundColor: colors.darkInk },
+  half: { flex: 1, borderRadius: 11, backgroundColor: "#070A0CCE" },
 });
