@@ -359,10 +359,10 @@ onBeforeUnmount(() => mm?.revert());
     <section
         id="cum-merge"
         ref="root"
-        class="flex min-h-svh items-center py-3 sm:py-6 lg:py-8"
+        class="flex min-h-svh items-center py-2 max-[375px]:py-0 sm:py-6 lg:py-8"
     >
         <div
-            class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-3 px-4 sm:gap-5 sm:px-5 lg:grid-cols-[4fr_8fr] lg:gap-8"
+            class="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-3 px-4 max-[375px]:gap-1 sm:gap-5 sm:px-5 lg:grid-cols-[4fr_8fr] lg:gap-8"
         >
             <div>
                 <p
@@ -371,21 +371,21 @@ onBeforeUnmount(() => mm?.revert());
                     Cum merge
                 </p>
                 <h2
-                    class="mb-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl"
+                    class="mb-3 font-display text-3xl font-extrabold tracking-tight max-[375px]:mb-2 max-[375px]:text-2xl sm:text-4xl lg:text-5xl"
                 >
                     Ce iese dintr-o piesă
                 </h2>
                 <ol
-                    class="grid grid-cols-2 gap-1 sm:gap-2 lg:grid-cols-1 lg:gap-4"
+                    class="grid grid-cols-2 gap-1 max-[375px]:gap-1 sm:gap-2 lg:grid-cols-1 lg:gap-4"
                 >
                     <li
                         v-for="step in steps"
                         :key="step.number"
-                        class="step flex gap-2 rounded-xl border border-line bg-surface/60 p-2 sm:gap-2.5 sm:p-3 lg:p-4"
+                        class="step flex gap-2 rounded-xl border border-line bg-surface/60 p-2 max-[375px]:gap-1 max-[375px]:p-1 sm:gap-2.5 sm:p-3 lg:p-4"
                         :data-step="step.number"
                     >
                         <span
-                            class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold sm:size-8"
+                            class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold max-[375px]:size-6 sm:size-8"
                             :class="step.color"
                             >{{ step.number }}</span
                         >
@@ -394,7 +394,7 @@ onBeforeUnmount(() => mm?.revert());
                                 class="block text-xs leading-snug sm:text-sm lg:text-base"
                                 >{{ step.title }}</strong
                             ><span
-                                class="mt-1 block text-xs leading-snug text-muted sm:text-[13px]"
+                                class="mt-1 block text-xs leading-snug text-muted max-[375px]:leading-[1.05] sm:text-[13px]"
                                 >{{ step.detail }}</span
                             ></span
                         >
@@ -403,7 +403,7 @@ onBeforeUnmount(() => mm?.revert());
             </div>
 
             <div
-                class="story-stage relative flex min-h-[62svh] flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface p-2.5 sm:p-4 lg:min-h-[78svh] lg:p-6"
+                class="story-stage relative flex min-h-0 flex-col justify-start overflow-hidden rounded-2xl border border-line bg-surface p-2 sm:p-4 lg:min-h-[78svh] lg:justify-between lg:p-6"
                 aria-hidden="true"
             >
                 <div class="mb-2 flex items-center justify-end">
@@ -413,7 +413,7 @@ onBeforeUnmount(() => mm?.revert());
                     >
                 </div>
                 <div
-                    class="relative flex h-10 items-end gap-[2px] px-1 sm:h-14"
+                    class="relative flex h-10 items-end gap-[2px] px-1 max-[375px]:h-8 sm:h-14"
                 >
                     <span
                         v-for="(height, index) in bars"
@@ -426,7 +426,7 @@ onBeforeUnmount(() => mm?.revert());
                         style="left: 52%; width: 20%"
                     >
                         <span
-                            class="selection-label absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full rounded-t bg-night px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-artist"
+                            class="selection-label absolute top-0 left-1/2 z-30 -translate-x-1/2 -translate-y-full rounded-t bg-night px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-artist"
                             >fragmentul ales · 7–15 s</span
                         >
                         <Sticker
@@ -440,10 +440,10 @@ onBeforeUnmount(() => mm?.revert());
                     </div>
                 </div>
                 <div
-                    class="correction mt-2 flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-2 sm:mt-3"
+                    class="correction mt-2 flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-2 max-[375px]:flex-wrap max-[375px]:py-1 sm:mt-3"
                 >
                     <span
-                        class="correction-text min-w-0 flex-1 truncate text-xs text-ink sm:text-[13px]"
+                        class="correction-text min-w-0 flex-1 truncate text-xs text-ink max-[375px]:basis-full max-[375px]:overflow-visible max-[375px]:text-clip max-[375px]:whitespace-normal sm:text-[13px]"
                         >Înlocuiește primul cadru cu mulțimea de la
                         festival.</span
                     ><span
@@ -453,7 +453,7 @@ onBeforeUnmount(() => mm?.revert());
                 </div>
 
                 <div
-                    class="mt-2 grid grid-cols-2 gap-2 sm:mt-3 sm:grid-cols-6 sm:gap-1.5"
+                    class="mt-2 grid grid-cols-2 gap-2 max-[375px]:mt-1 sm:mt-3 sm:grid-cols-6 sm:gap-1.5"
                 >
                     <div
                         v-for="group in [0, 1]"
@@ -466,7 +466,7 @@ onBeforeUnmount(() => mm?.revert());
                                 group * 3 + 3,
                             )"
                             :key="item"
-                            class="clip min-w-0"
+                            class="clip relative min-w-0"
                         >
                             <p
                                 v-if="item === 0"
@@ -514,16 +514,23 @@ onBeforeUnmount(() => mm?.revert());
                                             : 'v1'
                                     }}</span
                                 >
-                                <Sticker
-                                    v-if="group === 0 && item === 0"
-                                    class="approved absolute right-1 bottom-1 left-1 justify-center"
-                                    tone="artist"
-                                    :tilt="-3"
-                                    aria-hidden="true"
-                                >
-                                    ✓ aprobat de tine
-                                </Sticker>
                             </div>
+                            <Sticker
+                                v-if="group === 0 && item === 0"
+                                class="approved absolute top-7 left-1/2 z-20 -translate-x-1/2 justify-center max-[375px]:left-0 max-[375px]:translate-x-0"
+                                tone="artist"
+                                :tilt="-3"
+                                style="
+                                    width: 84px;
+                                    font-size: 12px;
+                                    line-height: 1;
+                                    padding: 4px 6px;
+                                    white-space: normal;
+                                "
+                                aria-hidden="true"
+                            >
+                                ✓ aprobat de tine
+                            </Sticker>
                             <p
                                 class="mt-1 truncate text-xs leading-tight text-muted sm:text-[13px]"
                             >
@@ -534,11 +541,11 @@ onBeforeUnmount(() => mm?.revert());
                 </div>
 
                 <div
-                    class="fans relative mt-2 flex w-full flex-wrap items-end justify-center gap-2 border-t border-line pt-8 sm:mt-3 sm:pt-9"
+                    class="fans relative mt-2 flex w-full flex-wrap items-end justify-center gap-2 border-t border-line pt-8 max-[375px]:mt-1 max-[375px]:pt-6 sm:mt-3 sm:pt-9"
                 >
                     <div class="shrink-0 text-center">
                         <div
-                            class="qr grid size-14 grid-cols-[repeat(21,minmax(0,1fr))] grid-rows-[repeat(21,minmax(0,1fr))] gap-px rounded-lg bg-white p-1 sm:size-20 lg:size-24"
+                            class="qr grid size-14 grid-cols-[repeat(21,minmax(0,1fr))] grid-rows-[repeat(21,minmax(0,1fr))] gap-px rounded-lg bg-white p-1 max-[375px]:size-12 sm:size-20 lg:size-24"
                         >
                             <i
                                 v-for="(dark, index) in qrCells"
@@ -556,7 +563,7 @@ onBeforeUnmount(() => mm?.revert());
                         <img
                             v-for="(fan, index) in fans"
                             :key="fan"
-                            class="fan aspect-[9/16] w-9 flex-none rounded-md border border-fan object-cover sm:w-16 lg:w-20"
+                            class="fan aspect-[9/16] w-9 flex-none rounded-md border border-fan object-cover max-[375px]:w-8 sm:w-16 lg:w-20"
                             :src="`/images/landing/${fan}`"
                             alt=""
                             loading="lazy"
@@ -564,13 +571,18 @@ onBeforeUnmount(() => mm?.revert());
                         />
                     </div>
                     <span
-                        class="fans-label basis-full text-center text-xs font-semibold text-fan sm:text-[13px]"
+                        class="fans-label absolute top-1 left-1 z-20 text-xs font-semibold text-fan sm:text-[13px]"
                         >Versiunile fanilor</span
                     >
                     <Sticker
                         class="fans-sticker absolute top-1 right-2"
                         tone="fan"
                         :tilt="3"
+                        style="
+                            font-size: 12px;
+                            padding: 4px 6px;
+                            white-space: nowrap;
+                        "
                         aria-hidden="true"
                     >
                         ♥ filmarea fanului
