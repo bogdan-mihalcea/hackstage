@@ -36,8 +36,8 @@ class PickFragments
         }
 
         return [
-            $this->fragmentData(1, 'refren', $refrenLines),
-            $this->fragmentData(2, 'vers', $verseLines),
+            $this->fragmentData(1, 'vers', $verseLines),
+            $this->fragmentData(2, 'refren', $refrenLines),
         ];
     }
 

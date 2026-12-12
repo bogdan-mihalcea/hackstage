@@ -1,0 +1,211 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\GenerateBatch;
+use App\Models\ApiRequest;
+use App\Models\Song;
+use App\Models\Version;
+use App\Songs\ReserveApiRequest;
+use DateTimeInterface;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class SongController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        return response()->json([
+            'songs' => Song::query()->orderBy('id')->get([
+                'id', 'title', 'artist', 'status', 'duration', 'is_demo', 'is_stage', 'batch_id',
+            ])->map(fn (Song $song) => [
+                'id' => $song->id,
+                'title' => $song->title,
+                'artist' => $song->artist,
+                'status' => $song->status,
+                'duration' => $song->duration,
+                'is_demo' => $song->is_demo,
+                'is_stage' => $song->is_stage,
+                'batch_id' => $song->batch_id,
+            ])->all(),
+        ]);
+    }
+
+    public function lot(int $id): JsonResponse
+    {
+        $song = Song::query()->with([
+            'batch.fragments.variants.versions' => fn ($query) => $query->orderBy('number'),
+        ])->find($id);
+
+        if (! $song) {
+            return response()->json(['message' => 'Piesa nu există.'], 404);
+        }
+
+        $batch = $song->batch;
+        if (! $batch) {
+            return response()->json([
+                'song' => $this->songData($song),
+                'batch' => null,
+                'fragments' => [],
+                'variants' => [],
+            ]);
+        }
+
+        $fragments = $batch->fragments->sortBy('position')->values();
+
+        return response()->json([
+            'song' => $this->songData($song),
+            'batch' => [
+                'batch_id' => $batch->id,
+                'number' => $batch->number,
+                'ai_mode' => $batch->ai_mode,
+                'started_at' => $this->utcIso($batch->started_at),
+                'first_clip_ready_at' => $this->utcIso($batch->first_clip_ready_at),
+                'ready_at' => $this->utcIso($batch->ready_at),
+            ],
+            'fragments' => $fragments->map(fn ($fragment) => [
+                'id' => $fragment->id,
+                'position' => $fragment->position,
+                'kind' => $fragment->kind,
+                'start' => $fragment->start,
+                'end' => $fragment->end,
+                'reason' => $fragment->reason,
+                'fan_prompt' => $fragment->fan_prompt,
+            ])->all(),
+            'variants' => $fragments->flatMap(fn ($fragment) => $fragment->variants->map(
+                fn ($variant) => [
+                    'id' => $variant->id,
+                    'fragment_id' => $variant->fragment_id,
+                    'format' => $variant->format,
+                    'status' => $variant->status,
+                    'approved_version_id' => $variant->approved_version_id,
+                    'corrections_count' => max(0, $variant->versions->count() - 1),
+                    'correction_seconds' => null,
+                    'kit' => null,
+                    'versions' => $variant->versions->map(fn (Version $version) => $this->versionData($version))->all(),
+                ],
+            ))->values()->all(),
+        ]);
+    }
+
+    public function generate(Request $request, int $id, ReserveApiRequest $reservation): JsonResponse
+    {
+        $song = Song::query()->find($id);
+        if (! $song) {
+            return response()->json(['message' => 'Piesa nu există.'], 404);
+        }
+
+        $requestId = $request->input('request_id');
+        if (! is_string($requestId) || ! Str::isUuid($requestId)) {
+            return response()->json(['message' => 'Identificatorul cererii trebuie să fie un UUID.'], 422);
+        }
+
+        $body = $request->json()->all();
+        $route = 'POST /api/songs/'.$song->id.'/generate';
+        $reserved = $reservation->reserve($requestId, $route, $body);
+
+        if ($reserved['conflict']) {
+            return response()->json(['message' => 'Identificatorul cererii a fost folosit cu alte date.'], 409);
+        }
+
+        /** @var ApiRequest $apiRequest */
+        $apiRequest = $reserved['request'];
+        if (! $reserved['created']) {
+            $response = $apiRequest->response ?? [
+                'status' => 'in_lucru',
+                'request_id' => $requestId,
+            ];
+
+            return response()->json($response, isset($response['message']) ? 500 : 200);
+        }
+
+        $apiRequest->forceFill([
+            'response' => [
+                'status' => 'in_lucru',
+                'request_id' => $requestId,
+            ],
+        ])->save();
+
+        GenerateBatch::dispatch($song->id, $apiRequest->id, $requestId)->onQueue('priority');
+
+        $response = $apiRequest->fresh()->response ?? [
+            'status' => 'in_lucru',
+            'request_id' => $requestId,
+        ];
+
+        return response()->json($response, isset($response['message']) ? 500 : 200);
+    }
+
+    /**
+     * @return array{id: int, title: string, artist: string, status: string}
+     */
+    private function songData(Song $song): array
+    {
+        return [
+            'id' => $song->id,
+            'title' => $song->title,
+            'artist' => $song->artist,
+            'status' => $song->status,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function versionData(Version $version): array
+    {
+        $base = [
+            'id' => $version->id,
+            'number' => $version->number,
+            'parent_id' => $version->parent_id,
+            'author' => $version->author,
+            'render_status' => $version->render_status,
+            'render_ms' => $version->render_ms,
+            'video_url' => $this->mediaUrl($version, 'mp4'),
+            'poster_url' => $this->mediaUrl($version, 'jpg'),
+            'message' => $version->render_status === 'eroare' ? $version->error : null,
+            'checks' => null,
+            'changes' => $version->number === 1 ? null : $version->changes,
+            'plan' => $version->plan,
+            'suggestions' => $this->suggestions($version->plan),
+        ];
+
+        return $base;
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     * @return array<int, string>
+     */
+    private function suggestions(array $plan): array
+    {
+        $shots = $plan['shots'] ?? [];
+        $firstLabel = $shots[0]['label'] ?? 'primul cadru';
+        $otherLabel = $shots[array_key_last($shots)]['label'] ?? 'altă imagine';
+
+        return [
+            "Înlocuiește {$firstLabel} cu {$otherLabel}",
+            ($plan['format'] ?? null) === 'mesaj' ? 'Scurtează mesajul' : 'Mută versurile sus',
+            'Inversează cadrele 1 și 2',
+        ];
+    }
+
+    private function mediaUrl(Version $version, string $extension): ?string
+    {
+        $path = $extension === 'mp4' ? $version->output_path : $version->poster_path;
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            return null;
+        }
+
+        return url('/media/versions/'.$version->id.'.'.$extension);
+    }
+
+    private function utcIso(?DateTimeInterface $date): ?string
+    {
+        return $date ? Carbon::parse($date)->utc()->format('Y-m-d\TH:i:s\Z') : null;
+    }
+}

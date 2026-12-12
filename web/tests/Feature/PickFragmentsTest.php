@@ -10,10 +10,10 @@ it('selects a marked chorus and a separate marked verse within the clip length l
     $fragments = (new PickFragments)->pick(Song::make(['lyrics' => $lyrics]));
 
     expect($fragments)->toHaveCount(2)
-        ->and($fragments[0]['kind'])->toBe('refren')
-        ->and($fragments[1]['kind'])->toBe('vers')
+        ->and($fragments[0]['kind'])->toBe('vers')
+        ->and($fragments[1]['kind'])->toBe('refren')
         ->and($fragments[0]['author'])->toBe('simulat')
-        ->and($fragments[0]['line_ids'])->toContain('L5')
+        ->and($fragments[1]['line_ids'])->toContain('L5')
         ->and(array_intersect($fragments[0]['line_ids'], $fragments[1]['line_ids']))->toBe([])
         ->and($fragments[0]['end'] - $fragments[0]['start'])->toBeGreaterThanOrEqual(7)
         ->and($fragments[0]['end'] - $fragments[0]['start'])->toBeLessThanOrEqual(15)
