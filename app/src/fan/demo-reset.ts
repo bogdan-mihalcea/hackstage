@@ -3,12 +3,13 @@ import { Directory, File, Paths } from "expo-file-system";
 import { clearFixtureFan } from "@/api";
 import { clearFanKey } from "@/api/fan-key";
 import { clearFanClipDownloads } from "@/fan/clip-file";
+import { clearClipHistory } from "@/fan/clip-history";
 import { finishKitAudioDownloads } from "@/fan/kit-audio";
 import { clearRememberedKits } from "@/fan/kit-session";
 import { clearAllPendingClips } from "@/fan/pending-clip";
 
 export async function resetDemoState(): Promise<void> {
-  await clearAllPendingClips();
+  await Promise.all([clearClipHistory(), clearAllPendingClips()]);
   await Promise.all([clearFanClipDownloads(), finishKitAudioDownloads()]);
 
   for (const item of Paths.cache.list()) {

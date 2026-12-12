@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { CommonActions, useHeaderHeight } from "expo-router/react-navigation";
@@ -12,7 +12,7 @@ import * as Sharing from "expo-sharing";
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
-import type { FanClipResponse } from "@/api/types";
+import type { FanClipResponse, KitOpenResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
@@ -21,7 +21,8 @@ import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { fetchFanClipFile } from "@/fan/clip-file";
-import { CAPTURE_MODE, FILMING_PATH, recallKit } from "@/fan/kit-session";
+import { getClipHistoryScope, readClipHistory, rememberClipInHistory, subscribeClipHistoryScope } from "@/fan/clip-history";
+import { CAPTURE_MODE, FILMING_PATH, recallKit, rememberKit } from "@/fan/kit-session";
 import { openPendingClipWait } from "@/fan/pending-clip";
 import { WaitingClipPreview } from "@/fan/WaitingClipPreview";
 import { useRequireAccess } from "@/hooks/use-require-access";
@@ -83,22 +84,28 @@ function WaitingKeepAwake() {
 }
 
 export default function FanClipResultScreen() {
-  const { id: idParam, token: tokenParam, upload } = useLocalSearchParams<{
+  const { id: idParam, token: tokenParam, upload, istoric } = useLocalSearchParams<{
     id?: string;
     token?: string;
     upload?: string;
+    istoric?: string;
   }>();
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam);
-  const freshUpload = firstParam(upload) === "nou";
+  const fromHistory = firstParam(istoric) === "1";
+  const freshUpload = !fromHistory && firstParam(upload) === "nou";
   const router = useRouter();
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const headerHeight = useHeaderHeight();
   const hasAccess = useRequireAccess();
+  const [historyScope] = useState(getClipHistoryScope);
+  const currentScope = useSyncExternalStore(subscribeClipHistoryScope, getClipHistoryScope, getClipHistoryScope);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [actionBarHeight, setActionBarHeight] = useState(0);
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
+  const [historyKit, setHistoryKit] = useState<KitOpenResponse | null>(null);
+  const [historySaveFailed, setHistorySaveFailed] = useState(false);
   const [waitingUri, setWaitingUri] = useState<string | null>(null);
   const [preparingRetry, setPreparingRetry] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -132,7 +139,7 @@ export default function FanClipResultScreen() {
 
   useEffect(() => {
     setWaitingUri(null);
-    if (!hasAccess || !token || !Number.isSafeInteger(clipId) || clipId < 1) return;
+    if (fromHistory || !hasAccess || !token || !Number.isSafeInteger(clipId) || clipId < 1) return;
     const wait = openPendingClipWait(token, clipId);
     pendingUpload.current = wait;
     void wait.recording.then((record) => {
@@ -145,7 +152,7 @@ export default function FanClipResultScreen() {
       pendingUpload.current = null;
       void wait.discard().catch(() => undefined);
     };
-  }, [clipId, hasAccess, token]);
+  }, [clipId, fromHistory, hasAccess, token]);
 
   const discardWaitingFootage = useCallback(async () => {
     const wait = pendingUpload.current;
@@ -166,14 +173,25 @@ export default function FanClipResultScreen() {
   }, [router]);
 
   const loadClip = useCallback(async (requestKey: string) => {
-    if (requestInFlight.current || !mounted.current || currentRequest.current !== requestKey) return;
+    const isCurrent = () => mounted.current && currentRequest.current === requestKey
+      && (!fromHistory || historyScope === getClipHistoryScope());
+    if (requestInFlight.current || !isCurrent()) return;
     requestInFlight.current = true;
 
     try {
       if (!Number.isSafeInteger(clipId) || clipId < 1) throw new Error("Nu pot deschide clipul. Încearcă din nou.");
       const fanKey = await getFanKey();
-      let response = await api.fanClip(clipId, fanKey);
-      if (!mounted.current || currentRequest.current !== requestKey) return;
+      if (!isCurrent()) return;
+      if (fromHistory) {
+        const history = await readClipHistory(historyScope, fanKey);
+        if (!isCurrent()) return;
+        if (!history.some((clip) => clip.id === clipId && clip.token === token)) {
+          throw new ApiRequestError("Clipul nu mai este disponibil în istoricul tău.", "server");
+        }
+      }
+      const response = await api.fanClip(clipId, fanKey);
+      if (!isCurrent()) return;
+      if (response.id !== clipId) throw new Error("Unexpected clip ID.");
 
       if (response.status === "in_coada" || response.status === "randare") {
         pendingClipId.current = clipId;
@@ -184,7 +202,7 @@ export default function FanClipResultScreen() {
 
       if (response.status === "eroare") {
         statusRef.current = "eroare";
-        setClipState({ kind: "error", message: response.message, source: "render" });
+        setClipState({ kind: "error", message: response.message, source: fromHistory ? "load" : "render" });
         return;
       }
 
@@ -194,6 +212,14 @@ export default function FanClipResultScreen() {
       setClipState({ kind: "downloading" });
       if (!readyResponse.video_url) throw new Error(DOWNLOAD_ERROR);
 
+      if (fromHistory && token) {
+        // Check the original kit before loading media. Clip IDs can be reused after a database reset.
+        const kit = await api.openKit(token, "link", fanKey);
+        if (!isCurrent()) return;
+        rememberKit({ token, entry: "link", kit });
+        setHistoryKit(kit);
+      }
+
       let localUri: string;
       try {
         localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: readyResponse.video_url, fanKey });
@@ -201,7 +227,8 @@ export default function FanClipResultScreen() {
         if (!(error instanceof ApiRequestError) || error.status !== 403) throw error;
 
         const refreshed = await api.fanClip(clipId, fanKey);
-        if (!mounted.current || currentRequest.current !== requestKey) return;
+        if (!isCurrent()) return;
+        if (refreshed.id !== clipId) throw new Error("Unexpected clip ID.");
         if (refreshed.status === "in_coada" || refreshed.status === "randare") {
           pendingClipId.current = clipId;
           statusRef.current = refreshed.status;
@@ -210,7 +237,7 @@ export default function FanClipResultScreen() {
         }
         if (refreshed.status === "eroare") {
           statusRef.current = "eroare";
-          setClipState({ kind: "error", message: refreshed.message, source: "render" });
+          setClipState({ kind: "error", message: refreshed.message, source: fromHistory ? "load" : "render" });
           return;
         }
         if (!isReady(refreshed)) throw new Error(DOWNLOAD_ERROR);
@@ -219,18 +246,25 @@ export default function FanClipResultScreen() {
         localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: readyResponse.video_url, fanKey });
       }
 
-      if (!mounted.current || currentRequest.current !== requestKey) return;
+      if (!isCurrent()) return;
       const wait = pendingUpload.current;
-      const reveal = pendingClipId.current === clipId || (freshUpload && Boolean(await wait?.recording));
+      const reveal = !fromHistory && (pendingClipId.current === clipId || (freshUpload && Boolean(await wait?.recording)));
       await discardWaitingFootage();
-      if (!mounted.current || currentRequest.current !== requestKey) return;
+      if (!isCurrent()) return;
       statusRef.current = "gata";
       setConsent(readyResponse.display_consent);
       setConsentError(false);
       readyFanKey.current = fanKey;
       setClipState({ kind: "ready", response: readyResponse, localUri, fanKey, reveal });
+      if (!fromHistory && token) {
+        const kit = recallKit(token)?.kit;
+        if (kit) {
+          void rememberClipInHistory(historyScope, fanKey, { id: clipId, token, title: kit.title, artist: kit.artist })
+            .catch(() => { if (isCurrent()) setHistorySaveFailed(true); });
+        }
+      }
     } catch (error: unknown) {
-      if (!mounted.current || currentRequest.current !== requestKey) return;
+      if (!isCurrent()) return;
       // A failed status read says nothing about the render. Keep the original for retry.
       if (error instanceof ApiRequestError && error.kind === "network" && isPending(statusRef.current)) return;
       statusRef.current = null;
@@ -242,7 +276,7 @@ export default function FanClipResultScreen() {
     } finally {
       requestInFlight.current = false;
     }
-  }, [clipId, discardWaitingFootage, freshUpload, redirectForAccess, token]);
+  }, [clipId, discardWaitingFootage, freshUpload, fromHistory, historyScope, redirectForAccess, token]);
 
   useEffect(() => {
     if (!hasAccess) return;
@@ -260,20 +294,21 @@ export default function FanClipResultScreen() {
   useFocusEffect(
     useCallback(() => {
       const fanKey = readyFanKey.current;
-      if (!fanKey || entryRefreshInFlight.current) return;
+      if (!fanKey || entryRefreshInFlight.current || (fromHistory && historyScope !== getClipHistoryScope())) return;
       entryRefreshInFlight.current = true;
       void api.fanClip(clipId, fanKey)
         .then((response) => {
+          if (fromHistory && historyScope !== getClipHistoryScope()) return;
           if (response.status !== "gata") return;
           setClipState((current) => current.kind === "ready"
             ? { ...current, response: { ...current.response, entry: response.entry ?? null } }
             : current);
         })
         .catch((error: unknown) => {
-          if (isAccessError(error)) redirectForAccess();
+          if (isAccessError(error) && (!fromHistory || historyScope === getClipHistoryScope())) redirectForAccess();
         })
         .finally(() => { entryRefreshInFlight.current = false; });
-    }, [clipId, redirectForAccess]),
+    }, [clipId, fromHistory, historyScope, redirectForAccess]),
   );
 
   useEffect(() => {
@@ -403,7 +438,7 @@ export default function FanClipResultScreen() {
       return;
     }
 
-    Alert.alert("Clipul nu e salvat", "După ce ieși, nu îl mai poți deschide din Seed.", [
+    Alert.alert("Clipul nu e salvat în Poze", "Îl poți salva acum pentru a avea o copie pe telefon.", [
       { text: "Salvează în Poze", onPress: () => void saveClip(clipState.localUri, clipState.fanKey) },
       { text: "Ieși fără să salvezi", style: "destructive", onPress: finish },
       { text: "Rămâi", style: "cancel" },
@@ -446,10 +481,23 @@ export default function FanClipResultScreen() {
     if (isFocused && AppState.currentState === "active") haptics.success();
   }, [clipState, isFocused]);
 
+  const historyNavigation = fromHistory
+    ? <Stack.Screen options={{ headerBackVisible: true, gestureEnabled: true }} />
+    : null;
+
+  if (fromHistory && historyScope !== currentScope) {
+    return (
+      <Screen contentStyle={styles.loadingScreen} headerInset>
+        {historyNavigation}
+        <StateView kind="error" message="Clipul nu mai este disponibil în istoricul tău." />
+      </Screen>
+    );
+  }
+
   if (!hasAccess) {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
-        <DoneToolbar onPress={handleDone} />
+        {historyNavigation ?? <DoneToolbar onPress={handleDone} />}
         <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.pink} />
       </Screen>
     );
@@ -457,7 +505,7 @@ export default function FanClipResultScreen() {
 
   // The fan clip holds only the fan's own footage, so it never takes the artist clip's label (plan/05).
   const aiLabel = "Montaj asistat de AI";
-  const kit = token ? recallKit(token)?.kit : undefined;
+  const kit = fromHistory ? historyKit : token ? recallKit(token)?.kit : undefined;
   const campaign = kit?.campaign ?? null;
   const isWaiting = clipState.kind === "pending" || clipState.kind === "downloading";
   const waitLabel = clipState.kind === "pending" ? "Montez clipul…" : "Descarc clipul…";
@@ -491,6 +539,7 @@ export default function FanClipResultScreen() {
 
   return (
     <Screen contentStyle={styles.screen}>
+      {historyNavigation}
       {isWaiting && isFocused && isActive ? <WaitingKeepAwake /> : null}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -564,6 +613,9 @@ export default function FanClipResultScreen() {
             </View>
             {clipState.response.warning ? (
               <Text style={styles.warning}>{clipState.response.warning}</Text>
+            ) : null}
+            {historySaveFailed ? (
+              <Text accessibilityRole="alert" style={styles.quietError}>Nu pot adăuga clipul în istoric. Îl poți salva în Poze.</Text>
             ) : null}
             {entry || campaign ? (
               <View style={styles.campaignCard}>
@@ -676,7 +728,9 @@ export default function FanClipResultScreen() {
           />
         </FloatingActionBar>
       ) : null}
-      <DoneToolbar onPress={canCancelWait ? () => void cancelWait() : handleDone} waiting={canCancelWait} />
+      {!fromHistory && (
+        <DoneToolbar onPress={canCancelWait ? () => void cancelWait() : handleDone} waiting={canCancelWait} />
+      )}
     </Screen>
   );
 }

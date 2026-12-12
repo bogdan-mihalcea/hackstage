@@ -122,14 +122,24 @@ export default function HomeScreen() {
             <HostButton label="LINE-UP" onPress={() => router.navigate("/(gazda)/lineup")} variant="outline" style={styles.half} />
           </View>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Setări demo"
-          onPress={() => router.push("/setari")}
-          style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
-        >
-          <Icon name="gearshape" size={16} color={colors.white} />
-        </Pressable>
+        <View style={styles.utilities}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clipurile mele"
+            onPress={() => router.push("/fan/clipuri")}
+            style={({ pressed }) => [styles.clips, pressed && styles.pressed]}
+          >
+            <Text style={styles.clipsLabel}>MY CLIPS</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Setări demo"
+            onPress={() => router.push("/setari")}
+            style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
+          >
+            <Icon name="gearshape" size={16} color={colors.white} />
+          </Pressable>
+        </View>
       </View>
       <HomeFeed reduceMotion={reduceMotion} />
     </HostScreen>
@@ -151,8 +161,11 @@ const styles = StyleSheet.create({
   tagline: { alignItems: "flex-end", gap: 4, flexShrink: 1 },
   taglineLead: { ...hostText.overline, color: colors.magenta, fontSize: 13, textAlign: "right" },
   taglineDetail: { textAlign: "right" },
+  utilities: { position: "absolute", right: hostGutter, top: 4, flexDirection: "row" },
+  clips: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
+  clipsLabel: { ...hostText.overline, fontSize: 12, color: colors.white },
   gear: {
-    position: "absolute", right: hostGutter, top: 4, width: 44, height: 44,
+    width: 44, height: 44,
     justifyContent: "center", alignItems: "flex-end", paddingRight: 2,
   },
   pressed: { opacity: 0.6 },

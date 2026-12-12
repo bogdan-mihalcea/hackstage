@@ -123,6 +123,7 @@ export default function RootLayout() {
         <Stack.Screen name="artist/[songId]/clip/[variantId]" options={{ title: "Clip" }} />
         <Stack.Screen name="artist/[songId]/kit/[variantId]" options={{ title: "Kit de fan" }} />
         <Stack.Screen name="fan/index" options={{ title: "Scanează codul" }} />
+        <Stack.Screen name="fan/clipuri" options={{ title: "Clipurile mele" }} />
         <Stack.Screen name="fan/kit/[token]" options={{ title: "Invitație" }} />
         <Stack.Screen
           name="fan/kit/[token]/filmare"
