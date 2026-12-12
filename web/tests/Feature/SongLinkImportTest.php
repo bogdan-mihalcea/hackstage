@@ -1,0 +1,273 @@
+<?php
+
+use App\Jobs\ImportSongAudio;
+use App\Jobs\PrepareSong;
+use App\Models\Song;
+use App\Songs\ExpireStaleWork;
+use App\Songs\Import\DownloadSongAudio;
+use App\Songs\Import\ResolveSongLink;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    config([
+        'seed.link_import.enabled' => false,
+        'seed.team_users' => 'echipa',
+        'seed.local_is_team' => false,
+        'inertia.ssr.enabled' => false,
+    ]);
+    Http::preventStrayRequests();
+});
+
+function enableStudioLinkImport(): void
+{
+    config(['seed.link_import.enabled' => true, 'seed.team_users' => '']);
+}
+
+function songImportForm(string $link = 'https://youtu.be/3asl6kNjkVE'): array
+{
+    return [
+        'link' => $link,
+        'rights' => '1',
+        'lrc' => UploadedFile::fake()->createWithContent('versuri.txt', "[00:02.00]Cer deschis\n[00:06.00]Mergem împreună"),
+        'footage' => [
+            UploadedFile::fake()->image('cer.jpg'),
+            UploadedFile::fake()->image('apus.jpg'),
+            UploadedFile::fake()->image('lumini.jpg'),
+            UploadedFile::fake()->image('noapte.jpg'),
+        ],
+        'labels' => ['Apus'],
+    ];
+}
+
+function fakeSpotifyTrack(): void
+{
+    Http::fake([
+        'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT' => Http::response(<<<'HTML'
+            <html lang="en"><head>
+              <meta property="og:title" content="Drumul &amp; marea">
+              <meta content="Piese de Hârtie · Peisaje de seară · Song · 2026" property="og:description">
+            </head></html>
+            HTML),
+    ]);
+}
+
+function importedAudioFixture(): array
+{
+    $directory = sys_get_temp_dir().'/seed-link-import-test-'.bin2hex(random_bytes(8));
+    mkdir($directory, 0700);
+    $path = $directory.'/audio.m4a';
+    file_put_contents($path, 'fake audio');
+
+    return ['path' => $path, 'metadata' => [
+        'id' => '3asl6kNjkVE',
+        'title' => 'Cer deschis | Video oficial',
+        'uploader' => 'Canal de test',
+        'duration' => 28,
+        'track' => 'Cer deschis',
+        'artist' => 'Artist din YouTube',
+    ]];
+}
+
+it('rebuilds a canonical YouTube URL from a supported track link', function (string $link) {
+    expect(app(ResolveSongLink::class)->resolve($link))->toBe([
+        'source' => 'youtube',
+        'target' => 'https://www.youtube.com/watch?v=3asl6kNjkVE',
+    ]);
+    Http::assertNothingSent();
+})->with([
+    'bare' => 'http://youtube.com/watch?v=3asl6kNjkVE',
+    'standard' => 'https://www.youtube.com/watch?v=3asl6kNjkVE&list=PLabc&t=4',
+    'mobile' => 'https://m.youtube.com/watch?v=3asl6kNjkVE',
+    'music' => 'https://music.youtube.com/watch?v=3asl6kNjkVE&si=ignore-me',
+    'shortened' => 'https://youtu.be/3asl6kNjkVE?si=ignore-me',
+    'shorts' => 'https://www.youtube.com/shorts/3asl6kNjkVE',
+    'embed' => 'https://www.youtube.com/embed/3asl6kNjkVE',
+]);
+
+it('looks up Spotify metadata only on the canonical track page', function (string $link) {
+    fakeSpotifyTrack();
+
+    expect(app(ResolveSongLink::class)->resolve($link))->toBe([
+        'source' => 'spotify', 'target' => 'ytsearch1:Piese de Hârtie Drumul & marea',
+        'title' => 'Drumul & marea', 'artist' => 'Piese de Hârtie',
+    ]);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->url() === 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT');
+})->with([
+    'track' => 'http://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=ignore-me',
+    'localized' => 'https://open.spotify.com/intl-ro/track/4cOdK2wGLETKBW3PvgPWqT',
+]);
+
+it('looks up an Apple Music track by ID and storefront', function (string $link) {
+    $lookup = 'https://itunes.apple.com/lookup?id=1559523359&country=ro';
+    Http::fake([$lookup => Http::response(['results' => [['trackName' => 'Cer deschis', 'artistName' => 'Piese de Hârtie']]])]);
+
+    expect(app(ResolveSongLink::class)->resolve($link))->toBe([
+        'source' => 'apple', 'target' => 'ytsearch1:Piese de Hârtie Cer deschis',
+        'title' => 'Cer deschis', 'artist' => 'Piese de Hârtie',
+    ]);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->url() === $lookup);
+})->with([
+    'album with track' => 'https://music.apple.com/ro/album/3-originals/1559523357?i=1559523359',
+    'song with slug' => 'https://music.apple.com/ro/song/cer-deschis/1559523359',
+    'song without slug' => 'https://music.apple.com/ro/song/1559523359',
+]);
+
+it('rejects unsupported, ambiguous and non-track links before any request', function (string $link) {
+    expect(fn () => app(ResolveSongLink::class)->resolve($link))->toThrow(DomainException::class);
+    Http::assertNothingSent();
+})->with([
+    'other host' => 'https://example.test/track/4cOdK2wGLETKBW3PvgPWqT',
+    'look-alike' => 'https://youtube.com.evil.test/watch?v=3asl6kNjkVE',
+    'user-info' => 'https://user@www.youtube.com/watch?v=3asl6kNjkVE',
+    'port' => 'https://www.youtube.com:443/watch?v=3asl6kNjkVE',
+    'unsupported scheme' => 'ftp://youtu.be/3asl6kNjkVE',
+    'playlist' => 'https://www.youtube.com/playlist?list=PLabc',
+    'channel' => 'https://www.youtube.com/@artist',
+    'video id in channel query' => 'https://www.youtube.com/@artist?v=3asl6kNjkVE',
+    'malformed video ID' => 'https://www.youtube.com/watch?v[]=3asl6kNjkVE',
+    'short ID' => 'https://youtu.be/short',
+    'shortened channel path' => 'https://youtu.be/channel/3asl6kNjkVE',
+    'Spotify album' => 'https://open.spotify.com/album/4cOdK2wGLETKBW3PvgPWqT',
+    'Apple album' => 'https://music.apple.com/ro/album/3-originals/1559523357',
+    'Apple malformed ID' => 'https://music.apple.com/ro/album/3-originals/1559523357?i[]=1559523359',
+]);
+
+it('stops metadata lookup on a redirect instead of searching without a title', function () {
+    Http::fake([
+        'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT' => Http::response('', 302, ['Location' => 'https://example.test']),
+    ]);
+
+    expect(fn () => app(ResolveSongLink::class)->resolve('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT'))
+        ->toThrow(DomainException::class, 'Nu am putut găsi titlul și artistul piesei din link.');
+    Http::assertSentCount(1);
+});
+
+it('hides the link form and returns 404 when disabled or outside the team', function (bool $enabled, string $teamUsers) {
+    config(['seed.link_import.enabled' => $enabled, 'seed.team_users' => $teamUsers]);
+    Queue::fake();
+
+    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page->where('link_import', false));
+    $this->post(route('songs.import'), songImportForm())->assertNotFound();
+
+    expect(Song::query()->count())->toBe(0);
+    Queue::assertNothingPushed();
+})->with([
+    'disabled for team' => [false, ''],
+    'enabled for non-team visitor' => [true, 'echipa'],
+]);
+
+it('requires rights confirmation and validates the track URL without network access', function () {
+    enableStudioLinkImport();
+    Queue::fake();
+    $input = songImportForm('https://www.youtube.com/playlist?list=PLabc');
+    unset($input['rights']);
+
+    $this->from(route('studio'))->post(route('songs.import'), $input)
+        ->assertRedirect(route('studio'))->assertSessionHasErrors([
+            'link' => 'Alege linkul unei piese, nu al unei liste.',
+            'rights' => 'Confirmă că ai dreptul să folosești piesa.',
+        ]);
+
+    expect(Song::query()->count())->toBe(0);
+    Http::assertNothingSent();
+    Queue::assertNothingPushed();
+});
+
+it('imports audio, saves attribution and reaches lyric review through the existing preparation', function (string $source, string $link, string $target, ?string $typedTitle, string $title, string $artist) {
+    enableStudioLinkImport();
+    fakeSpotifyTrack();
+    Storage::fake('local');
+    Queue::fake();
+    Process::fake(fn () => Process::result('28.150000'));
+    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page->where('link_import', true));
+
+    $response = $this->post(route('songs.import'), [...songImportForm($link), 'title' => $typedTitle]);
+    $song = Song::query()->sole();
+    $response->assertRedirect(route('songs.show', $song))->assertSessionHasNoErrors();
+    expect($song->title)->toBe($typedTitle ?? 'Piesă din link')
+        ->and($song->artist)->toBe('Artist necunoscut')
+        ->and($song->audio_path)->toBe('')
+        ->and($song->footages()->orderBy('id')->first()->label)->toBe('Apus');
+    Storage::disk('local')->assertExists("songs/{$song->id}/lyrics.lrc");
+    Http::assertNothingSent();
+    Queue::assertPushedOn('default', ImportSongAudio::class, fn (ImportSongAudio $job) => $job->songId === $song->id);
+
+    $audio = importedAudioFixture();
+    $this->mock(DownloadSongAudio::class)->shouldReceive('download')->once()->with($target)->andReturnUsing(function () use ($audio, $song): array {
+        expect($song->refresh()->prep_step)->toBe('descarcare');
+
+        return $audio;
+    });
+    $import = Queue::pushed(ImportSongAudio::class)->sole();
+    app()->call([$import, 'handle']);
+    app()->call([$import, 'handle']);
+
+    expect($song->refresh()->title)->toBe($title)
+        ->and($song->artist)->toBe($artist)
+        ->and($song->audio_path)->toBe("songs/{$song->id}/audio.m4a")
+        ->and($song->import_source)->toBe([
+            'link' => $link, 'source' => $source, 'youtube_id' => '3asl6kNjkVE',
+            'youtube_title' => 'Cer deschis | Video oficial', 'channel' => 'Canal de test', 'searched' => $source !== 'youtube',
+        ])
+        ->and(is_dir(dirname($audio['path'])))->toBeFalse();
+    Storage::disk('local')->assertExists($song->audio_path);
+    Queue::assertPushedOn('default', PrepareSong::class, fn (PrepareSong $job) => $job->songId === $song->id);
+    Queue::assertPushed(PrepareSong::class, 1);
+
+    app()->call([Queue::pushed(PrepareSong::class)->sole(), 'handle']);
+
+    $this->get(route('songs.show', $song))->assertInertia(fn (Assert $page) => $page->component('songs/Show')
+        ->where('song.status', 'versuri')->where('song.lyrics_source', 'lrc')
+        ->where('song.import_source.youtube_id', '3asl6kNjkVE')->where('song.import_source.searched', $source !== 'youtube'));
+})->with([
+    'YouTube' => ['youtube', 'https://youtu.be/3asl6kNjkVE', 'https://www.youtube.com/watch?v=3asl6kNjkVE', null, 'Cer deschis', 'Artist din YouTube'],
+    'Spotify with a manual title' => ['spotify', 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT', 'ytsearch1:Piese de Hârtie Drumul & marea', 'Titlu ales', 'Titlu ales', 'Piese de Hârtie'],
+]);
+
+it('records a failed download in Romanian and skips preparation', function () {
+    enableStudioLinkImport();
+    Storage::fake('local');
+    Queue::fake();
+    $this->post(route('songs.import'), songImportForm())->assertSessionHasNoErrors();
+    $song = Song::query()->sole();
+    $this->mock(DownloadSongAudio::class)->shouldReceive('download')->once()->andThrow(new DomainException('Piesa depășește limita de 10 minute.'));
+
+    app()->call([Queue::pushed(ImportSongAudio::class)->sole(), 'handle']);
+
+    expect($song->refresh()->status)->toBe('eroare')
+        ->and($song->prep_step)->toBeNull()
+        ->and($song->error)->toBe('Piesa depășește limita de 10 minute.')
+        ->and($song->audio_path)->toBe('');
+    Queue::assertNotPushed(PrepareSong::class);
+});
+
+it('discards the downloaded audio when stale work expires during the import', function () {
+    enableStudioLinkImport();
+    Storage::fake('local');
+    Queue::fake();
+    $this->post(route('songs.import'), songImportForm())->assertSessionHasNoErrors();
+    $song = Song::query()->sole();
+    $audio = importedAudioFixture();
+    $this->mock(DownloadSongAudio::class)->shouldReceive('download')->once()->andReturnUsing(function () use ($song, $audio): array {
+        $song->update(['updated_at' => now()->subMinutes(20)]);
+        app(ExpireStaleWork::class)->run(Song::query()->whereKey($song->id));
+
+        return $audio;
+    });
+
+    app()->call([Queue::pushed(ImportSongAudio::class)->sole(), 'handle']);
+
+    expect($song->refresh()->status)->toBe('eroare')
+        ->and($song->error)->toBe(ExpireStaleWork::SONG_ERROR)
+        ->and($song->import_source)->toBeNull()
+        ->and(is_dir(dirname($audio['path'])))->toBeFalse();
+    Storage::disk('local')->assertMissing("songs/{$song->id}/audio.m4a");
+    Queue::assertNotPushed(PrepareSong::class);
+});
