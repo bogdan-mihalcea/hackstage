@@ -6,7 +6,9 @@ use App\Kits\IssueKit;
 use App\Models\Variant;
 use App\Models\Version;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ApproveVariant
 {
@@ -40,20 +42,26 @@ class ApproveVariant
                 'approved_at' => $version->approved_at ?? now(),
             ])->save();
 
-            IssueKit::run(
-                token: $token,
-                version_id: $version->id,
-                title: $version->variant->song->title,
-                artist: $version->variant->song->artist,
-                fan_prompt: $version->variant->fragment->fan_prompt,
-                song_audio_path: $disk->path($version->variant->song->audio_path),
-                fragment_start: (float) ($plan['fragment']['start'] ?? $version->variant->fragment->start),
-                fragment_end: (float) ($plan['fragment']['end'] ?? $version->variant->fragment->end),
-                lyrics: $plan['lyrics'] ?? [],
-                clip_video_path: $version->output_path ? $disk->path($version->output_path) : null,
-                clip_poster_path: $version->poster_path ? $disk->path($version->poster_path) : null,
-                ai_label: $plan['ai_label'] ?? 'Montaj asistat de AI',
-            );
+            try {
+                IssueKit::run(
+                    token: $token,
+                    version_id: $version->id,
+                    title: $version->variant->song->title,
+                    artist: $version->variant->song->artist,
+                    fan_prompt: $version->variant->fragment->fan_prompt,
+                    song_audio_path: $disk->path($version->variant->song->audio_path),
+                    fragment_start: (float) ($plan['fragment']['start'] ?? $version->variant->fragment->start),
+                    fragment_end: (float) ($plan['fragment']['end'] ?? $version->variant->fragment->end),
+                    lyrics: $plan['lyrics'] ?? [],
+                    clip_video_path: $version->output_path ? $disk->path($version->output_path) : null,
+                    clip_poster_path: $version->poster_path ? $disk->path($version->poster_path) : null,
+                    ai_label: $plan['ai_label'] ?? 'Montaj asistat de AI',
+                );
+            } catch (Throwable $exception) {
+                File::deleteDirectory(storage_path('app/kits/'.$token));
+
+                throw $exception;
+            }
 
             $variant->forceFill([
                 'status' => 'aprobat',

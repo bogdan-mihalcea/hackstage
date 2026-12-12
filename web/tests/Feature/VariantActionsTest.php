@@ -407,6 +407,27 @@ it('rolls back approval data and returns a Romanian message when kit issuance fa
         ->and(DB::table('kits')->count())->toBe(0);
 });
 
+it('removes partial kit files when FFmpeg fails during kit issuance', function () {
+    $fixture = makeArtistActionFixture();
+    $media = addArtistActionMedia($fixture['song'], $fixture['version']);
+    $token = 'FAIL000001';
+    $fixture['version']->forceFill(['kit_token' => $token])->save();
+    Storage::disk('local')->put($media['disk_paths'][0], 'not a valid audio file');
+
+    try {
+        $this->postJson("/api/variants/{$fixture['variant']->id}/approve", ['version_id' => $fixture['version']->id])
+            ->assertStatus(500)
+            ->assertExactJson(['message' => 'Nu am putut pregăti kitul. Încearcă din nou.']);
+
+        expect(is_dir(storage_path('app/kits/'.$token)))->toBeFalse()
+            ->and(DB::table('kits')->where('token', $token)->count())->toBe(0)
+            ->and($fixture['version']->fresh()->approved_at)->toBeNull()
+            ->and($fixture['variant']->fresh()->approved_version_id)->toBeNull();
+    } finally {
+        cleanArtistActionMedia($media, $token);
+    }
+});
+
 it('matches generated correction suggestions and the corrected approved lot to the mobile fixture keys', function () {
     $fixture = makeArtistActionFixture();
     $message = makeArtistActionFixture('mesaj');
