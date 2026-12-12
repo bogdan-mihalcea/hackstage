@@ -698,6 +698,51 @@ La eticheta AI a rezultatului, există o diferență de verificat cu W. Ecranul 
 | Eroare | {mesaj} | {mesaj} | Anunță o singură dată mesajul complet. |
 | Etichete AI | {ai_label} | keep | SHARED · Etichetele rămân și vizibile, și accesibile. |
 
+### 3.14. Concurs
+
+[Invitație](<../../app/src/app/fan/kit/[token].tsx>) · [Rezultatul clipului](<../../app/src/app/fan/clip/[id].tsx>) · [Concurs](<../../app/src/app/fan/clip/[id]/concurs.tsx>)
+
+| Unde | Text actual | Text nou | Notă |
+|---|---|---|---|
+| Invitație · card | Lipsește | `{partner_name} · Concurs`<br>`{title}`<br>`Premiu: {reward}`<br>`{rules}`<br>`Până pe {date}` | Data locală, de exemplu „13 dec., 10:00”. |
+| Invitație · înscrieri închise | Lipsește | Înscrierile s-au închis. | |
+| Rezultat · card fără înscriere | Lipsește | Intră în concurs<br>`Premiu: {reward}` | Apare numai când există o campanie deschisă. |
+| Rezultat · buton fără înscriere | Lipsește | Intră în concurs | VO: „Intră în concurs și înscrie postarea ta de pe TikTok.” |
+| Rezultat · card înscris | Lipsește | Ești în concurs<br>`{code}`<br>Vezi înscrierea | VO: „Vezi înscrierea ta la concurs.” |
+| Rezultat · campanie închisă | Lipsește | Înscrierile s-au închis. | Fără buton. |
+| Concurs · titlu nativ | Lipsește | Concurs | Bara nativă, cu revenire standard. |
+| Concurs · antet | Lipsește | `{partner_name} · {title}`<br>`Premiu: {reward}`<br>`{rules}`<br>`Până pe {date}` | Omit când kitul nu mai este în memorie. |
+| Pasul 1 | Lipsește | Postează clipul pe TikTok | Se marchează cu bifă după înscriere. |
+| Pasul 1 · explicație | Lipsește | Salvează clipul în Poze, apoi postează-l pe TikTok cu `{hashtag}`. | |
+| Pasul 1 · hashtag fără kit | Lipsește | hashtagul concursului | Apare când kitul nu mai este în memorie. |
+| Pasul 1 · copiere | Lipsește | Copiază `{hashtag}` → Copiat | VO: „Copiază hashtagul `{hashtag}` în clipboard.” / „Hashtagul `{hashtag}` a fost copiat.”; anunț: „`{hashtag}` a fost copiat.” |
+| Pasul 2 | Lipsește | Înscrie postarea | |
+| Pasul 2 · câmp | Lipsește | Lipește linkul postării | VO: „Linkul postării tale de pe TikTok.” |
+| Pasul 2 · notă | Lipsește | Linkul postării tale, cu numele contului, ajunge la organizatorul concursului. | |
+| Pasul 2 · validare | Lipsește | Lipește linkul complet al postării. | Pentru un link care nu folosește HTTPS. |
+| Pasul 2 · buton | Lipsește | Înscrie postarea → Înscriu postarea… | VO: „Înscrie postarea ta de pe TikTok la concurs.” / „Înscriu postarea ta de pe TikTok.” |
+| Înscriere · cod | Lipsește | Codul tău de concurs<br>`{code}`<br>Arată codul ca să ridici premiul. | VO: „Codul tău de concurs: `{code}`”. |
+| Înscriere · stări | Lipsește | Înscriere trimisă · Postare verificată · Înscriere respinsă · Ai câștigat | În funcție de `status`. |
+| Înscriere · postare | Lipsește | `{author}`<br>`{title}` | Valorile serverului se afișează ca primite; titlul are cel mult două rânduri. |
+| Pasul 3 | Lipsește | Conectează TikTok | |
+| Pasul 3 · acord | Lipsește | Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri). | Textul exact al acordului din plan/03. |
+| Pasul 3 · ștergere | Lipsește | La finalul evenimentului ștergem contul conectat și înscrierea. | |
+| Pasul 3 · buton | Lipsește | Conectează TikTok → Conectez TikTok… | VO: „Conectează contul tău TikTok pentru a citi cifrele postării înscrise.” / „Conectez contul tău TikTok.” |
+| Pasul 3 · conectat | Lipsește | Cont TikTok conectat | |
+| Cifre · titlu | Lipsește | Cifre din TikTok | |
+| Cifre | Lipsește | Vizualizări: nemăsurate | Apare când cifrele lipsesc; nu se afișează zero sau estimări. |
+| Cifre · valori măsurate | Lipsește | `{n} vizualizare/vizualizări` · `{n} like/like-uri` · `{n} comentariu/comentarii` · `{n} distribuire/distribuiri` | „De” se folosește la formele numerice cerute de română. |
+| Cifre · momentul citirii | Lipsește | Citite din TikTok la `{HH:MM}` | Ora locală a telefonului. |
+| Cifre · probă | Lipsește | Date de probă | Cip mic, numai lângă valori fixture măsurate. |
+| Cifre · actualizare | Lipsește | Actualizează cifrele | VO: „Actualizează cifrele postării înscrise de pe TikTok.” |
+| Concurs · încărcare | Lipsește | Încarc înscrierea… | |
+| Concurs · eroare / reluare | Lipsește | `{message}` · Încearcă din nou | Mesajele API se afișează ca primite. |
+| Concurs · VO reluare | Lipsește | — | „Încearcă din nou încărcarea înscrierii și a cifrelor TikTok.” |
+| Concurs · cod invalid | Lipsește | Nu pot deschide înscrierea. Încearcă din nou. | ID invalid. |
+| Concurs · stare în lucru | Lipsește | Clipul nu e încă gata. Încearcă din nou. | |
+| Concurs · actualizare accesibilă | Lipsește | Cifrele înscrierii au fost actualizate. | Anunț VoiceOver după o citire nouă. |
+| Concurs · conectare accesibilă | Lipsește | Cont TikTok conectat. | Anunț VoiceOver după conectare. |
+
 ## 4. Texte de server recomandate pentru W
 
 Exemplele provin din [lot-half-rendered.json](../../app/src/fixtures/lot-half-rendered.json), [lot-corrected-v2.json](../../app/src/fixtures/lot-corrected-v2.json), [correct-rejected.json](../../app/src/fixtures/correct-rejected.json) și [fan-clip-error.json](../../app/src/fixtures/fan-clip-error.json). Sunt propuneri pentru sursa textelor. Aplicația continuă să afișeze valorile primite.

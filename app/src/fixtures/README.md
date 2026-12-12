@@ -10,7 +10,11 @@
 | POST /api/variants/{id}/approve | approve.json |
 | POST /api/k/{token}/open | kit-open.json |
 | POST /api/k/{token}/fan-clips | fan-clip-create.json |
-| GET /api/fan-clips/{id} | fan-clip-in-progress.json, fan-clip-ready.json, fan-clip-error.json |
+| GET /api/fan-clips/{id} | fan-clip-in-progress.json, fan-clip-ready.json, fan-clip-error.json, fan-entry-created.json, fan-entry-measured.json |
+| POST /api/fan-clips/{id}/entry | fan-entry-created.json |
+| POST /api/fan-clips/{id}/tiktok/connect | fan-entry-measured.json (fixture transition; no browser URL) |
+| POST /api/fan-clips/{id}/saved | no response body |
+| POST /api/k/{token}/share | no response body |
 | PUT /api/fan-clips/{id}/consent | fan-clip-consent.json |
 
 ## Names not fixed by plan/03
@@ -27,3 +31,8 @@ The following nesting and field names follow the proposed shapes supplied with t
 - Kit open uses entry in its request body and X-Fan-Key as a header. Its response uses version_id/title/artist/fan_prompt/duration/limits/audio_url/lyrics/clip/layout/ai_label. Limits use min_seconds/max_seconds; clip uses video_url/poster_url; layout uses center_y/max_width/font_size.
 - Fan-clip creation multipart fields are video/duration_ms/audio_offset_ms/source/request_id; its response uses status/request_id/fan_clip_id. Fan-clip status uses id/status/message/warning/video_url/poster_url/render_ms/display_consent.
 - Consent request uses consent; its response uses id/display_consent.
+- Campaign is optional on kit open and uses id/partner_name/title/reward/rules/hashtag/ends_at/entry_open. Campaign entry is optional on fan-clip status and uses code/status/post_url/post/metrics/tiktok_connected; post uses author/title/thumbnail_url and metrics use views/likes/comments/shares/measured_at. The entry and metrics fields follow the fixed campaign contract in plan/03.
+
+## Invented campaign fixture values
+
+The campaign and entry field names follow plan/03. All fixture content is invented for the demo: campaign ID `71`, partner `Festival demo`, the prize and rules, the hashtag and date, entry code `7KQ-4P2`, TikTok URL and measured counts/time. The fictional account is `@fan.de.proba`; it is not a real person's account or personal data. The measured counts are shown only in the fixture flow and are labelled `Date de probă` in the app.

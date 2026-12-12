@@ -6,6 +6,8 @@ import {
   fanClipCreateFixture,
   fanClipInProgressFixture,
   fanClipReadyFixture,
+  fanEntryCreatedFixture,
+  fanEntryMeasuredFixture,
   generateFixture,
   kitOpenFixture,
   lotCorrectedV2Fixture,
@@ -15,6 +17,7 @@ import {
 } from "@/fixtures";
 import type {
   ApproveResponse,
+  CampaignEntry,
   CorrectRequest,
   CorrectResponse,
   FanClipCreateRequest,
@@ -27,6 +30,7 @@ import type {
   LotResponse,
   PingResponse,
   SongsResponse,
+  TikTokConnectResponse,
 } from "@/api/types";
 import { ApiRequestError, request, uploadFanClipFile } from "@/api/http";
 import { getSource } from "@/api/source";
@@ -35,6 +39,7 @@ import type { DemoAccess } from "@/api/access";
 const fixtureDelayMs = 300;
 let lotCalls = 0;
 let fanClipCalls = 0;
+let fixtureCampaignEntry: CampaignEntry | null = null;
 
 async function fixture<T>(value: T): Promise<T> {
   await new Promise<void>((resolve) => setTimeout(resolve, fixtureDelayMs));
@@ -144,6 +149,7 @@ export const api = {
         onProgress?.(step / 6);
       }
       fanClipCalls = 0;
+      fixtureCampaignEntry = null;
       return fixture(fanClipCreateFixture);
     }
 
@@ -168,9 +174,9 @@ export const api = {
 
   async fanClip(id: number, fanKey: string): Promise<FanClipResponse> {
     if ((await getSource()) === "fixtures") {
-      const value = fanClipCalls < 2 ? fanClipInProgressFixture : fanClipReadyFixture;
+      const base = fanClipCalls < 2 ? fanClipInProgressFixture : fanClipReadyFixture;
       fanClipCalls += 1;
-      return fixture(value);
+      return fixture({ ...base, entry: fixtureCampaignEntry ?? base.entry ?? null });
     }
     return request<FanClipResponse>(`/api/fan-clips/${id}`, { fanKey });
   },
@@ -187,4 +193,43 @@ export const api = {
       fanKey,
     });
   },
+
+  async submitEntry(clipId: number, fanKey: string, postUrl: string): Promise<CampaignEntry> {
+    if ((await getSource()) === "fixtures") {
+      fixtureCampaignEntry = { ...fanEntryCreatedFixture, post_url: postUrl };
+      await fixture(fixtureCampaignEntry);
+      return fixtureCampaignEntry;
+    }
+    return request<CampaignEntry>(`/api/fan-clips/${clipId}/entry`, {
+      method: "POST",
+      body: { post_url: postUrl },
+      fanKey,
+    });
+  },
+
+  async tiktokConnect(clipId: number, fanKey: string): Promise<TikTokConnectResponse> {
+    if ((await getSource()) === "fixtures") {
+      await fixtureDelay(1_000);
+      if (fixtureCampaignEntry) fixtureCampaignEntry = { ...fanEntryMeasuredFixture };
+      return { url: null };
+    }
+    return request<TikTokConnectResponse>(`/api/fan-clips/${clipId}/tiktok/connect`, {
+      method: "POST",
+      fanKey,
+    });
+  },
+
+  async markSaved(clipId: number, fanKey: string): Promise<void> {
+    if ((await getSource()) === "fixtures") return fixture(undefined);
+    await request<void>(`/api/fan-clips/${clipId}/saved`, { method: "POST", fanKey });
+  },
+
+  async markShared(token: string): Promise<void> {
+    if ((await getSource()) === "fixtures") return fixture(undefined);
+    await request<void>(`/api/k/${encodeURIComponent(token)}/share`, { method: "POST" });
+  },
 };
+
+function fixtureDelay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}

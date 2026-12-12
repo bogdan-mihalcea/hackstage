@@ -71,6 +71,8 @@ export default function RootLayout() {
           name="fan/clip/[id]"
           options={{ title: "Clipul tău", headerBackVisible: false, gestureEnabled: false }}
         />
+        <Stack.Screen name="fan/clip/[id]/concurs" options={{ title: "Concurs" }} />
+        <Stack.Screen name="tiktok-conectat" options={{ headerShown: false }} />
       </Stack>
     </>
   );
