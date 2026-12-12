@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 00:24
+Actualizat: dum. 13 dec., 00:57
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -101,9 +101,15 @@ Actualizat: dum. 13 dec., 00:24
 - A22 · Verificat de mine în simulator cu date de probă — clip nou → „Gata” → „Ieși fără să salvezi” → „MY CLIPS” → repornire → clip la 0:00 → concurs. Setările sunt accesibile și în timpul bannerului. Sol a probat resetarea și linkul vechi pe un al doilea simulator. Teste locale cu stocare simulată pentru înlocuirea ID-urilor repetate, separarea fanilor, surselor și serverelor, limita de 20, resetare și scrieri întârziate.
 - 00:20 · Release `b39c5bf` cu toate cele șapte idei instalat pe iPhone-ul lui Bogdan. TypeScript, `git diff --check`, build-ul Xcode, semnătura și prezența „MY CLIPS” în pachet au trecut. Nu am văzut ecranul telefonului. Metro de test de pe 8095 și 8097 oprite.
 
+- A23 · Tema Festival din studioul web pe ecranele de acces, setări, fan și artist (9a01e11 și 0b088de, pe main). Fundal negru, verde pentru artist, magenta pentru fan, cyan pentru AI, titluri Unbounded și text Bricolage Grotesque. Bara de file și comenzile Liquid Glass rămân native. Butoanele de redare și reluare au accentul fiecărui player.
+- A23 · Am comparat automat cele 13 culori comune cu tema Festival din web. Pe iPhone 18 Pro simulat, cu date de probă și Metro în mod de producție, am verificat Home → „MY CLIPS” cu istoric populat → redeschidere pe pauză la 0:00 → concurs. Sol a verificat pe iPhone 17 Pro simulat accesul, setările, invitația, filmarea, rezultatul, concursul, istoricul gol, lista artistului și QR-ul. TypeScript și verificările Git au trecut.
+- A24 · Iconița iOS și ecranul de pornire (b0c78fa, pe main). Desenul din StudioHeader apare pe verde opac până la marginea iconiței. La pornire, emblema are 92 pt pe fond negru. Am verificat conturul vectorial, iconița de 1024 px și cele trei rezoluții ale siglei generate pentru iOS. Resursele nu au pixeli albi. În SDK-ul instalat, prebuild recreează implicit dosarul iOS. Pentru actualizarea incrementală folosim `npx expo prebuild --platform ios --no-install --no-clean`. Am refăcut Pods și am restaurat local echipa de semnare din build-ul precedent.
+
+- A24 · Remediere la actualizare (8fe1e5c, pe main). iPhone 17e simulat afișa încă vechea siglă pe un pătrat alb înaintea celei noi, inclusiv după schimbarea versiunii. Am revenit la numărul original. Pluginul Expo generează SeedFestival.storyboard și propriile resurse de imagine și culoare din splash-ul Expo. Am verificat pe iPhone 17 simulat, înainte și după actualizarea peste aplicația veche, fără dezinstalare. La relansare, din 211 cadre, niciunul cu vechea siglă pe alb. Pe iPhone 17e au trecut toate cele 280 de cadre. Pornirea are întâi un scurt interval negru, apoi vlăstarul verde și Home. Pe 17e am parcurs și Home → lista melodiilor → piesă → invitație → filmare cu date de probă.
+- 00:57 · Versiunea Release de la 8fe1e5c, semnată și instalată peste aplicația de pe iPhone-ul lui Bogdan. TypeScript, ambele moduri de prebuild, build-urile pentru simulator și telefon, verificarea semnăturii și a resurselor din pachet au trecut. Iconița iPhone de 120 px este opacă, fără pixeli albi. Metro de test de pe 8095 a fost oprit. Afișarea pe ecranul telefonului fizic rămâne de confirmat.
+
 ## În lucru
-- A23 · Tema studioului web pe ecranele Seed, inclusiv fan, istoric, setări și artist (Sol, `taskId` …56e665da-8e39-4682-84ba-624b5656184c).
-- A24 · Iconița iOS și ecranul de pornire (Sol, `taskId` …8efc5fdd-36fb-4916-98e8-57c49dd26437). Verificăm resursele generate de Expo și pornirea în Release.
+- Verificările automate A23 și A24 s-au încheiat. Rămâne proba pe telefon cu serverul Principal.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -139,6 +145,8 @@ Actualizat: dum. 13 dec., 00:24
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 00:57 · Resursele native ale lansării au nume separate pentru a evita vechea imagine la actualizare. Păstrăm identificatorul, versiunea și datele aplicației.
+- 00:34 · Folosim un PNG opac pentru iconița iOS în ambele aparențe. iOS aplică forma colțurilor. Doar sigla de la pornire are colțuri transparente.
 - 00:21 · M a aprobat paleta și direcția de design ale studioului web. Folosim tema festivalului și simbolul cu vlăstar din antetul studioului. Păstrăm fluxurile mobile și comenzile native.
 - 00:20 · Istoricul păstrează ultimele 20 de intrări pentru fiecare fan, sursă și server. Doar datele de identificare ale clipului, fără adrese media sau copii MP4 suplimentare, pentru a păstra controlul accesului pe server.
 - 00:04 · M a amânat doar paleta până se stabilizează cea de pe web. Dezvoltarea și verificările pe telefon continuă.
