@@ -54,14 +54,15 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## În lucru
 
-- Nimic delegat acum. Așteaptă răspunsul lui W: importul piesei din link (YouTube / Spotify / Apple Music) și două rânduri în `web/phpunit.xml`.
+- Nimic delegat acum (17:10). Așteaptă răspunsul lui W: funcția de import al piesei din link (YouTube / Spotify / Apple Music) și două rânduri în `web/phpunit.xml`.
+- **Piesa de scenă e încărcată (17:05): piesa 3, „Jackpot” / The Motans, `is_stage`.** Sunet luat de pe YouTube la cererea lui W, încărcat prin formularul din studio fără LRC, transcris cu Whisper (63 de rânduri, ~25 s), lot cu AI (`codex`) gata în 31 s: fragmentele `vers` 102,76–111,14 și `refren` 119,5–132,5. Contul `demo` primește 404. **Versurile transcrise au greșeli**: W le corectează în „Verifică versurile” (`/songs/3`, prin tunel, cu contul echipei) sau dă versurile scrise; apoi lotul se regenerează. Imaginile sunt tot cele generate cu AI.
 
 ## Urmează
 
 1. Verificarea pe telefon a lotului, corecturii și aprobării (cu M).
-2. Implementările care cheamă Claude pentru `App\Ai\ChoosesFragments` și `App\Ai\InterpretsCorrection` (M s-a oferit; așteaptă răspunsul lui W) + cheia AI în `web/.env`. Fără ele rulează „AI simulat”, afișat ca atare.
-3. Materialele reale ale piesei demo (de la W): prin formularul din studio sau în `web/storage/app/private/demo-song/`.
-4. Cei doi utilizatori de hosting și `is_stage`; `exclude` / `restore`; hostingul stabil.
+2. Versurile corectate ale piesei de scenă (W) și regenerarea lotului; imagini autorizate în locul celor generate cu AI.
+3. Acordul scris pentru piesă (montaj, versuri, publicarea pitch-ului, versuri trimise la furnizorul AI).
+4. `exclude` / `restore`; hostingul stabil (AI-ul și Whisper merg doar pe acest laptop).
 
 ## Bug-uri cunoscute
 
@@ -81,6 +82,7 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## Decizii
 
+- **Sunetul piesei de scenă e luat de pe YouTube (decizia lui W, 17:00: „ia tu sunetul de pe yt”)**, clipul oficial „Jackpot” de pe canalul trupei, cu `uvx --python 3.12 --from yt-dlp --with certifi yt-dlp` (Python-ul sistemului pică la verificarea certificatelor; verificarea nu se dezactivează). Fișierul stă în `web/storage/app/private/stage-song/` (în afara Git) și se șterge, cu clipurile lui, la sfârșitul evenimentului. Formularul din studio acceptă acum M4A recunoscut ca `video/mp4`.
 - **Transcrierea cu Whisper se construiește acum (cererea lui W, 16:49)**, deși era la nivelul 2: piesa reală vine fără LRC. Probat de orchestrator: `uvx --python 3.12 --from mlx-whisper mlx_whisper`, modelul `mlx-community/whisper-large-v3-turbo` deja în cache, 7 s de vorbire în română transcrise în 5 s, cu diacritice și timpi pe cuvânt. Rulează local; sunetul nu pleacă de pe server. Licențe de declarat: mlx-whisper (MIT), modelul Whisper (MIT).
 - **Piesa de scenă poate fi una The Motans (W, după discuția cu organizatorul: orice piesă lansată de Global Records).** Recomandarea orchestratorului: doar pe înregistrarea `is_stage`, cu acord scris (montaj, versuri, publicarea pitch-ului), fișier audio de la organizator sau label, fără imagini AI care seamănă cu trupa, fără piesa în repo; de lămurit dacă versurile pot ajunge la furnizorul AI. Decizia rămâne a oamenilor.
 
@@ -119,6 +121,7 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 - GSAP 3.15 (cu ScrollTrigger): licența standard „no charge” a GSAP, nu MIT.
 - Imaginile primei pagini: generate cu AI (Codex), de declarat ca atare.
 - ngrok: serviciu extern, folosit ca tunel.
+- mlx-whisper și modelul Whisper large-v3-turbo: MIT (transcriere locală). yt-dlp: Unlicense (unealtă rulată de mână, nu e în cod). Codex CLI: unealtă externă, pentru apelurile AI.
 
 ## Adresa demo
 
