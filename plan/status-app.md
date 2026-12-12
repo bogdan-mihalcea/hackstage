@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 12:30
+Actualizat: sâm. 12 dec., 12:35
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -18,10 +18,9 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Build-ul de dezvoltare e instalat pe „Bogdan's iPhone” (12:00), semnat cu echipa personală Apple. Nepornit încă pe telefon: trebuie „Trust” în Setări și aceeași rețea cu laptopul.
 - Piese comune pentru fan (fb22fe1): cheia de fan (`app/src/api/fan-key.ts`), kitul deschis ținut în memorie și constanta `CAPTURE_MODE` (`app/src/fan/kit-session.ts`), playerul cu cheie de fan și mărime mică.
 - T9 · fanul: „Scanează un kit” și invitația (45a4766). Verificat pe simulator, pe date de probă: un link de pe altă adresă e refuzat („Codul acesta nu e un kit Seed.”); linkul kitului de probă deschide invitația; „Deschide kitul pe acest telefon” de pe ecranul artistului ajunge la aceeași invitație. Scanarea cu camera nu e verificată (simulatorul nu are cameră).
+- T10 · fanul: „Ascultă fragmentul, apoi filmează” cu selectorul de sistem, trimiterea multipart cu progres, cererea păstrată pe telefon, așteptarea randării (3f4e2a6). Verificat pe simulator, pe date de probă: galeria se deschide fără cerere de permisiune; un clip de 2 s e refuzat („Filmarea are sub 3 s…”); un clip de 5 s trece prin „Trimit filmarea… 83%” → „Montez clipul…” → navigare la `/fan/clip/501`. Neverificat: reluarea după închiderea aplicației, starea `eroare`, trimiterea reală spre server.
 
 ## În lucru
-- T10 · fanul: „Ascultă fragmentul, apoi filmează” (selectorul de sistem), trimiterea multipart cu progres și reluare, așteptarea randării — Luna, worktree, pornit 12:22 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Abd8aa59b-ecbc-40bf-8bc2-269751c79ab6`
-
 - T11 · „Clipul tău e gata” (`/fan/clip/[id]`): playerul din fișierul local, „Salvează în galerie”, „Distribuie”, „Refilmează”, bifa pentru ecranul demo — Luna, worktree, pornit 12:28 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A4c1f950b-92da-4219-b83a-60e59536b9b7`
 
 ## Urmează (în ordine)
@@ -36,6 +35,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- Tunelul lui W a fost oprit la 12:26 (`ERR_NGROK_3200`, „endpoint is offline”): aplicația arată „Serverul a răspuns cu o eroare (404)”. Îl repornește W; până atunci lucrăm pe date de probă.
+- Trimiterea filmării folosește încărcarea nativă din `expo-file-system` (singura cu progres), care nu are opțiune de refuzat redirecționările. Adresa de plecare e verificată (doar serverul configurat), dar dacă serverul ar redirecționa spre altă adresă, cheia de fan ar putea pleca acolo. De pus în auditul dinaintea demo-ului; serverul nu trebuie să redirecționeze `POST /api/k/{token}/fan-clips`.
 - Pe simulator, reîncărcarea automată (Fast Refresh) nu mai ajunge la aplicație („No apps connected” în jurnalul Metro): după o schimbare de cod repornesc aplicația. O rută nouă cere oricum repornire.
 - „Deschide camera” din selectorul de sistem e ascuns până la proba pe telefon: camera sistemului filmează cu sunet, iar build-ul nostru nu are permisiunea de microfon; se poate închide aplicația.
 - Pe datele de probă, kitul apare doar la varianta deja aprobată din fixture (POV); aprobarea altei variante arată „Aprobă o versiune ca să apară kitul de fan” pe ecranul kitului. Pe server, lotul recitit aduce kitul.
