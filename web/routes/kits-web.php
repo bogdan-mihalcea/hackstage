@@ -2,6 +2,7 @@
 
 use App\Campaigns\CampaignWebController;
 use App\Campaigns\TikTokConnectController;
+use App\Kits\KitPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/campaigns', [CampaignWebController::class, 'index'])->name('campaigns.index');
@@ -12,3 +13,4 @@ Route::post('/campaigns/{campaign}/close', [CampaignWebController::class, 'close
 Route::post('/campaign-entries/{entry}/reject', [CampaignWebController::class, 'reject'])->name('campaign-entries.reject');
 Route::get('/tiktok/start', [TikTokConnectController::class, 'start'])->middleware('signed')->name('tiktok.start');
 Route::get('/tiktok/callback', [TikTokConnectController::class, 'callback'])->name('tiktok.callback');
+Route::get('/k/{token}', KitPageController::class)->name('kits.show');
