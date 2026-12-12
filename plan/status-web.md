@@ -1,12 +1,12 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 14:50.
+Actualizat: sâmbătă, 12 dec, 14:40.
 
 ## Blocul curent
 
 **13:30–16:30 · Lotul** → următorul control: **15:30** (un clip POV făcut din LRC apare prin `lot` și se redă în aplicație), apoi **16:30** (lotul se vede și se redă în aplicație; W începe corectura, orice ar fi).
 
-**În urmă:** controlul de la 12:30 (primul MP4 în aplicație) nu a fost atins; motorul video pornește abia acum (14:50). Prima pagină e oprită.
+**În urmă:** controlul de la 12:30 (primul MP4 în aplicație) nu a fost atins; motorul video a pornit la 14:40. Prima pagină e oprită.
 
 **Împărțirea serverului, de la 14:45 (`plan/03`, „Împărțirea serverului”):**
 - W: piesa, LRC-ul, footages, fragmentele, variantele, versiunile, motorul video, lotul, corectura, aprobarea și `versions.kit_token`, studioul.
@@ -38,8 +38,8 @@ Actualizat: sâmbătă, 12 dec, 14:50.
 
 ## În lucru
 
-- (se completează cu `taskId` la delegare) Motorul video: `App\Video\RenderPlan` (plan → MP4 1080x1920 + poster).
-- (se completează cu `taskId` la delegare) Datele și API-ul artistului: tabelele, parserul LRC, piesa demo, fragmente după reguli, planurile, joburile, `GET /api/songs`, `GET /api/songs/{id}/lot`, `POST /api/songs/{id}/generate`, `/media/versions/…`.
+- [delegat 14:40, gpt-6-luna, `taskId` …448781b5-c74d-455e-9bfa-71c2bc502d5e] Motorul video: `App\Video\RenderPlan` (plan → MP4 1080x1920 + poster).
+- [delegat 14:40, gpt-6-luna, `taskId` …e273cf79-ba6b-4215-8a62-a5317fd0ab05] Datele și API-ul artistului: tabelele, parserul LRC, piesa demo, fragmente după reguli, planurile, joburile, `GET /api/songs`, `GET /api/songs/{id}/lot`, `POST /api/songs/{id}/generate`, `/media/versions/…`.
 
 ## Urmează
 
