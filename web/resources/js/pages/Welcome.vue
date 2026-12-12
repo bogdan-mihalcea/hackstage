@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import PhoneMock from '@/components/PhoneMock.vue';
 
 const subtitle =
     'Seed găsește cele mai bune 7–15 secunde din piesă și montează clipuri verticale, iar fanii își fac propria versiune dintr-un cod QR. Tu doar aprobi.';
@@ -60,7 +61,33 @@ const subtitle =
                         Fără cont · Fiecare clip e marcat «Montaj asistat de AI»
                     </p>
                 </div>
-                <div aria-hidden="true" class="min-h-48 lg:min-h-96"></div>
+                <figure class="min-w-0 text-center">
+                    <span
+                        class="inline-flex min-h-11 items-center rounded-full border border-ai/30 bg-ai/15 px-4 text-sm font-semibold text-ai"
+                    >
+                        6 clipuri dintr-o piesă
+                    </span>
+                    <div
+                        class="mt-5 flex items-center justify-center -space-x-4"
+                    >
+                        <PhoneMock
+                            variant="pov"
+                            class="relative z-0 w-[clamp(5rem,27vw,10rem)] -rotate-6"
+                        />
+                        <PhoneMock
+                            variant="mesaj"
+                            class="relative z-10 w-[clamp(5rem,27vw,10rem)] -rotate-1"
+                        />
+                        <PhoneMock
+                            variant="tranzitie"
+                            class="relative z-0 w-[clamp(5rem,27vw,10rem)] rotate-6"
+                        />
+                    </div>
+                    <figcaption class="mt-5 text-sm leading-relaxed text-muted">
+                        Ilustrație a celor trei formate: Scenă POV · Mesaj
+                        netrimis · Tranziție pe accent
+                    </figcaption>
+                </figure>
             </section>
 
             <section
