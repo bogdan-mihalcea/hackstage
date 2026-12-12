@@ -111,8 +111,6 @@ export function rememberClipInHistory(
     if (expectedScope !== getClipHistoryScope()) return;
 
     // The sample reuses 501. A rebuilt server can also reuse an ID for a different kit.
-    const existing = items.find((clip) => clip.id === id);
-    if (existing?.token === token) return;
     const next = [item, ...items.filter((clip) => clip.id !== id)].slice(0, MAX_CLIPS);
     historyDirectory().create({ idempotent: true });
     await writeAsStringAsync(file.uri, JSON.stringify(next));

@@ -13,8 +13,7 @@ import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
-import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
-import { readPendingClip } from "@/fan/pending-clip";
+import { CAPTURE_MODE, rememberKit, resolveFilmingPath } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatCampaignEndDate, formatCampaignEndDateForVoice, formatCampaignTimeLeft } from "@/lib/format";
 import { theme } from "@/theme";
@@ -124,12 +123,9 @@ export default function FanKitInvitationScreen() {
     opening.current = true;
     try {
       // After a restart, recover the previous upload before starting another recording.
-      const pending = CAPTURE_MODE === "camera" && await readPendingClip(token);
+      const pathname = await resolveFilmingPath(token);
       if (!mounted.current || !navigation.isFocused()) return;
-      router.push({
-        pathname: pending ? "/fan/kit/[token]/filmare" : FILMING_PATH,
-        params: { token },
-      });
+      router.push({ pathname, params: { token } });
     } catch {
       if (mounted.current && navigation.isFocused()) Alert.alert("Nu pot deschide filmarea", "Încearcă din nou.");
     } finally {

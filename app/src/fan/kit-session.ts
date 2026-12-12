@@ -1,5 +1,7 @@
 import * as Device from "expo-device";
 
+import { readPendingClip } from "@/fan/pending-clip";
+
 import { subscribe as subscribeServer } from "@/api/server";
 import { subscribe as subscribeSource } from "@/api/source";
 import type { KitEntry, KitOpenResponse } from "@/api/types";
@@ -16,6 +18,12 @@ export const CAPTURE_MODE: CaptureMode = Device.isDevice ? "camera" : "selector"
 /** The route where the fan films, for the capture mode of this phone. */
 export const FILMING_PATH =
   CAPTURE_MODE === "camera" ? "/fan/kit/[token]/camera" : "/fan/kit/[token]/filmare";
+
+// Both the invitation and a previous result can start a new recording.
+export async function resolveFilmingPath(token: string) {
+  const pending = CAPTURE_MODE === "camera" && await readPendingClip(token);
+  return pending ? "/fan/kit/[token]/filmare" : FILMING_PATH;
+}
 
 export interface OpenedKit {
   token: string;

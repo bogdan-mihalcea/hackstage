@@ -1,5 +1,5 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { Link, useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { getAccess } from "@/api/access";
@@ -62,25 +62,21 @@ export default function FanClipHistoryScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.list} contentInsetAdjustmentBehavior="never">
           {state.clips.map(({ id, token, title, artist, readyAt }) => (
-            <Link
+            <Pressable
               key={id}
-              href={{ pathname: "/fan/clip/[id]", params: { id, token, istoric: "1" } }}
-              asChild
+              onPress={() => router.push({ pathname: "/fan/clip/[id]", params: { id, token, istoric: "1" } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${title}, ${artist}, ${dateFormat.format(readyAt)}. Montaj asistat de AI.`}
+              accessibilityHint="Deschide clipul"
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${title}, ${artist}, ${dateFormat.format(readyAt)}. Montaj asistat de AI.`}
-                accessibilityHint="Deschide clipul"
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              >
-                <View style={styles.details}>
-                  <Text style={styles.title}>{title}</Text>
-                  <Text style={styles.artist}>{artist} · {dateFormat.format(readyAt)}</Text>
-                  <Text style={styles.aiLabel}>Montaj asistat de AI</Text>
-                </View>
-                <Icon name="chevron.right" size={16} color={theme.colors.pink} />
-              </Pressable>
-            </Link>
+              <View style={styles.details}>
+                <Text style={styles.title}>{title}</Text>
+                <Text style={styles.artist}>{artist} · {dateFormat.format(readyAt)}</Text>
+                <Text style={styles.aiLabel}>Montaj asistat de AI</Text>
+              </View>
+              <Icon name="chevron.right" size={16} color={theme.colors.pink} />
+            </Pressable>
           ))}
         </ScrollView>
       )}

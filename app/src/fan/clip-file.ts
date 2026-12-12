@@ -27,11 +27,13 @@ export async function fetchFanClipFile({
   kitToken,
   videoUrl,
   fanKey,
+  refresh = false,
 }: {
   id: number;
   kitToken?: string;
   videoUrl: string;
   fanKey: string;
+  refresh?: boolean;
 }): Promise<string> {
   if ((await getSource()) === "fixtures") {
     try {
@@ -45,12 +47,12 @@ export async function fetchFanClipFile({
   }
 
   const { id: serverId } = getServer();
-  const key = `${serverId}-${kitToken?.replace(/[^A-Za-z0-9]/g, "") || "x"}-${id}`;
+  const key = `${serverId}-${kitToken?.replace(/[^A-Za-z0-9_-]/g, "") || "x"}-${id}`;
   const destination = new File(Paths.cache, `fan-clip-${key}.mp4`);
   const known = fetchedThisRun.get(key);
   if (known) {
     const uri = await known.catch(() => null);
-    if (uri && destination.exists) return uri;
+    if (!refresh && uri && destination.exists) return uri;
     if (fetchedThisRun.get(key) === known) fetchedThisRun.delete(key);
     // Another caller may have started the new download while this one waited.
     const restarted = fetchedThisRun.get(key);

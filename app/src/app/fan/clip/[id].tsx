@@ -22,7 +22,7 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { fetchFanClipFile } from "@/fan/clip-file";
 import { getClipHistoryScope, readClipHistory, rememberClipInHistory, subscribeClipHistoryScope } from "@/fan/clip-history";
-import { CAPTURE_MODE, FILMING_PATH, recallKit, rememberKit } from "@/fan/kit-session";
+import { CAPTURE_MODE, recallKit, rememberKit, resolveFilmingPath } from "@/fan/kit-session";
 import { openPendingClipWait } from "@/fan/pending-clip";
 import { WaitingClipPreview } from "@/fan/WaitingClipPreview";
 import { useRequireAccess } from "@/hooks/use-require-access";
@@ -220,9 +220,11 @@ export default function FanClipResultScreen() {
         setHistoryKit(kit);
       }
 
+      const newUpload = !fromHistory && Boolean(await pendingUpload.current?.recording);
+      if (!isCurrent()) return;
       let localUri: string;
       try {
-        localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: readyResponse.video_url, fanKey });
+        localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: readyResponse.video_url, fanKey, refresh: newUpload });
       } catch (error: unknown) {
         if (!(error instanceof ApiRequestError) || error.status !== 403) throw error;
 
@@ -247,8 +249,7 @@ export default function FanClipResultScreen() {
       }
 
       if (!isCurrent()) return;
-      const wait = pendingUpload.current;
-      const reveal = !fromHistory && (pendingClipId.current === clipId || (freshUpload && Boolean(await wait?.recording)));
+      const reveal = !fromHistory && (pendingClipId.current === clipId || (freshUpload && newUpload));
       await discardWaitingFootage();
       if (!isCurrent()) return;
       statusRef.current = "gata";
@@ -256,7 +257,7 @@ export default function FanClipResultScreen() {
       setConsentError(false);
       readyFanKey.current = fanKey;
       setClipState({ kind: "ready", response: readyResponse, localUri, fanKey, reveal });
-      if (!fromHistory && token) {
+      if (newUpload && token) {
         const kit = recallKit(token)?.kit;
         if (kit) {
           void rememberClipInHistory(historyScope, fanKey, { id: clipId, token, title: kit.title, artist: kit.artist })
@@ -365,6 +366,7 @@ export default function FanClipResultScreen() {
 
   const refilm = useCallback(async () => {
     if (preparingRetryRef.current || !currentRequest.current) return;
+    const requestKey = currentRequest.current;
     currentRequest.current = "";
     await discardWaitingFootage().catch(() => undefined);
     if (!mounted.current) return;
@@ -372,8 +374,16 @@ export default function FanClipResultScreen() {
       router.replace("/fan");
       return;
     }
-    router.replace({ pathname: FILMING_PATH, params: { token } } as never);
-  }, [discardWaitingFootage, router, token]);
+    try {
+      const pathname = await resolveFilmingPath(token);
+      if (mounted.current && navigation.isFocused() && historyScope === getClipHistoryScope()) {
+        router.replace({ pathname, params: { token } });
+      }
+    } catch {
+      currentRequest.current = requestKey;
+      if (mounted.current && navigation.isFocused()) Alert.alert("Nu pot deschide filmarea", "Încearcă din nou.");
+    }
+  }, [discardWaitingFootage, historyScope, navigation, router, token]);
 
   const toggleConsent = useCallback(async () => {
     if (consentInFlight.current || clipState.kind !== "ready") return;
