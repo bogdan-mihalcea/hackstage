@@ -2,7 +2,7 @@ import * as Crypto from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { writeAsStringAsync } from "expo-file-system/legacy";
 
-import { onAccessCleared } from "@/api/access";
+import { onAccessChanged } from "@/api/access";
 import { getApiOrigin, subscribe as subscribeServer } from "@/api/server";
 import { getCurrentSource, subscribe as subscribeSource, type DataSource } from "@/api/source";
 
@@ -42,7 +42,7 @@ function invalidateScope(): void {
   for (const listener of listeners) listener();
 }
 
-onAccessCleared(invalidateScope);
+onAccessChanged(invalidateScope);
 subscribeSource(invalidateScope);
 subscribeServer(invalidateScope);
 

@@ -148,7 +148,7 @@ export default function FanClipResultScreen() {
 
   useEffect(() => {
     setWaitingUri(null);
-    if (fromHistory || !hasAccess || !token || !Number.isSafeInteger(clipId) || clipId < 1) return;
+    if (historyScope !== getClipHistoryScope() || fromHistory || !hasAccess || !token || !Number.isSafeInteger(clipId) || clipId < 1) return;
     const wait = openPendingClipWait(token, clipId);
     pendingUpload.current = wait;
     void wait.recording.then((record) => {
@@ -159,10 +159,10 @@ export default function FanClipResultScreen() {
     return () => {
       if (pendingUpload.current !== wait) return;
       pendingUpload.current = null;
-      if (accessRedirected.current) return; // Keep the original through reauthentication.
+      if (accessRedirected.current || historyScope !== getClipHistoryScope()) return; // Keep the original through reauthentication.
       void wait.discard().catch(() => undefined);
     };
-  }, [clipId, fromHistory, hasAccess, token]);
+  }, [clipId, fromHistory, hasAccess, historyScope, token]);
 
   const discardWaitingFootage = useCallback(async () => {
     const wait = pendingUpload.current;
@@ -175,16 +175,16 @@ export default function FanClipResultScreen() {
   }, []);
 
   const redirectForAccess = useCallback(() => {
-    if (accessRedirected.current) return;
+    if (!mounted.current || accessRedirected.current || historyScope !== getClipHistoryScope()) return;
     accessRedirected.current = true;
     void clearAccess()
       .catch(() => undefined)
       .then(() => router.replace({ pathname: "/acces", params: { motiv: "respins" } }));
-  }, [router]);
+  }, [historyScope, router]);
 
   const loadClip = useCallback(async (requestKey: string) => {
     const isCurrent = () => mounted.current && currentRequest.current === requestKey
-      && (!fromHistory || historyScope === getClipHistoryScope());
+      && historyScope === getClipHistoryScope();
     if (requestInFlight.current || !isCurrent()) return;
     requestInFlight.current = true;
 
@@ -305,21 +305,21 @@ export default function FanClipResultScreen() {
   useFocusEffect(
     useCallback(() => {
       const fanKey = readyFanKey.current;
-      if (!fanKey || entryRefreshInFlight.current || (fromHistory && historyScope !== getClipHistoryScope())) return;
+      if (!fanKey || entryRefreshInFlight.current || (historyScope !== getClipHistoryScope())) return;
       entryRefreshInFlight.current = true;
       void api.fanClip(clipId, fanKey)
         .then((response) => {
-          if (fromHistory && historyScope !== getClipHistoryScope()) return;
+          if (historyScope !== getClipHistoryScope()) return;
           if (response.status !== "gata") return;
           setClipState((current) => current.kind === "ready"
             ? { ...current, response: { ...current.response, entry: response.entry ?? null } }
             : current);
         })
         .catch((error: unknown) => {
-          if (isAccessError(error) && (!fromHistory || historyScope === getClipHistoryScope())) redirectForAccess();
+          if (isAccessError(error) && historyScope === getClipHistoryScope()) redirectForAccess();
         })
         .finally(() => { entryRefreshInFlight.current = false; });
-    }, [clipId, fromHistory, historyScope, redirectForAccess]),
+    }, [clipId, historyScope, redirectForAccess]),
   );
 
   useEffect(() => {
@@ -426,7 +426,9 @@ export default function FanClipResultScreen() {
         setSaveState("denied");
         return;
       }
+      if (!mounted.current || historyScope !== getClipHistoryScope()) return;
       await saveToLibraryAsync(localUri);
+      if (historyScope !== getClipHistoryScope()) return;
       setSaveState("saved");
       if (!savedMetricSent.current) {
         savedMetricSent.current = true;
@@ -439,7 +441,7 @@ export default function FanClipResultScreen() {
     } finally {
       saveInFlight.current = false;
     }
-  }, [clipId, saveState]);
+  }, [clipId, historyScope, saveState]);
 
   const finish = useCallback(() => {
     const stack = navigation.getState();
@@ -485,15 +487,16 @@ export default function FanClipResultScreen() {
         setShareUnavailable(true);
         return;
       }
+      if (!mounted.current || historyScope !== getClipHistoryScope()) return;
       await Sharing.shareAsync(localUri, { mimeType: "video/mp4" });
-      if (kitToken && !sharedMetricSent.current) {
+      if (historyScope === getClipHistoryScope() && kitToken && !sharedMetricSent.current) {
         sharedMetricSent.current = true;
         void api.markShared(kitToken).catch(() => undefined);
       }
     } catch {
       setShareUnavailable(true);
     }
-  }, []);
+  }, [historyScope]);
 
   useEffect(() => {
     if (clipState.kind !== "ready" || !clipState.reveal || revealHapticSent.current) return;
@@ -505,11 +508,11 @@ export default function FanClipResultScreen() {
     ? <Stack.Screen options={{ headerBackVisible: true, gestureEnabled: true }} />
     : null;
 
-  if (fromHistory && historyScope !== currentScope) {
+  if (historyScope !== currentScope) {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
-        {historyNavigation}
-        <StateView kind="error" message="Clipul nu mai este disponibil în istoricul tău." />
+        {historyNavigation ?? <DoneToolbar onPress={finish} />}
+        <StateView kind="error" message={fromHistory ? "Clipul nu mai este disponibil în istoricul tău." : "Sesiunea s-a schimbat. Redeschide invitația."} />
       </Screen>
     );
   }

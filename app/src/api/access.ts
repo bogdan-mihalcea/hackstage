@@ -13,11 +13,11 @@ const ACCESS_KEY = "seed.demo-access";
 let accessCache: DemoAccess | null | undefined;
 let accessPromise: Promise<DemoAccess | null> | undefined;
 let accessGeneration = 0;
-const accessCleared = new Set<() => void>();
+const accessChanged = new Set<() => void>();
 
-export function onAccessCleared(listener: () => void) {
-  accessCleared.add(listener);
-  return () => { accessCleared.delete(listener); };
+export function onAccessChanged(listener: () => void) {
+  accessChanged.add(listener);
+  return () => { accessChanged.delete(listener); };
 }
 
 let storage = Promise.resolve();
@@ -105,6 +105,7 @@ export async function saveAccess(access: DemoAccess): Promise<void> {
   const generation = ++accessGeneration;
   const nextAccess = { user: access.user, password: access.password };
   accessCache = nextAccess;
+  for (const listener of accessChanged) listener();
   try {
     await withStorage(() => SecureStore.setItemAsync(key, JSON.stringify(nextAccess)));
   } catch (error) {
@@ -117,7 +118,7 @@ export async function clearAccess(): Promise<void> {
   const { id } = getServer();
   accessGeneration += 1;
   accessCache = null;
-  for (const listener of accessCleared) listener();
+  for (const listener of accessChanged) listener();
   await withStorage(async () => {
     if (id === SERVERS[0].id) await SecureStore.deleteItemAsync(ACCESS_KEY);
     await SecureStore.deleteItemAsync(accessKey(id));
