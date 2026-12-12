@@ -21,7 +21,8 @@ const clipRows = [
         'clip-festival.webp',
         'fan-2.webp',
     ],
-];
+    // Each set is repeated so one copy is wider than a large screen.
+].map((row) => [...row, ...row]);
 const confetti = Array.from({ length: 24 }, (_, index) => ({
     angle: index * 15,
     distance: 36 + (index % 4) * 12,

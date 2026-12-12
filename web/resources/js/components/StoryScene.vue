@@ -40,17 +40,17 @@ const clips = [
     { image: 'clip-tranzitie.webp', label: 'Tranziție pe accent' },
     {
         image: 'festival-crowd.webp',
-        label: 'Mulțimea dansează',
+        label: 'Scenă POV',
         position: 'object-[82%_center]',
     },
     {
         image: 'hero-festival.webp',
-        label: 'Festival la apus',
+        label: 'Mesaj netrimis',
         position: 'object-[63%_center]',
     },
     {
         image: 'festival-crowd.webp',
-        label: 'Scena se aprinde',
+        label: 'Tranziție pe accent',
         position: 'object-[42%_center]',
     },
 ];
