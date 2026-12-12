@@ -36,6 +36,8 @@ return [
         'enabled' => env('SEED_LINK_IMPORT', false),
         'uvx' => env('SEED_UVX_BINARY', 'uvx'),
         'home' => env('SEED_WHISPER_HOME'),
+        // Node binary handed to yt-dlp; without it YouTube downloads are throttled or refused.
+        'node' => env('SEED_NODE_BINARY'),
         'timeout' => 150,
         'video_timeout' => 420,
         'max_seconds' => 600,

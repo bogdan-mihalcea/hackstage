@@ -37,7 +37,8 @@ class DownloadSongAudio
 
             $binary = (string) config('seed.link_import.uvx');
             $process = new Process([
-                $binary, '--python', '3.12', '--from', 'yt-dlp', '--with', 'certifi', 'yt-dlp',
+                $binary, '--python', '3.12', '--from', 'yt-dlp[default]', '--with', 'certifi', 'yt-dlp',
+                ...$this->jsRuntime(),
                 '--ignore-config', '--no-playlist', '--quiet', '--no-simulate',
                 '-f', 'bestaudio[ext=m4a]/bestaudio', '-x', '--audio-format', 'm4a',
                 '--match-filter', "duration <= {$maxSeconds}", '--max-filesize', '60M',
@@ -87,6 +88,18 @@ class DownloadSongAudio
                 File::deleteDirectory($directory);
             }
         }
+    }
+
+    /**
+     * Without a JavaScript runtime YouTube throttles or refuses the transfer.
+     *
+     * @return list<string>
+     */
+    private function jsRuntime(): array
+    {
+        $node = (string) config('seed.link_import.node');
+
+        return $node === '' ? [] : ['--js-runtimes', 'node:'.$node];
     }
 
     private function failure(string $reason, ?Process $process = null, string $message = self::FAILED): DomainException
