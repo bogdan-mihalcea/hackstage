@@ -20,7 +20,7 @@ Actualizat: sâm. 12 dec., 15:40
 2. Legătura cu W: `IssueKit` chemat la aprobare; demo-ul cap-coadă pe serverul lui W.
 
 ## Ce aștept de la oameni
-- De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~16:30.)
+- De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~15:37.)
 - De la W: aceleași trei linii `TIKTOK_…` în `.env`-ul lui; calea `/tiktok/` fără parolă în politica ngrok; limitele de upload PHP mărite; `IssueKit::run` chemat la aprobare.
 
 ## Buguri și riscuri cunoscute
@@ -30,6 +30,6 @@ Actualizat: sâm. 12 dec., 15:40
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
-- 16:45 · **Ordinea pentru fan (M):** întâi contul TikTok conectat (o dată pe telefon), apoi postarea. Fanul nu lipește linkul: își alege postarea din lista contului, cu cea potrivită sugerată automat (postată după clip, durată apropiată, hashtag); linkul rămâne rezervă. Postarea trebuie să fie a contului conectat. Contractul e în `plan/03`.
+- 15:38 · **Ordinea pentru fan (M):** întâi contul TikTok conectat (o dată pe telefon), apoi postarea. Fanul nu lipește linkul: își alege postarea din lista contului, cu cea potrivită sugerată automat (postată după clip, durată apropiată, hashtag); linkul rămâne rezervă. Postarea trebuie să fie a contului conectat. Contractul e în `plan/03`.
 - Deciziile de direcție de până la 15:15 sunt în `plan/status-app.md` (poziționarea, împărțirea serverului, campaniile măsurate prin TikTok).
-- 16:05 · Fișier de stare separat pentru partea de server a lui M, fiindcă două orchestratoare scriau în `plan/status-app.md` și apăreau conflicte.
+- 15:30 · Fișier de stare separat pentru partea de server a lui M, fiindcă două orchestratoare scriau în `plan/status-app.md` și apăreau conflicte.
