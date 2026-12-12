@@ -10,8 +10,9 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript.
 
 ## În lucru
-- T1 · module native + configurare permisiuni + build-urile locale (iOS, Android) — `taskId`: (de completat)
-- T2 · tipurile TypeScript + cele 5 fixture-uri din `plan/03` — `taskId`: (de completat)
+- `npm install` în `app/` (rulează; rețea lentă). Când se termină: commit `package-lock.json`, apoi pornește T1.
+- T1 · module native + configurare permisiuni + build-urile locale (iOS, Android) — încă nedelegat, așteaptă `npm install`.
+- T2 · tipurile TypeScript + cele 5 fixture-uri din `plan/03` — Luna, worktree, pornit 10:41 — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3A8d446edc-d930-45b0-ba84-af3d78222697`
 
 ## Urmează (în ordine)
 1. T3 · Accesul la demo (HTTP Basic în secure store), clientul API cu comutatorul „date de probă / server”, ecranul cu `/api/ping` (controlul 12:00).
