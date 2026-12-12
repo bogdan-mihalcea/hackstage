@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 00:05
+Actualizat: dum. 13 dec., 00:12
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -94,9 +94,12 @@ Actualizat: dum. 13 dec., 00:05
 
 - 00:04 · Release la `6851116` cu A19–A21 instalat pe iPhone-ul lui Bogdan. Am regenerat tipurile Expo Router în worktree-ul de build, apoi au trecut TypeScript, build-ul Xcode, verificarea semnăturii și instalarea. Ecranul telefonului și camera sunt încă neverificate.
 
+- 00:09 · Proba A19 pe simulator, cu erori simulate doar în copia locală. 503 la citirea stării → reîncercare → montaj eșuat → reîncercare cu aceeași filmare → versuri în așteptare → redare automată până la final → salvat în Poze → concurs → revenire fără repornirea redării. Pe invitație am pus temporar un MP4 local în playerul artistului. Redarea s-a oprit la trecerea pe Filmare. Am scos ambele modificări de test și am verificat că diferența față de commit e goală.
+- 00:12 · Afișarea timpului rămas folosește singularul și arată minutele când mai e între o oră și două. Verificat cu 11 cazuri la limite.
+
 ## În lucru
 - A22 · „Clipurile mele” (Sol, `taskId` …2fe09e05-00cb-4a4f-b23f-72c391c14997). Istoric local al clipurilor gata, cu redeschiderea clipului și acces la concurs. La resetarea demo-ului se șterge istoricul.
-- Verificare suplimentară pe simulator la erori succesive. Metro de test local pe 8095, cel din worktree-ul de build pe 8097.
+- Verificări A22 pe simulator și verificarea accesului la clipuri private cu Astra. Metro local de test pe 8095, cel din worktree-ul de build pe 8097.
 
 ## Urmează (în ordine)
 1. Verificarea istoricului, a izolării clipurilor între surse și a resetării, apoi Release actualizat pe „Bogdan's iPhone”.

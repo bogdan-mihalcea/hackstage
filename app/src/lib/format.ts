@@ -53,9 +53,14 @@ export function formatCampaignTimeLeft(end: string, now: number): string | null 
   const minute = 60_000;
   const hour = 60 * minute;
   if (!(remaining > 0 && remaining < 48 * hour)) return null;
-  return remaining >= hour
-    ? `Mai sunt ${Math.floor(remaining / hour)} h`
-    : `Mai sunt ${Math.ceil(remaining / minute)} min`;
+  if (remaining < minute) return "Sub un minut";
+  if (remaining === minute) return "Mai e un minut";
+  if (remaining < hour) return `Mai sunt ${Math.ceil(remaining / minute)} min`;
+  if (remaining < 2 * hour) {
+    const minutes = Math.floor((remaining - hour) / minute);
+    return minutes ? `Mai ai 1 h ${minutes} min` : "Mai e o oră";
+  }
+  return `Mai sunt ${Math.floor(remaining / hour)} h`;
 }
 
 export function formatReadTime(date: Date): string {
