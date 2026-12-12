@@ -60,7 +60,7 @@ class IssueKit
         $audioPath = storage_path('app/'.$audioRelativePath);
         $fadeStart = max(0, $duration - 0.4);
         $filter = sprintf(
-            'loudnorm=I=-14:TP=-1.5,alimiter=limit=0.75,afade=t=out:st=%.3F:d=0.4',
+            'loudnorm=I=-14:TP=-1.5,alimiter=limit=0.75:level=disabled,afade=t=out:st=%.3F:d=0.4',
             $fadeStart,
         );
 
@@ -69,12 +69,16 @@ class IssueKit
             '-hide_banner',
             '-loglevel', 'error',
             '-y',
-            '-i', $song_audio_path,
+            // Seek on the input, so the filter's clock starts at 0. With the seek after
+            // `-i`, the fade-out (timed from the fragment's start) ran on the song's own
+            // clock and silenced every fragment that begins later than its own length.
             '-ss', (string) $fragment_start,
-            '-to', (string) $fragment_end,
+            '-t', (string) $duration,
+            '-i', $song_audio_path,
             '-map', '0:a:0',
             '-vn',
             '-af', $filter,
+            '-ar', '48000',
             '-c:a', 'aac',
             '-b:a', '192k',
             $audioPath,

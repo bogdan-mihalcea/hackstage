@@ -197,3 +197,48 @@ test('IssueKit creates an AAC fragment at the requested duration', function () {
         File::deleteDirectory(storage_path('app/kits/'.$token));
     }
 });
+
+test('IssueKit keeps a fragment from the middle of the song audible', function () {
+    $ffmpeg = (new ExecutableFinder)->find('ffmpeg');
+    if ($ffmpeg === null) {
+        $this->markTestSkipped('FFmpeg is required for the fragment loudness test.');
+    }
+
+    $token = 'test'.Str::random(6);
+    $sourcePath = sys_get_temp_dir().'/kit-source-'.Str::uuid().'.wav';
+    (new Process([
+        $ffmpeg, '-hide_banner', '-loglevel', 'error', '-y',
+        '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100:duration=12',
+        '-c:a', 'pcm_s16le', $sourcePath,
+    ]))->mustRun();
+
+    try {
+        $kit = IssueKit::run(
+            token: $token,
+            version_id: 9002,
+            title: 'Test song',
+            artist: 'Test artist',
+            fan_prompt: null,
+            song_audio_path: $sourcePath,
+            fragment_start: 8,
+            fragment_end: 11,
+            lyrics: [],
+            clip_video_path: null,
+            clip_poster_path: null,
+            ai_label: 'Montaj asistat de AI',
+        );
+
+        $volume = new Process([
+            $ffmpeg, '-hide_banner', '-i', storage_path('app/'.$kit->audio_path),
+            '-af', 'volumedetect', '-f', 'null', '-',
+        ]);
+        $volume->mustRun();
+        preg_match('/mean_volume: (-?[\d.]+) dB/', $volume->getErrorOutput(), $match);
+
+        expect($match)->not->toBeEmpty()
+            ->and((float) $match[1])->toBeGreaterThan(-40.0);
+    } finally {
+        @unlink($sourcePath);
+        File::deleteDirectory(storage_path('app/kits/'.$token));
+    }
+});
