@@ -1,0 +1,19 @@
+{
+  "campaigns": [
+    {
+      "id": 71,
+      "partner_name": "Festival demo",
+      "title": "Drumul de hârtie",
+      "reward": "2 abonamente de 3 zile",
+      "hashtag": "#DrumulDeHartie",
+      "ends_at": "2026-12-13T10:00:00+02:00",
+      "entry_open": true,
+      "kit": {
+        "token": "AB12CD34EF",
+        "title": "Drumul de hârtie",
+        "artist": "Mira de Hârtie",
+        "poster_url": "https://seed.example/media/versions/407.jpg"
+      }
+    }
+  ]
+}

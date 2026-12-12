@@ -236,6 +236,19 @@ export interface Campaign {
   entry_open: boolean;
 }
 
+export interface CampaignListItem extends Omit<Campaign, "rules"> {
+  kit: {
+    token: string;
+    title: string;
+    artist: string;
+    poster_url: string | null;
+  };
+}
+
+export interface CampaignListResponse {
+  campaigns: CampaignListItem[];
+}
+
 export type CampaignEntryStatus = "trimisa" | "verificata" | "respinsa" | "castigatoare";
 
 export interface CampaignEntryMetrics {

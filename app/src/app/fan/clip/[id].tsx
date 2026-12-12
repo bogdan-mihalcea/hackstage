@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { CommonActions } from "expo-router/react-navigation";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
@@ -61,7 +62,7 @@ function isReady(response: FanClipResponse): response is ReadyClip {
 function DoneToolbar({ onPress }: { onPress: () => void }) {
   return (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button accessibilityLabel="Încheie și revino la ecranul de start." onPress={onPress}>
+      <Stack.Toolbar.Button accessibilityLabel="Încheie și revino." onPress={onPress}>
         Gata
       </Stack.Toolbar.Button>
     </Stack.Toolbar>
@@ -73,6 +74,7 @@ export default function FanClipResultScreen() {
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam);
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
@@ -285,8 +287,18 @@ export default function FanClipResultScreen() {
     }
   }, [clipId, saveState]);
 
-  // Pops back to the start screen, so no finished fan screens stay underneath it.
-  const finish = useCallback(() => router.dismissTo("/"), [router]);
+  const finish = useCallback(() => {
+    const stack = navigation.getState();
+    const previousRoutes = stack?.routes.slice(0, stack.index) ?? [];
+    if (previousRoutes.some((route) => route.name === "gazda")) {
+      router.dismissTo("/gazda");
+    } else if (!stack || previousRoutes.some((route) => route.name === "index")) {
+      router.dismissTo("/");
+    } else {
+      // A kit opened directly can start the stack without the home screen.
+      navigation.dispatch(CommonActions.reset({ ...stack, index: 0, routes: [{ name: "index" }] }));
+    }
+  }, [navigation, router]);
 
   const handleDone = useCallback(() => {
     if (clipState.kind !== "ready" || saveState === "saved") {

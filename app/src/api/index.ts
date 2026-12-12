@@ -1,5 +1,6 @@
 import {
   approveFixture,
+  campaignsFixture,
   correctAcceptedFixture,
   correctRejectedFixture,
   fanClipConsentFixture,
@@ -20,6 +21,8 @@ import type {
   ApproveResponse,
   CampaignEntry,
   CampaignEntryRequest,
+  CampaignListItem,
+  CampaignListResponse,
   CorrectRequest,
   CorrectResponse,
   FanClipCreateRequest,
@@ -72,6 +75,35 @@ function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonBlank(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function readCampaign(value: unknown): CampaignListItem | null {
+  if (!isRecord(value) || !isRecord(value.kit)) return null;
+
+  const { id, partner_name, title, reward, hashtag, ends_at, entry_open, kit } = value;
+  const { token, title: songTitle, artist, poster_url } = kit;
+
+  if (
+    typeof id !== "number" || !Number.isSafeInteger(id) ||
+    !isNonBlank(partner_name) || !isNonBlank(title) || !isNonBlank(reward) ||
+    !isNonBlank(hashtag) || typeof ends_at !== "string" || !Number.isFinite(Date.parse(ends_at)) ||
+    typeof entry_open !== "boolean" ||
+    !isNonBlank(token) || !isNonBlank(songTitle) || !isNonBlank(artist) ||
+    (poster_url != null && typeof poster_url !== "string")
+  ) return null;
+
+  return {
+    id, partner_name, title, reward, hashtag, ends_at, entry_open,
+    kit: { token, title: songTitle, artist, poster_url: poster_url || null },
+  };
+}
+
 export const api = {
   async ping(access?: DemoAccess): Promise<PingResponse> {
     const origin = getApiOrigin();
@@ -95,6 +127,24 @@ export const api = {
   async songs(): Promise<SongsResponse> {
     if ((await getSource()) === "fixtures") return fixture(songsFixture);
     return request<SongsResponse>("/api/songs");
+  },
+
+  async campaigns(): Promise<CampaignListResponse> {
+    if ((await getSource()) === "fixtures") return fixture(campaignsFixture);
+
+    try {
+      const response = await request<unknown>("/api/campaigns");
+      if (!isRecord(response) || !Array.isArray(response.campaigns)) {
+        throw new ApiRequestError("Nu pot citi răspunsul serverului. Încearcă din nou.", "server");
+      }
+
+      const items: unknown[] = response.campaigns;
+      const campaigns = items.map(readCampaign).filter((item) => item !== null);
+      return { campaigns };
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 404) return { campaigns: [] };
+      throw error;
+    }
   },
 
   async lot(songId: number): Promise<LotResponse> {

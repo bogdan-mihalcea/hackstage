@@ -118,16 +118,16 @@ export default function RoleScreen() {
             onPress={() => router.push("/artist")}
           />
           <Button
-            accessibilityLabel="Scanează codul QR primit de la artist."
-            label="Scanează codul QR"
+            accessibilityLabel="Deschide simularea aplicației unui partener, cu campaniile ei."
+            label="Aplicația partenerului"
             color="pink"
             variant="toned"
-            onPress={() => router.push("/fan")}
+            onPress={() => router.push("/gazda")}
           />
         </View>
 
         <Text style={styles.disclosure}>
-          Fără cont Seed.{"\n"}Fiecare clip arată cum a fost folosit AI-ul.
+          Demo: ecranele fanului stau într-o altă aplicație.{"\n"}Fiecare clip arată cum a fost folosit AI-ul.
         </Text>
       </View>
 

@@ -82,7 +82,7 @@ Duratele vizibile folosesc `0:08–0:16`, `1:04`, `2,5 s`, cu virgulă la zecima
 
 [index.tsx](../../app/src/app/index.tsx) · [_layout.tsx](../../app/src/app/_layout.tsx)
 
-Aș păstra sloganul și aș schimba cele două butoane în acțiuni. Artistul își caută piesele. Fanul are un cod QR în față.
+Artistul își caută piesele. Fanul intră în simularea aplicației partenerului.
 
 | Unde | Text actual | Text nou | Notă |
 |---|---|---|---|
@@ -90,9 +90,9 @@ Aș păstra sloganul și aș schimba cele două butoane în acțiuni. Artistul �
 | `index` · slogan | Seed‑ul nostru, feed‑ul vostru. | keep | SHARED · Păstrăm cratimele inseparabile. |
 | `index` · buton artist | Sunt artist | Vezi piesele tale | Intrarea artistului. |
 | `index` · VO artist | Implicit | Vezi piesele tale și clipurile lor. | |
-| `index` · buton fan | Am un kit | Scanează codul QR | Fanul știe ce are de făcut. |
-| `index` · VO fan | Implicit | Scanează codul QR primit de la artist. | |
-| `index` · explicație | Fără cont · Fiecare clip e marcat «Montaj asistat de AI» | Fără cont Seed.<br>Fiecare clip arată cum a fost folosit AI-ul. | SHARED · Acoperă ambele etichete posibile. |
+| `index` · buton fan | Scanează codul QR | Aplicația partenerului | Deschide lista de campanii. |
+| `index` · VO fan | Scanează codul QR primit de la artist. | Deschide simularea aplicației unui partener, cu campaniile ei. | |
+| `index` · explicație | Fără cont Seed.<br>Fiecare clip arată cum a fost folosit AI-ul. | Demo: ecranele fanului stau într-o altă aplicație.<br>Fiecare clip arată cum a fost folosit AI-ul. | SHARED · Acoperă ambele etichete posibile. |
 | `index` · verificare acces | Verific codul de acces… | Verific accesul… | |
 | `index` · verificare server | Verific serverul… | Verific conexiunea… | |
 | `index` · conexiune reușită | Conectat · {ora} | Conectat · {server} · {ora} | Serverul ales și ora locală a telefonului. |
@@ -621,7 +621,7 @@ Aici contează mai ales să distingem între o conexiune întreruptă, un montaj
 |---|---|---|---|
 | Bară · titlu nativ | Lipsește | Clipul tău | |
 | Bară · încheiere | ‹ Gata | Gata | Fără săgeată de revenire. |
-| Bară · VO | Gata | Încheie și revino la ecranul de start. | |
+| Bară · VO | Gata | Încheie și revino. | Revine la aplicația partenerului dacă aceasta e în stivă. |
 | Verificare acces | Verific codul de acces… | Verific accesul… | |
 | Încărcare stare | Se încarcă clipul… | Verific clipul… | |
 | Montaj în curs | Montez clipul… | keep | |
@@ -759,6 +759,29 @@ La eticheta AI a rezultatului, există o diferență de verificat cu W. Ecranul 
 | Concurs · stare în lucru | Lipsește | Clipul nu e încă gata. Încearcă din nou. | |
 | Concurs · actualizare accesibilă | Lipsește | Cifrele înscrierii au fost actualizate. | Anunț VoiceOver după o citire nouă. |
 | Concurs · conectare accesibilă | Lipsește | Cont TikTok conectat. | Anunț VoiceOver după conectare. |
+
+### 3.15. Aplicația partenerului
+
+[gazda.tsx](../../app/src/app/gazda.tsx)
+
+| Unde | Text actual | Text nou | Notă |
+|---|---|---|---|
+| Bară · titlu | Lipsește | `{partner_name}` / Festival | „Festival” apare cât se încarcă lista, când e goală sau când apare o eroare. |
+| Etichetă | Lipsește | Simulare · aplicația unui partener | Identifică ecranul ca simulare. |
+| Titlu | Lipsește | Campanii cu premii | |
+| Card · piesă | Lipsește | `{artist} · {title}` | Titlul piesei vine din kit. |
+| Card · titlu | Lipsește | `{title}` | Titlul campaniei. |
+| Card · premiu | Lipsește | `Premiu: {reward}` | |
+| Card · termen | Lipsește | `Până pe {date}` | Același format ca în invitație. |
+| Card · acțiune | Lipsește | Fă-ți clipul | Deschide direct invitația. |
+| Card · VO acțiune | Lipsește | Fă-ți clipul pentru campania `{title}`. | Titlul campaniei. |
+| Card · campanie încheiată | Lipsește | Înscrierile s-au încheiat. | |
+| Încărcare | Lipsește | Încarc campaniile… | |
+| Listă goală | Lipsește | Nicio campanie deschisă acum.<br>Dacă ai un cod QR, scanează-l. | |
+| Eroare | Lipsește | `{mesaj}` | Se aplică erorile comune. |
+| Reluare | Lipsește | Încearcă din nou | |
+| Scanare | Lipsește | Scanează un cod QR | Deschide scanerul. |
+| Subsol | Lipsește | Clipurile se fac cu Seed, în aplicația partenerului. | |
 
 ## 4. Texte de server recomandate pentru W
 

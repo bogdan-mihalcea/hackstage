@@ -1,4 +1,5 @@
 import approveJson from "./approve.json";
+import campaignsJson from "./campaigns.json";
 import correctAcceptedJson from "./correct-accepted.json";
 import correctInProgressJson from "./correct-in-progress.json";
 import correctRejectedJson from "./correct-rejected.json";
@@ -23,6 +24,7 @@ import type {
   FanClipCreateResponse,
   FanClipResponse,
   CampaignEntry,
+  CampaignListResponse,
   GenerateResponse,
   KitOpenResponse,
   LotResponse,
@@ -32,6 +34,7 @@ import type {
 } from "@/api/types";
 
 export const approveFixture = approveJson as ApproveResponse;
+export const campaignsFixture = campaignsJson satisfies CampaignListResponse;
 export const correctAcceptedFixture = correctAcceptedJson as CorrectResponse;
 export const correctInProgressFixture = correctInProgressJson as CorrectResponse;
 export const correctRejectedFixture = correctRejectedJson as CorrectResponse;
