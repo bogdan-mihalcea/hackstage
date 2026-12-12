@@ -412,6 +412,8 @@ export default function FanKitCameraScreen() {
   const ringRadius = 43;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const lyricFontSize = kit ? screenHeight * kit.layout.font_size : 32;
+  // Same rule as the rendered clip: at most three lines, smaller letters when the line is long.
+  const lyricFrameHeight = lyricFontSize * 1.25 * 3;
   const lyricWidth = kit ? screenWidth * kit.layout.max_width : screenWidth * 0.84;
   const lyricCenterY = kit ? screenHeight * kit.layout.center_y : screenHeight * 0.58;
   const lyricLeft = (screenWidth - lyricWidth) / 2;
@@ -580,13 +582,18 @@ export default function FanKitCameraScreen() {
                       styles.lyricFrame,
                       {
                         left: lyricLeft,
-                        top: lyricCenterY - lyricFontSize,
+                        top: lyricCenterY - lyricFrameHeight / 2,
                         width: lyricWidth,
-                        height: lyricFontSize * 2,
+                        height: lyricFrameHeight,
                       },
                     ]}
                   >
-                    <Text style={[styles.lyricText, { fontSize: lyricFontSize, lineHeight: lyricFontSize * 1.12 }]}>
+                    <Text
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.3}
+                      numberOfLines={3}
+                      style={[styles.lyricText, { fontSize: lyricFontSize, width: lyricWidth }]}
+                    >
                       {lyric.text}
                     </Text>
                   </View>
