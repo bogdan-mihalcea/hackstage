@@ -97,7 +97,7 @@ export function HistoryRow({ clip, fixture, posterSession, zoomEnabled, canNavig
             onAccessibilityAction={({ nativeEvent }) => {
               if (nativeEvent.actionName === "refilm") refilm();
             }}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            style={styles.row}
           >
             {zoomEnabled ? <Link.AppleZoom>{thumbnail}</Link.AppleZoom> : thumbnail}
             <View style={styles.details}>

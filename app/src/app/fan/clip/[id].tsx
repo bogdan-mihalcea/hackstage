@@ -159,6 +159,7 @@ export default function FanClipResultScreen() {
     return () => {
       if (pendingUpload.current !== wait) return;
       pendingUpload.current = null;
+      if (accessRedirected.current) return; // Keep the original through reauthentication.
       void wait.discard().catch(() => undefined);
     };
   }, [clipId, fromHistory, hasAccess, token]);
@@ -693,7 +694,7 @@ export default function FanClipResultScreen() {
           </View>
         )}
       </ScrollView>
-      {clipState.kind === "ready" ? (
+      {readyMedia ? (
         <FloatingActionBar
           onHeightChange={setActionBarHeight}
           status={

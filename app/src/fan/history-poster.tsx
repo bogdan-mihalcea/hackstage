@@ -3,8 +3,8 @@ import { Image, type ImageSource } from "expo-image";
 import { StyleSheet } from "react-native";
 
 import { api } from "@/api";
-import { getAccess } from "@/api/access";
-import { mediaHeaders } from "@/api/http";
+import { clearAccess, getAccess } from "@/api/access";
+import { ApiRequestError, mediaHeaders } from "@/api/http";
 import { getClipHistoryScope } from "@/fan/clip-history";
 
 type HistoryScope = ReturnType<typeof getClipHistoryScope>;
@@ -28,7 +28,14 @@ async function loadPoster(
   const access = await getAccess();
   if (!access || !isCurrent()) return null;
 
-  const clip = await api.fanClip(clipId, fanKey);
+  const clip = await api.fanClip(clipId, fanKey).catch(async (error: unknown) => {
+    // Drop all visible posters on denial, but never clear a later login.
+    if (error instanceof ApiRequestError && error.kind === "access" && isCurrent()
+      && access === await getAccess() && isCurrent()) {
+      await clearAccess();
+    }
+    return null;
+  });
   if (!isCurrent() || clip?.id !== clipId || clip.status !== "gata") return null;
   const uri = clip.poster_url;
   if (typeof uri !== "string" || !uri) return null;
