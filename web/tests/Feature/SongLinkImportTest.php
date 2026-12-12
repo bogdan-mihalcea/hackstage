@@ -1,10 +1,15 @@
 <?php
 
+use App\Jobs\GenerateBatch;
 use App\Jobs\ImportSongAudio;
 use App\Jobs\PrepareSong;
+use App\Jobs\RenderVersion;
 use App\Models\Song;
+use App\Models\Version;
 use App\Songs\ExpireStaleWork;
+use App\Songs\Import\CutVideoFootage;
 use App\Songs\Import\DownloadSongAudio;
+use App\Songs\Import\DownloadSongVideo;
 use App\Songs\Import\ResolveSongLink;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -71,6 +76,24 @@ function importedAudioFixture(): array
         'track' => 'Cer deschis',
         'artist' => 'Artist din YouTube',
     ]];
+}
+
+function importedVideoFixture(int $count): array
+{
+    $directory = sys_get_temp_dir().'/seed-link-video-test-'.bin2hex(random_bytes(8));
+    mkdir($directory, 0700);
+    $video = $directory.'/source.mp4';
+    file_put_contents($video, 'fake source video');
+    $clips = [];
+    foreach (range(1, $count) as $index) {
+        $file = $directory."/clip-{$index}.mp4";
+        $poster = $directory."/clip-{$index}.jpg";
+        file_put_contents($file, 'fake clip');
+        file_put_contents($poster, UploadedFile::fake()->image('poster.jpg')->get());
+        $clips[] = ['file' => $file, 'poster' => $poster, 'start' => 17.5 * $index, 'duration' => 5.0];
+    }
+
+    return [$video, $clips];
 }
 
 it('rebuilds a canonical YouTube URL from a supported track link', function (string $link) {
@@ -180,6 +203,29 @@ it('requires rights confirmation and validates the track URL without network acc
     Queue::assertNothingPushed();
 });
 
+it('allows no footage only in link mode and still rejects partial footage', function () {
+    enableStudioLinkImport();
+    Storage::fake('local');
+    Queue::fake();
+    $input = songImportForm();
+    $footage = $input['footage'];
+    unset($input['footage']);
+
+    $this->post(route('songs.store'), [
+        'title' => 'Cer deschis',
+        'artist' => 'Artist de test',
+        'audio' => UploadedFile::fake()->create('song.m4a', 1, 'audio/mp4'),
+    ])->assertSessionHasErrors(['footage']);
+
+    $this->post(route('songs.import'), [...$input, 'footage' => [$footage[0]]])
+        ->assertSessionHasErrors(['footage' => 'Adaugă cel puțin 4 imagini sau filmări.']);
+
+    $this->post(route('songs.import'), [...$input, 'footage' => []])->assertSessionHasNoErrors();
+    expect(Song::query()->sole()->footages()->count())->toBe(0);
+    Queue::assertPushed(ImportSongAudio::class, 1);
+    Queue::assertNotPushed(PrepareSong::class);
+});
+
 it('imports audio, saves attribution and reaches lyric review through the existing preparation', function (string $source, string $link, string $target, ?string $typedTitle, string $title, string $artist) {
     enableStudioLinkImport();
     fakeSpotifyTrack();
@@ -201,6 +247,7 @@ it('imports audio, saves attribution and reaches lyric review through the existi
     Queue::assertPushedOn('default', ImportSongAudio::class, fn (ImportSongAudio $job) => $job->songId === $song->id);
 
     $audio = importedAudioFixture();
+    $this->mock(DownloadSongVideo::class)->shouldNotReceive('download');
     $this->mock(DownloadSongAudio::class)->shouldReceive('download')->once()->with($target)->andReturnUsing(function () use ($audio, $song): array {
         expect($song->refresh()->prep_step)->toBe('descarcare');
 
@@ -248,6 +295,117 @@ it('records a failed download in Romanian and skips preparation', function () {
         ->and($song->audio_path)->toBe('');
     Queue::assertNotPushed(PrepareSong::class);
 });
+
+it('uses the audio source video to prepare eight clips and six bounded edit plans', function () {
+    enableStudioLinkImport();
+    Storage::fake('local');
+    Queue::fake();
+    Process::fake(fn ($process) => Process::result(str_ends_with(end($process->command), '.mp4') ? '5.000000' : '60.000000'));
+    $input = songImportForm();
+    unset($input['footage'], $input['labels']);
+    $input['lrc'] = UploadedFile::fake()->createWithContent('lyrics.lrc', file_get_contents(database_path('demo/lyrics.lrc')));
+    $this->post(route('songs.import'), $input)->assertSessionHasNoErrors();
+    $song = Song::query()->sole();
+
+    $audio = importedAudioFixture();
+    [$video, $clips] = importedVideoFixture(8);
+    $this->mock(DownloadSongAudio::class)->shouldReceive('download')->once()->andReturn($audio);
+    $this->mock(DownloadSongVideo::class)->shouldReceive('download')->once()->with('3asl6kNjkVE')
+        ->andReturnUsing(function () use ($song, $video): string {
+            expect($song->refresh()->prep_step)->toBe('imagini')
+                ->and($song->import_source['youtube_id'])->toBe('3asl6kNjkVE');
+            Storage::disk('local')->assertExists($song->audio_path);
+
+            return $video;
+        });
+    $this->mock(CutVideoFootage::class)->shouldReceive('cut')->once()->with($video)->andReturn($clips);
+
+    app()->call([Queue::pushed(ImportSongAudio::class)->sole(), 'handle']);
+    Queue::assertPushed(PrepareSong::class, 1);
+    app()->call([Queue::pushed(PrepareSong::class)->sole(), 'handle']);
+
+    $footages = $song->footages()->orderBy('id')->get()->keyBy('id');
+    expect($song->refresh()->status)->toBe('versuri')
+        ->and($footages)->toHaveCount(8)
+        ->and($footages->pluck('label')->all())->toBe([
+            'Videoclip 0:17', 'Videoclip 0:35', 'Videoclip 0:52', 'Videoclip 1:10',
+            'Videoclip 1:27', 'Videoclip 1:45', 'Videoclip 2:02', 'Videoclip 2:20',
+        ])
+        ->and(is_dir(dirname($video)))->toBeFalse()
+        ->and(is_dir(dirname($audio['path'])))->toBeFalse();
+    foreach ($footages as $footage) {
+        expect($footage->origin)->toBe('videoclip')
+            ->and($footage->thumb_path)->toBeNull()
+            ->and($footage->duration)->toBe(5.0);
+        Storage::disk('local')->assertExists([$footage->path, $footage->poster_path]);
+    }
+
+    $thumbnail = route('media.songs.footage', [$song, $footages->first()], absolute: false);
+    $this->get(route('songs.show', $song))->assertInertia(fn (Assert $page) => $page
+        ->where('footages.0.thumbnail_url', $thumbnail));
+    $this->get($thumbnail)->assertOk()->assertHeader('content-type', 'image/jpeg');
+
+    app()->call([new GenerateBatch($song->id), 'handle']);
+    Queue::assertPushed(RenderVersion::class, 6);
+    foreach (Version::query()->get() as $version) {
+        $plan = $version->plan;
+        expect($plan['ai_label'])->toBe('Montaj asistat de AI');
+        $cursor = 0;
+        foreach ($plan['shots'] as $shot) {
+            expect((int) round($shot['start'] * 100))->toBe($cursor)
+                ->and(round($shot['in'] + $shot['duration'], 2))->toBeLessThanOrEqual($footages[$shot['footage_id']]->duration);
+            $cursor += (int) round($shot['duration'] * 100);
+        }
+        expect($cursor)->toBe((int) round($plan['duration'] * 100));
+    }
+});
+
+it('cleans up a failed video import and skips preparation', function (string $failure) {
+    enableStudioLinkImport();
+    Storage::fake('local');
+    Queue::fake();
+    $input = songImportForm();
+    unset($input['footage']);
+    $this->post(route('songs.import'), $input)->assertSessionHasNoErrors();
+    $song = Song::query()->sole();
+    $audio = importedAudioFixture();
+    $this->mock(DownloadSongAudio::class)->shouldReceive('download')->once()->andReturn($audio);
+    $download = $this->mock(DownloadSongVideo::class)->shouldReceive('download')->once()->with('3asl6kNjkVE');
+    $video = null;
+    if ($failure === 'download') {
+        $download->andThrow(new DomainException('Video unavailable'));
+        $this->mock(CutVideoFootage::class)->shouldNotReceive('cut');
+    } else {
+        [$video, $clips] = importedVideoFixture($failure === 'shortage' ? 3 : 4);
+        $download->andReturn($video);
+        $this->mock(CutVideoFootage::class)->shouldReceive('cut')->once()->with($video)->andReturnUsing(function () use ($failure, $clips, $song): array {
+            if ($failure === 'storage') {
+                unlink($clips[1]['poster']);
+            }
+            if ($failure === 'stale') {
+                $song->update(['updated_at' => now()->subMinutes(20)]);
+                app(ExpireStaleWork::class)->run(Song::query()->whereKey($song->id));
+            }
+
+            return $clips;
+        });
+    }
+
+    app()->call([Queue::pushed(ImportSongAudio::class)->sole(), 'handle']);
+
+    expect($song->refresh()->status)->toBe('eroare')
+        ->and($song->prep_step)->toBeNull()
+        ->and($song->error)->toBe($failure === 'stale' ? ExpireStaleWork::SONG_ERROR
+            : 'Nu am putut lua imagini din videoclipul piesei. Adaugă tu imagini sau filmări și încearcă din nou.')
+        ->and($song->audio_path)->toBe('')
+        ->and($song->footages()->count())->toBe(0)
+        ->and(is_dir(dirname($audio['path'])))->toBeFalse();
+    if ($video !== null) {
+        expect(is_dir(dirname($video)))->toBeFalse();
+    }
+    expect(Storage::disk('local')->allFiles("songs/{$song->id}"))->toBe(["songs/{$song->id}/lyrics.lrc"]);
+    Queue::assertNotPushed(PrepareSong::class);
+})->with(['download', 'shortage', 'storage', 'stale']);
 
 it('discards the downloaded audio when stale work expires during the import', function () {
     enableStudioLinkImport();

@@ -18,7 +18,7 @@ class StudioSongMediaController extends Controller
     {
         $material = $song->footages()->findOrFail($footage);
 
-        return $this->file($material->thumb_path ?? $material->path);
+        return $this->file($material->thumb_path ?? $material->poster_path ?? $material->path);
     }
 
     private function file(string $path): BinaryFileResponse

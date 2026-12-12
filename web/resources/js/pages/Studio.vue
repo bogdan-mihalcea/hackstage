@@ -494,7 +494,12 @@ onBeforeUnmount(() => {
                                 <label
                                     for="song-footage"
                                     class="mb-2 block text-sm font-semibold"
-                                    >Imagini și filmări</label
+                                    >Imagini și filmări<span
+                                        v-if="importing"
+                                        class="font-normal text-muted"
+                                    >
+                                        (opțional)</span
+                                    ></label
                                 >
                                 <input
                                     id="song-footage"
@@ -511,6 +516,10 @@ onBeforeUnmount(() => {
                                 >
                                     Între 4 și 12 fișiere · maximum 100 MB
                                     fiecare
+                                    <span v-if="importing" class="block">
+                                        Fără imagini, Seed ia cadre din
+                                        videoclipul piesei de pe YouTube.
+                                    </span>
                                 </p>
                                 <p
                                     v-if="

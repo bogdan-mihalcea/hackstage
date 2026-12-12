@@ -77,7 +77,7 @@ class StoreStudioSong
                     throw new RuntimeException('Nu s-au putut salva versurile piesei.');
                 }
 
-                foreach ($data['footage'] as $index => $file) {
+                foreach ($data['footage'] ?? [] as $index => $file) {
                     $name = (string) Str::uuid();
                     $path = $this->storeFile($file, $directory.'/images', $name);
                     $isImage = str_starts_with($file->getMimeType() ?? '', 'image/');

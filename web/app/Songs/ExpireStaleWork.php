@@ -10,6 +10,7 @@ use App\Models\Version;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class ExpireStaleWork
 {
@@ -40,7 +41,12 @@ class ExpireStaleWork
         $cutoff = self::cutoff();
 
         (clone $songs)->whereIn('status', ['nou', 'pregatire', 'analiza'])->where('updated_at', '<', $cutoff)
-            ->update(['status' => 'eroare', 'prep_step' => null, 'error' => self::SONG_ERROR]);
+            ->update([
+                'audio_path' => DB::raw("CASE WHEN prep_step = 'imagini' THEN '' ELSE audio_path END"),
+                'status' => 'eroare',
+                'prep_step' => null,
+                'error' => self::SONG_ERROR,
+            ]);
 
         Version::query()->whereIn('render_status', Version::PENDING_RENDER_STATUSES)
             ->where('updated_at', '<', $cutoff)

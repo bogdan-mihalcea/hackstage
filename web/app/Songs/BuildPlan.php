@@ -212,17 +212,36 @@ class BuildPlan
         $ordered = array_values($ordered);
         $shots = [];
 
-        foreach ($timings as $index => $timing) {
-            $footage = $ordered[$index % count($ordered)];
-            $shots[] = [
-                'id' => 'c'.($index + 1),
-                'footage_id' => $footage->id,
-                'label' => $footage->label,
-                'in' => 1,
-                'start' => round($timing['start'], 2),
-                'duration' => round($timing['duration'], 2),
-                'chosen_by' => 'ai',
-            ];
+        foreach ($timings as $timing) {
+            $start = (int) round($timing['start'] * 100);
+            $remaining = (int) round($timing['duration'] * 100);
+            while ($remaining > 0) {
+                $index = count($shots);
+                $footage = $ordered[$index % count($ordered)];
+                $duration = $remaining;
+                $in = 100;
+                if ($footage->origin === 'videoclip') {
+                    $available = (int) round($footage->duration * 100);
+                    if ($available <= 0) {
+                        throw new InvalidArgumentException('Durata filmării nu este disponibilă.');
+                    }
+                    $parts = (int) ceil($remaining / $available);
+                    $duration = intdiv($remaining, $parts);
+                    $in = min($in, $available - $duration);
+                }
+
+                $shots[] = [
+                    'id' => 'c'.($index + 1),
+                    'footage_id' => $footage->id,
+                    'label' => $footage->label,
+                    'in' => $in / 100,
+                    'start' => round($start / 100, 2),
+                    'duration' => round($duration / 100, 2),
+                    'chosen_by' => 'ai',
+                ];
+                $start += $duration;
+                $remaining -= $duration;
+            }
         }
 
         return $shots;

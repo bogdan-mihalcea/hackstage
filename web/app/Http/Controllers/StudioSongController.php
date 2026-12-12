@@ -62,7 +62,7 @@ class StudioSongController extends Controller
                 'id' => $footage->id,
                 'label' => $footage->label,
                 'origin' => $footage->origin,
-                'thumbnail_url' => $footage->thumb_path !== null
+                'thumbnail_url' => ($footage->thumb_path ?? $footage->poster_path) !== null
                     ? route('media.songs.footage', [$song, $footage], absolute: false)
                     : null,
             ]),

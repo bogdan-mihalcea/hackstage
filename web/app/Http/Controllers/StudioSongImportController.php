@@ -11,6 +11,7 @@ use Closure;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class StudioSongImportController extends Controller
@@ -31,6 +32,7 @@ class StudioSongImportController extends Controller
             'title' => 'nullable|string|max:255',
             'artist' => 'nullable|string|max:255',
             ...StoreStudioSong::RULES,
+            'footage' => ['sometimes', 'array', 'list', 'max:12', Rule::when(($request->all()['footage'] ?? null) !== [], 'min:4')],
         ], [
             'link.required' => 'Adaugă linkul piesei.',
             'link.string' => 'Adaugă un link valid pentru piesă.',

@@ -67,6 +67,7 @@ class CutVideoFootage
                 }
                 if (! $this->isUsable($source, $start, $deadline)) {
                     $rejected[(string) $start] = true;
+
                     continue;
                 }
                 $starts[] = $start;

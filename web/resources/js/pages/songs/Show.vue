@@ -78,7 +78,7 @@ const showLot = computed(
 );
 const poll = usePoll(
     2000,
-    { only: ['song', 'lyrics', 'batch'] },
+    { only: ['song', 'lyrics', 'batch', 'footages'] },
     { autoStart: false, keepAlive: true },
 );
 const progress = computed(() => {
@@ -86,6 +86,13 @@ const progress = computed(() => {
         return {
             title: 'Piesa se pregătește',
             detail: 'Descarc sunetul piesei din link.',
+        };
+    }
+
+    if (props.song.prep_step === 'imagini') {
+        return {
+            title: 'Piesa se pregătește',
+            detail: 'Iau cadre din videoclipul piesei.',
         };
     }
 
