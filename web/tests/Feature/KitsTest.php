@@ -52,7 +52,7 @@ test('kit open returns the mobile fixture keys with matching types', function ()
         ->postJson('/api/k/demoKit001/open', ['entry' => 'qr']);
     $payload = $response->assertOk()->json();
 
-    $expectedKeys = [...array_keys($fixture), 'campaign'];
+    $expectedKeys = array_values(array_unique([...array_keys($fixture), 'campaign']));
     $actualKeys = array_keys($payload);
     sort($expectedKeys);
     sort($actualKeys);
