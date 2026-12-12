@@ -280,6 +280,41 @@ Primul RenderVersion din lot merge pe `priority`, ca pe ecran să apară repede 
 - workerul: 900 s; `retry_after` al cozii stă peste timpul workerului, cu marjă (de exemplu 960 s). Altfel coada reia un job care încă rulează și apar randări duble;
 - un job eșuat lasă starea finală `eroare`, cu mesaj, vizibilă pe telefon. Nimic nu rămâne „în lucru” la nesfârșit.
 
+## Împărțirea serverului (de la sâmbătă, 14:45)
+
+Hotărâtă de M, cu mandat de la echipă: aplicația e gata pe date de probă, așa că pista M lucrează și în `web/`, pe fișiere separate de ale lui W.
+
+- **W (partea artistului):** piesa, LRC-ul, footages, fragmentele, variantele, versiunile, motorul video, lotul, corectura, aprobarea și `versions.kit_token`, plus studioul. Rutele lor din tabelul de mai sus nu se schimbă.
+- **M (tot ce vine după token):** tabelele `kits`, `kit_opens`, `fan_clips`, `campaigns` și `campaign_entries`; jobul RenderFanClip; rutele `/api/k/…` și `/api/fan-clips/…`; paginile `/k/{token}`; campaniile cu premii; rezultatul și zidul. Fișierele lui M stau în `web/app/Kits/`, `web/app/Campaigns/`, `web/routes/kits.php` (inclus la finalul `api.php` și `web.php`), `web/resources/js/pages/kit/` și `web/resources/js/pages/campaigns/`. Fontul Bricolage Grotesque (TTF + OFL) intră în `web/resources/fonts/`.
+- **Legătura e o singură funcție.** La aprobare, W generează tokenul ca până acum și cheamă `App\Kits\IssueKit::run(...)` cu: `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path` (fișierul piesei), `fragment_start`, `fragment_end` (secunde), `lyrics` (`plan.lyrics`), `clip_video_path`, `clip_poster_path` (MP4-ul și posterul aprobate) și `ai_label`. M taie fragmentul audio (loudnorm, ca în [05](05-video.md)) și păstrează o copie fixă a kitului în `kits`, deci kitul nu se schimbă dacă piesa e editată.
+- **Diferențe față de tabelele de mai sus:** `kit_opens` și `fan_clips` se leagă de `kit_id`, iar `version_id` se copiază din kit. Cererile repetate la `fan-clips` folosesc o coloană unică `fan_clips.request_id` și hash-ul conținutului, nu tabela `api_requests`. Numărătorile kitului (scanări, descărcări, distribuiri) se calculează din `kit_opens` și din evenimentele clipurilor, nu din coloanele de pe `variants`.
+- **Clipul fanului folosește întâi un compozitor simplu al lui M:** filmarea normalizată, fragmentul, versurile pe rând și eticheta AI, cu aceeași ieșire ca în [05](05-video.md). Trece pe motorul lui W (planul cu un singur cadru) când motorul există, dacă rămâne timp.
+- Până există aprobarea lui W, comanda `php artisan seed:demo-kit` face un kit de probă, cu audio sintetic și versurile fixture-ului, ca aplicația să meargă pe server la drumul fanului.
+
+## Campaniile cu premii (pista M, de la sâmbătă, 14:45)
+
+**Pentru ce:** un partener (festivalul, casa de discuri sau un brand) pune o campanie peste un kit aprobat: „Fă-ți clipul pe piesa X, postează-l și poți câștiga …”. În produs, campania apare pe pagina artistului din aplicația partenerului, ca link sau webview spre kit. În demo, partenerul e fictiv („Festival demo”), fără numele sau logoul unui festival real.
+
+**Tabelele:**
+
+- `campaigns`: `kit_id`, `partner_name`, `title`, `reward` (de exemplu „2 abonamente de 3 zile”), `rules` (scurt), `hashtag`, `ends_at`, `winners_count`, `status` (`activa` | `inchisa`).
+- `campaign_entries`: `campaign_id`, `fan_clip_id` (unic), `post_url` (linkul postării de pe TikTok sau Instagram), `platform` (`tiktok` | `instagram` | `alta`), `code` (codul de concurs al fanului, de forma `7KQ-4P2`), `status` (`trimisa` | `valida` | `respinsa` | `castigatoare`), `reviewed_at`.
+- **Fără cont și fără date de contact.** Fanul primește codul în aplicație și îl arată ca să-și ridice premiul. Linkul postării conține numele contului, deci se trimite doar la înscriere, cu textul: „Linkul postării tale, cu numele contului, ajunge la organizatorul concursului.” La finalul evenimentului îl ștergem, împreună cu celelalte date ale fanilor.
+- **Nu declarăm postări verificate automat.** Organizatorul deschide linkul și validează înscrierea de mână. Previzualizarea prin oEmbed e opțională.
+
+**API-ul (adăugat; rutele existente nu se schimbă):**
+
+- `open` întoarce în plus `campaign`: `null` sau `{ id, partner_name, title, reward, rules, hashtag, ends_at, entry_open }`.
+- `GET /api/fan-clips/{id}` întoarce în plus `entry`: `null` sau `{ code, status }`.
+- `POST /api/fan-clips/{id}/entry`, cu `X-Fan-Key` și `{ post_url }` → `{ code, status, campaign_id }`. Fiecare clip are o singură înscriere; trimisă din nou, întoarce aceeași înscriere și poate schimba linkul doar cât e `trimisa`.
+- Nivelul 2 din tabelul de mai sus devine nivelul 1 pentru M: `POST /api/fan-clips/{id}/saved` (salvarea în galerie se numără ca descărcare) și `POST /api/k/{token}/share`.
+
+**Web (pentru echipă, în spatele accesului la demo):**
+
+- `GET /campaigns/{id}`: pagina organizatorului. Arată premiul, termenul și drumul prin kit cu cifre măsurate: Deschideri (din care scanări) → Filmări trimise → Clipuri gata → Salvate → Înscrieri → Validate → Câștigători. Lista înscrierilor are posterul clipului (doar cu acordul de afișare; altfel „Clip privat”), linkul postării și butoanele Validează, Respinge și Câștigător. Butonul „Trage la sorți” alege dintre înscrierile validate.
+- `POST /kits/{token}/campaign`: creează campania unui kit.
+- `/k/{token}` (invitația din browser) arată campania deasupra kitului.
+
 ## Ce intră în repository și ce nu
 
 - **Un singur repository (monorepo):** aplicația Laravel în `web/`, aplicația mobilă în `app/`, planul în `plan/`.

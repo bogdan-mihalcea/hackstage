@@ -7,7 +7,7 @@ Non-stop build: **Sat 12 Dec 10:00 → Sun 13 Dec 10:00** (submission deadline).
 
 | Folder | What | Stack | Owner (human) |
 |---|---|---|---|
-| `web/` | Server + web studio: video engine, queue, FFmpeg, AI, JSON API for the app | Laravel + Inertia + Vue + Tailwind | **W** |
+| `web/` | Server + web studio: video engine, queue, FFmpeg, AI, JSON API for the app | Laravel + Inertia + Vue + Tailwind | **W** (artist side) · **M** (everything after the kit token: fan clips, browser kit, campaigns, result; see `plan/03`, "Împărțirea serverului") |
 | `app/` | Seed mobile app (artist + fan roles) | React Native (Expo, TypeScript), created from the public `create-expo-app` template | **M** |
 | `plan/` | The plan, in Romanian. **No code here.** | Markdown | both |
 
@@ -43,7 +43,7 @@ Always pass `serviceTier: "priority"` (Codex fast mode) on every Codex delegatio
 
 - You know only what is in your task, this file and the repo. If something essential is missing, say exactly what is missing; don't guess.
 - Time is the scarcest resource. Keep replies short and concrete, without preamble.
-- **Stay in your track's folder.** Never edit `web/` from an `app/` task or the reverse. The server belongs entirely to W.
+- **Stay in your track's folder.** Never edit `web/` from an `app/` task or the reverse. Since Sat 14:45 the server is split: W owns the artist side, M owns the files listed in `plan/03`, "Împărțirea serverului". Don't edit the other owner's files.
 - **The API contract in `plan/03` is frozen.** Don't change routes, fields, states or media URLs on your own. If the contract has to change, stop and report it.
 - Non-negotiables (full text in `plan/README.md`):
   - **No secrets in `app/`.** The AI key stays on the server; the demo password is typed on the phone. Never commit or print `.env` files, keys or signing files.
