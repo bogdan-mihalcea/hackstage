@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 15:05
+Actualizat: sâm. 12 dec., 15:15
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -35,8 +35,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Build nativ nou, din worktree-ul `t3/apply-app-copy-deck` (d183109): pe simulator la 15:07, pe „Bogdan's iPhone” la 15:15. Verificat în aplicația instalată pe simulator: `CFBundleDevelopmentRegion = ro`, textele de cameră și de adăugare în Poze în română, nicio cheie de microfon sau Face ID; butonul de înapoi apare „Înapoi”. Selectorul de poze rămâne în limba telefonului (e al sistemului). Pe telefon aplicația e instalată, dar nu s-a deschis singură (telefonul era blocat); nepornită și neverificată acolo.
 
 ## În lucru
-- MW3 · primirea filmării, jobul RenderFanClip, starea clipului cu adrese semnate, acordul, `saved`, `share` — Luna, checkout-ul comun, pornit 15:10 — `taskId`: `node:delegated-task:command%3Amcp%3A0eedc069-7f1a-45ca-abee-d4eb442bb074%3Adelegate-task%3A07848796-82f8-4f41-97c4-8882c9af827b`
-- MW4 · campaniile cu oEmbed, înscrierea cu cod, pagina organizatorului cu clasamentul după vizualizări — Luna, worktree (pornește din ramura `m/campaign-draft`), pornit 15:10 — `taskId`: `node:delegated-task:command%3Amcp%3A0eedc069-7f1a-45ca-abee-d4eb442bb074%3Adelegate-task%3A5d0b1919-c4ed-409a-9112-c66bd9572c78`
+- Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 - A1 · aplicația: premiul pe invitație și ecranul „Concurs” (linkul postării, codul de concurs, „Conectează TikTok”, cifrele citite), pe date de probă până apar rutele din MW4 — Luna, worktree, pornit 15:03 — `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3A7e65a8a7-9557-4dc7-ba5b-5f075d6c7614`
 
 ## Urmează (în ordine)
