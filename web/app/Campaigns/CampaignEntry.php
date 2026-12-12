@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'comments',
     'shares',
     'metrics_at',
+    'metrics_checked_at',
     'note',
 ])]
 class CampaignEntry extends Model
@@ -114,6 +115,7 @@ class CampaignEntry extends Model
             'comments' => 'integer',
             'shares' => 'integer',
             'metrics_at' => 'datetime',
+            'metrics_checked_at' => 'datetime',
         ];
     }
 }

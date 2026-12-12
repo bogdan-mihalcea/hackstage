@@ -10,6 +10,7 @@ type Entry = {
     post_author: string | null;
     post_title: string | null;
     post_thumbnail_url: string | null;
+    tiktok_account_name: string | null;
     views: number | null;
     likes: number | null;
     comments: number | null;
@@ -361,6 +362,15 @@ function closeCampaign(id: number) {
                             {{
                                 entry.post_title || entry.note || entry.post_url
                             }}
+                        </p>
+                        <p
+                            v-if="entry.tiktok_account_name"
+                            class="mt-1 text-sm font-semibold text-fan"
+                        >
+                            Cont TikTok · {{ entry.tiktok_account_name }}
+                        </p>
+                        <p v-if="entry.note" class="mt-1 text-sm text-fan">
+                            {{ entry.note }}
                         </p>
                         <div
                             class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted"

@@ -67,10 +67,10 @@ test('organizer page uses an em dash and the truthful empty state without metric
 test('winner selection ranks measured entries and excludes rejected or unmeasured entries', function () {
     $kit = CampaignFixtures::kit();
     $campaign = CampaignFixtures::campaign($kit, ['winners_count' => 2]);
-    $low = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-low'), ['views' => 50, 'metrics_at' => now()]);
-    $high = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-high'), ['views' => 200, 'metrics_at' => now()]);
-    $rejected = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-rejected'), ['views' => 999, 'metrics_at' => now(), 'status' => 'respinsa']);
-    $unmeasured = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-unmeasured'), ['views' => null, 'metrics_at' => null]);
+    $low = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-low'), ['video_id' => '111', 'views' => 50, 'metrics_at' => now()]);
+    $high = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-high'), ['video_id' => '222', 'views' => 200, 'metrics_at' => now()]);
+    $rejected = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-rejected'), ['video_id' => '333', 'views' => 999, 'metrics_at' => now(), 'status' => 'respinsa']);
+    $unmeasured = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'winner-unmeasured'), ['video_id' => '444', 'views' => null, 'metrics_at' => null]);
 
     $this->post('/campaigns/'.$campaign->id.'/winners')
         ->assertRedirect('/campaigns/'.$campaign->id);
@@ -85,8 +85,8 @@ test('winner selection ranks measured entries and excludes rejected or unmeasure
 test('winner selection reports when fewer entries have measured views than available places', function () {
     $kit = CampaignFixtures::kit();
     $campaign = CampaignFixtures::campaign($kit, ['winners_count' => 3]);
-    $eligible = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'one-eligible'), ['views' => 20, 'metrics_at' => now()]);
-    CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'one-rejected'), ['views' => 80, 'metrics_at' => now(), 'status' => 'respinsa']);
+    $eligible = CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'one-eligible'), ['video_id' => '111', 'views' => 20, 'metrics_at' => now()]);
+    CampaignFixtures::entry($campaign, CampaignFixtures::clip($kit, 'one-rejected'), ['video_id' => '222', 'views' => 80, 'metrics_at' => now(), 'status' => 'respinsa']);
 
     $response = $this->from('/campaigns/'.$campaign->id)->post('/campaigns/'.$campaign->id.'/winners');
 

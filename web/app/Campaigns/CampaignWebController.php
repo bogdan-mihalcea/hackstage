@@ -78,12 +78,25 @@ class CampaignWebController
         return redirect()->route('campaigns.show', $campaign);
     }
 
-    public function show(Request $request, int $id): Response
+    public function show(Request $request, int $id, TikTokMetrics $metrics): Response
     {
         $campaign = Campaign::query()->with('kit')->findOrFail($id);
         $kit = $campaign->kit;
         $entriesQuery = $campaign->entries();
+        $staleBefore = now()->subSeconds(60);
+        (clone $entriesQuery)
+            ->whereNotNull('tiktok_account_id')
+            ->whereNotNull('video_id')
+            ->where('status', '!=', 'respinsa')
+            ->where(fn ($query) => $query->whereNull('metrics_checked_at')->orWhere('metrics_checked_at', '<=', $staleBefore))
+            ->orderByRaw('metrics_checked_at IS NULL DESC')
+            ->orderBy('metrics_checked_at')
+            ->limit(5)
+            ->get()
+            ->each(fn (CampaignEntry $entry) => $metrics->refresh($entry));
+
         $entries = (clone $entriesQuery)
+            ->with('tiktokAccount:id,display_name')
             ->orderByRaw('views IS NULL ASC')
             ->orderByDesc('views')
             ->orderBy('id')
@@ -126,6 +139,7 @@ class CampaignWebController
                 'post_author' => $entry->post_author,
                 'post_title' => $entry->post_title,
                 'post_thumbnail_url' => $entry->post_thumbnail_url,
+                'tiktok_account_name' => $entry->tiktokAccount?->display_name,
                 'views' => $entry->views,
                 'likes' => $entry->likes,
                 'comments' => $entry->comments,
