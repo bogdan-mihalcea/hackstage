@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import PhoneMock from '@/components/PhoneMock.vue';
+import Sticker from '@/components/Sticker.vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const formats = [
     {
@@ -43,11 +47,236 @@ const formats = [
         points: ['două cadre', 'tăietura, pe accent', 'versurile, jos'],
     },
 ];
+
+const section = ref<HTMLElement | null>(null);
+const activeIndex = ref(0);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(section.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const root = section.value;
+        if (!root) return;
+        root.classList.add('is-stage');
+
+        const heading = root.querySelector('.formats-heading');
+        const lines = root.querySelectorAll('.heading-line');
+        const titleBlock = root.querySelector('.headline-shape');
+        const heroPhone = root.querySelector('.hero-phone');
+        const list = root.querySelector('.format-list');
+        const track = root.querySelector('.format-track');
+        const chapters = gsap.utils.toArray<HTMLElement>(
+            '.format-chapter',
+            root,
+        );
+        const copies = chapters.map((item) =>
+            item.querySelector('.format-copy'),
+        );
+        const phones = chapters.map((item) =>
+            item.querySelector('.format-phone'),
+        );
+        const blocks = chapters.map((item) =>
+            item.querySelector('.highlight-shape'),
+        );
+        const progress = root.querySelectorAll('.progress-fill');
+        const pointGroups = chapters.map((item) =>
+            item.querySelectorAll('.format-points li'),
+        );
+        const counter = root.querySelector('.format-counter');
+        const sticker = root.querySelector('.format-sticker');
+        if (!heading || !heroPhone || !list || !track) return;
+
+        const timeline = gsap.timeline({
+            scrollTrigger: {
+                trigger: root,
+                start: 'top top',
+                end: '+=3200',
+                pin: true,
+                scrub: 0.6,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+                onUpdate: (trigger) => {
+                    activeIndex.value = Math.min(
+                        2,
+                        Math.floor(trigger.progress * 3),
+                    );
+                    if (counter)
+                        counter.textContent = `${String(activeIndex.value + 1).padStart(2, '0')} / 03`;
+                },
+            },
+        });
+        timeline.fromTo(
+            copies,
+            { y: 40, autoAlpha: 0 },
+            { y: 40, autoAlpha: 0, duration: 0.01 },
+        );
+        timeline.fromTo(
+            pointGroups,
+            { x: 30, autoAlpha: 0 },
+            { x: 30, autoAlpha: 0, duration: 0.01 },
+        );
+        timeline.fromTo(
+            phones,
+            { x: '14vw', scale: 0.72, rotate: 8, autoAlpha: 0.55 },
+            {
+                x: '14vw',
+                scale: 0.72,
+                rotate: 8,
+                autoAlpha: 0.55,
+                duration: 0.01,
+            },
+        );
+        timeline.fromTo(progress, { scaleX: 0 }, { scaleX: 0, duration: 0.01 });
+        timeline.fromTo(
+            lines,
+            { yPercent: 110 },
+            { yPercent: 0, duration: 0.55, stagger: 0.12, ease: 'power3.out' },
+        );
+        if (titleBlock)
+            timeline.fromTo(
+                titleBlock,
+                { scaleX: 0 },
+                { scaleX: 1, transformOrigin: 'left center', duration: 0.35 },
+                '<',
+            );
+        timeline.fromTo(
+            heroPhone,
+            { x: '60vw', rotate: 14, autoAlpha: 0 },
+            {
+                x: 0,
+                rotate: 4,
+                autoAlpha: 1,
+                duration: 0.7,
+                ease: 'power3.out',
+            },
+            '<',
+        );
+        timeline.to(heading, { y: -40, autoAlpha: 0, duration: 0.35 });
+        timeline.to(
+            heroPhone,
+            {
+                x: '-42vw',
+                rotate: -10,
+                scale: 0.78,
+                autoAlpha: 0,
+                duration: 0.45,
+            },
+            '<',
+        );
+        timeline.fromTo(
+            list,
+            { xPercent: 100, autoAlpha: 0 },
+            { xPercent: 0, autoAlpha: 1, duration: 0.45 },
+            '<',
+        );
+        timeline.fromTo(
+            copies[0],
+            { y: 40, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.4 },
+            '<',
+        );
+        timeline.fromTo(
+            pointGroups[0],
+            { x: 30, autoAlpha: 0 },
+            { x: 0, autoAlpha: 1, duration: 0.25, stagger: 0.08 },
+            '<',
+        );
+        timeline.to(
+            phones[0],
+            { x: 0, scale: 1, rotate: 0, autoAlpha: 1, duration: 0.55 },
+            '<',
+        );
+        if (blocks[0])
+            timeline.fromTo(
+                blocks[0],
+                { scaleX: 0 },
+                { scaleX: 1, transformOrigin: 'left center', duration: 0.3 },
+                '<',
+            );
+        if (progress[0])
+            timeline.to(progress[0], { scaleX: 1, duration: 0.4 }, '<');
+        timeline.to({}, { duration: 0.25 });
+
+        for (let index = 1; index < chapters.length; index += 1) {
+            timeline.to(copies[index - 1], {
+                y: -40,
+                autoAlpha: 0,
+                duration: 0.3,
+            });
+            timeline.to(
+                phones[index - 1],
+                {
+                    x: '-14vw',
+                    scale: 0.72,
+                    rotate: -8,
+                    autoAlpha: 0.55,
+                    duration: 0.65,
+                },
+                '<',
+            );
+            timeline.to(
+                track,
+                { xPercent: -(index * 100) / 3, duration: 0.65, ease: 'none' },
+                '<',
+            );
+            timeline.fromTo(
+                copies[index],
+                { y: 40, autoAlpha: 0 },
+                { y: 0, autoAlpha: 1, duration: 0.35 },
+                '<+=0.12',
+            );
+            timeline.fromTo(
+                pointGroups[index],
+                { x: 30, autoAlpha: 0 },
+                { x: 0, autoAlpha: 1, duration: 0.22, stagger: 0.07 },
+                '<',
+            );
+            timeline.to(
+                phones[index],
+                { x: 0, scale: 1, rotate: 0, autoAlpha: 1, duration: 0.65 },
+                '<',
+            );
+            if (blocks[index])
+                timeline.fromTo(
+                    blocks[index],
+                    { scaleX: 0 },
+                    {
+                        scaleX: 1,
+                        transformOrigin: 'left center',
+                        duration: 0.3,
+                    },
+                    '<',
+                );
+            if (progress[index])
+                timeline.to(
+                    progress[index],
+                    { scaleX: 1, duration: 0.35 },
+                    '<',
+                );
+            timeline.to({}, { duration: 0.22 });
+        }
+        if (sticker)
+            timeline.fromTo(
+                sticker,
+                { scale: 0, rotate: -14 },
+                { scale: 1, rotate: -4, duration: 0.35, ease: 'back.out(1.7)' },
+            );
+
+        return () => {
+            root.classList.remove('is-stage');
+            activeIndex.value = 0;
+        };
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
     <section
         id="formate"
+        ref="section"
         class="formats-section relative overflow-hidden bg-night"
     >
         <div class="formats-inner mx-auto w-full max-w-6xl px-5 py-16 sm:py-20">
@@ -63,21 +292,23 @@ const formats = [
                     <h2
                         class="font-display text-[clamp(2.5rem,6.2vw,6rem)] leading-[0.92] font-extrabold tracking-[-0.05em]"
                     >
-                        <span class="title-highlight tone-ai"
-                            ><span
-                                class="highlight-shape"
-                                aria-hidden="true"
-                            ></span
-                            ><span class="highlight-word"
-                                >Trei formate,</span
+                        <span class="heading-line block overflow-hidden py-1"
+                            ><span class="title-highlight tone-ai"
+                                ><span
+                                    class="highlight-shape headline-shape"
+                                    aria-hidden="true"
+                                ></span
+                                ><span class="highlight-word"
+                                    >Trei formate,</span
+                                ></span
                             ></span
                         >
-                        <span class="block"
+                        <span class="heading-line block overflow-hidden py-1"
                             >recunoscute din prima secundă.</span
                         >
                     </h2>
                     <p
-                        class="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg"
+                        class="heading-line mt-5 max-w-xl overflow-hidden text-base leading-relaxed text-muted sm:text-lg"
                     >
                         Două fragmente din piesă, fiecare în trei formate: șase
                         clipuri verticale.
@@ -91,66 +322,84 @@ const formats = [
                 </div>
             </header>
 
-            <div class="format-list mt-16 grid gap-8 lg:mt-24">
-                <article
+            <p class="format-counter" aria-live="polite">01 / 03</p>
+            <div class="format-list mt-16 lg:mt-24">
+                <div class="format-track grid gap-8 lg:gap-0">
+                    <article
+                        v-for="format in formats"
+                        :key="format.number"
+                        class="format-chapter relative grid items-center gap-8 overflow-hidden rounded-3xl border border-line bg-surface p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)] lg:gap-16"
+                    >
+                        <span
+                            class="format-backdrop pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-[clamp(8rem,28vw,26rem)] leading-[0.8] font-black"
+                            aria-hidden="true"
+                            >{{ format.word }}</span
+                        >
+                        <div class="format-copy relative z-10">
+                            <span
+                                class="format-number block font-display text-5xl leading-none font-black"
+                                >{{ format.number }}</span
+                            >
+                            <h3
+                                class="mt-3 font-display text-[clamp(2rem,4.2vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.05em]"
+                            >
+                                {{ format.title }}
+                                <span
+                                    class="title-highlight"
+                                    :class="`tone-${format.tone}`"
+                                    ><span
+                                        class="highlight-shape"
+                                        aria-hidden="true"
+                                    ></span
+                                    ><span>{{ format.highlight }}</span></span
+                                >
+                            </h3>
+                            <p
+                                class="format-description mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg"
+                            >
+                                {{ format.description }}
+                            </p>
+                            <ul
+                                class="format-points mt-5 grid gap-2 text-sm font-semibold sm:text-base"
+                            >
+                                <li
+                                    v-for="point in format.points"
+                                    :key="point"
+                                    class="flex items-start gap-2.5"
+                                >
+                                    <span
+                                        class="callout-dot mt-2 size-2 shrink-0 rounded-full"
+                                        :class="`dot-${format.tone}`"
+                                        aria-hidden="true"
+                                    ></span
+                                    >{{ point }}
+                                </li>
+                            </ul>
+                        </div>
+                        <div
+                            class="format-phone relative z-10 mx-auto w-[min(48vw,17rem,calc(44svh*9/16))] lg:w-full"
+                            aria-hidden="true"
+                        >
+                            <PhoneMock :variant="format.variant" />
+                        </div>
+                    </article>
+                </div>
+            </div>
+            <div class="format-progress" aria-hidden="true">
+                <span
                     v-for="format in formats"
                     :key="format.number"
-                    class="format-chapter relative grid items-center gap-8 overflow-hidden rounded-3xl border border-line bg-surface p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(13rem,18rem)] lg:gap-16"
-                >
-                    <span
-                        class="format-backdrop pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-[clamp(8rem,28vw,26rem)] leading-[0.8] font-black"
-                        aria-hidden="true"
-                        >{{ format.word }}</span
-                    >
-                    <div class="format-copy relative z-10">
-                        <span
-                            class="format-number block font-display text-5xl leading-none font-black"
-                            >{{ format.number }}</span
-                        >
-                        <h3
-                            class="mt-3 font-display text-[clamp(2rem,4.2vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.05em]"
-                        >
-                            {{ format.title }}
-                            <span
-                                class="title-highlight"
-                                :class="`tone-${format.tone}`"
-                                ><span
-                                    class="highlight-shape"
-                                    aria-hidden="true"
-                                ></span
-                                ><span>{{ format.highlight }}</span></span
-                            >
-                        </h3>
-                        <p
-                            class="format-description mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg"
-                        >
-                            {{ format.description }}
-                        </p>
-                        <ul
-                            class="format-points mt-5 grid gap-2 text-sm font-semibold sm:text-base"
-                        >
-                            <li
-                                v-for="point in format.points"
-                                :key="point"
-                                class="flex items-start gap-2.5"
-                            >
-                                <span
-                                    class="callout-dot mt-2 size-2 shrink-0 rounded-full"
-                                    :class="`dot-${format.tone}`"
-                                    aria-hidden="true"
-                                ></span
-                                >{{ point }}
-                            </li>
-                        </ul>
-                    </div>
-                    <div
-                        class="format-phone relative z-10 mx-auto w-[min(48vw,17rem,calc(44svh*9/16))] lg:w-full"
-                        aria-hidden="true"
-                    >
-                        <PhoneMock :variant="format.variant" />
-                    </div>
-                </article>
+                    class="progress-segment"
+                    ><span class="progress-fill"></span
+                ></span>
             </div>
+            <Sticker
+                class="format-sticker"
+                tone="artist"
+                :tilt="-4"
+                aria-hidden="true"
+                >6 clipuri dintr‑o piesă</Sticker
+            >
         </div>
     </section>
 </template>
@@ -213,6 +462,146 @@ const formats = [
 .format-phone :deep(.w-full) {
     width: 100%;
 }
+.format-counter,
+.format-progress,
+.format-sticker {
+    display: none;
+}
+.progress-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    border-radius: inherit;
+    background: var(--color-artist);
+}
+.is-stage.formats-section {
+    height: 100svh;
+    min-height: 100svh;
+    padding: 0;
+}
+.is-stage .formats-inner {
+    position: relative;
+    height: 100%;
+    padding: 3svh max(1.25rem, calc((100vw - 80rem) / 2));
+}
+.is-stage .formats-header {
+    position: absolute;
+    inset: 0;
+    display: block;
+    min-height: 0;
+}
+.is-stage .formats-heading {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: min(48vw, 52rem);
+    transform: translateY(-50%);
+}
+.is-stage .formats-heading h2 {
+    font-size: clamp(2.5rem, 6.2vw, 6rem);
+}
+.is-stage .formats-heading p:last-child {
+    max-width: 42rem;
+    font-size: clamp(1rem, 1.6vw, 1.25rem);
+}
+.is-stage .hero-phone {
+    position: absolute;
+    top: 50%;
+    right: 3vw;
+    display: block;
+    width: min(30vw, 23rem, calc(68svh * 9 / 16));
+    transform: translateY(-50%);
+}
+.is-stage .format-list {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    margin: 0;
+}
+.is-stage .format-track {
+    display: flex;
+    width: 300%;
+    height: 100%;
+}
+.is-stage .format-chapter {
+    position: relative;
+    display: grid;
+    flex: 0 0 33.333333%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    width: 33.333333%;
+    height: 100%;
+    min-height: 0;
+    gap: clamp(1rem, 3vw, 3rem);
+    padding: 1rem 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+}
+.is-stage .format-copy {
+    z-index: 2;
+    align-self: center;
+}
+.is-stage .format-number {
+    font-size: clamp(3rem, 6vw, 5rem);
+}
+.is-stage .format-copy h3 {
+    font-size: clamp(2.3rem, 4.2vw, 4.2rem);
+}
+.is-stage .format-description {
+    margin-top: 1rem;
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+    line-height: 1.45;
+}
+.is-stage .format-points {
+    gap: 0.6rem;
+}
+.is-stage .format-phone {
+    z-index: 2;
+    width: min(31vw, 23rem, calc(68svh * 9 / 16));
+    justify-self: center;
+}
+.is-stage .format-backdrop {
+    left: 50%;
+    width: 100vw;
+    font-size: clamp(8rem, 28vw, 26rem);
+}
+.is-stage .format-counter,
+.is-stage .format-progress {
+    position: absolute;
+    z-index: 5;
+    display: block;
+}
+.is-stage .format-counter {
+    right: 1.5rem;
+    bottom: 1.6rem;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 800;
+}
+.is-stage .format-progress {
+    right: 1.5rem;
+    bottom: 1rem;
+    left: 1.5rem;
+    display: flex;
+    gap: 0.4rem;
+}
+.progress-segment {
+    height: 3px;
+    flex: 1;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 22%);
+}
+.is-stage .format-sticker {
+    position: absolute;
+    z-index: 6;
+    right: 7vw;
+    bottom: 4rem;
+    display: inline-flex;
+}
 @media (max-width: 1023px) {
     .formats-header {
         min-height: 0;
@@ -244,6 +633,93 @@ const formats = [
     }
     .format-points {
         font-size: 0.85rem;
+    }
+}
+@media (max-width: 1023px) {
+    .is-stage .formats-inner {
+        padding: 2svh 1rem;
+    }
+    .is-stage .formats-heading {
+        top: 3svh;
+        left: 0;
+        width: 100%;
+        transform: none;
+        text-align: center;
+    }
+    .is-stage .formats-heading h2 {
+        font-size: clamp(1.7rem, 5.2vw, 2.6rem);
+    }
+    .is-stage .formats-heading p:last-child {
+        margin: 0.55rem auto 0;
+        font-size: clamp(0.82rem, 2.4vw, 1rem);
+        line-height: 1.35;
+    }
+    .is-stage .hero-phone {
+        top: auto;
+        right: 50%;
+        bottom: 4svh;
+        width: min(55vw, 15rem, calc(46svh * 9 / 16));
+    }
+    .is-stage .format-chapter {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 1.15fr 0.85fr;
+        align-items: stretch;
+        gap: 0;
+        padding: 0.5rem 0 1rem;
+    }
+    .is-stage .format-copy {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: center;
+        text-align: center;
+    }
+    .is-stage .format-number {
+        margin: 0 0 0.3rem;
+        font-size: clamp(2rem, 6vw, 2.8rem);
+    }
+    .is-stage .format-copy h3 {
+        font-size: clamp(1.6rem, 6vw, 2.5rem);
+    }
+    .is-stage .format-description {
+        margin: 0.5rem auto 0;
+        font-size: clamp(0.82rem, 2.5vw, 1rem);
+        line-height: 1.32;
+    }
+    .is-stage .format-points {
+        justify-content: center;
+        gap: 0.25rem;
+        margin-top: 0.55rem;
+        font-size: clamp(0.68rem, 2vw, 0.8rem);
+        text-align: left;
+    }
+    .is-stage .format-phone {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: center;
+        width: min(53vw, 12rem, calc(44svh * 9 / 16));
+    }
+    .is-stage .format-sticker {
+        right: 0.8rem;
+        bottom: 4.1rem;
+        font-size: 0.72rem;
+    }
+    .is-stage .format-counter {
+        right: 1rem;
+        bottom: 1.25rem;
+        font-size: 0.8rem;
+    }
+    .is-stage .format-progress {
+        right: 1rem;
+        bottom: 0.75rem;
+        left: 1rem;
+    }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+    .is-stage .format-points {
+        display: none;
+    }
+    .is-stage .format-sticker {
+        bottom: 3.5rem;
     }
 }
 </style>
