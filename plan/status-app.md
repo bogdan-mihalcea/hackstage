@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 16:42
+Actualizat: sâm. 12 dec., 16:51
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -40,11 +40,12 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 - 16:28–16:36 · **Prima traversare în aplicație pe server real** (simulator, tunelul de pe Mac-ul lui M; accesul tastat în ecranul de acces din `~/.config/seed-tunnel/credentials.txt`, fără să fie afișat). A trecut: acces („Conectat”) → `GET /api/songs` → lotul (6/6, cu postere, „AI simulat”) → clipul (MP4 redat) → `POST /api/variants/2/approve` → kitul `MSLFWYK3YQ` cu QR → „Deschide kitul aici” → invitația fără campanie (clipul artistului, eticheta AI) → fragmentul audio → filmare de 5 s din galerie → `POST /api/k/MSLFWYK3YQ/fan-clips` → `fan_clip_id` 3, `gata` în ~3 s → „Clipul tău e gata” (versuri și „Montaj asistat de AI” în imagine) → acordul (`PUT consent` 200) → „Salvează în Poze” (`POST saved` 200) → „Gata”. Corectura în cuvinte: `POST /api/variants/4/correct` cu „Mută versurile sus” → „Ce am înțeles” („Versurile: jos → sus”), v2 randat și redat. Nicio diferență de formă față de fixture-uri pe acest drum. Neprobat încă pe server: concursul și TikTok din aplicație (vezi bugurile), „Distribuie”, camera, telefonul.
 - 16:35 · Eticheta de sub clipul fanului e mereu „Montaj asistat de AI” (db92874, pe `main`); înainte prelua eticheta kitului.
+- 16:46–16:50 · Pe piesa reală („Jackpot”, The Motans), simulator, serverul lui M: lista pieselor și lotul (6/6) apar; kitul cu campanie `KMZLD75UZA` → invitația cu premiul și clipul artistului → filmare din galerie → `fan_clip_id` 8, `gata` → „Salvează în Poze” → cardul „Intră în concurs” → ecranul „Concurs” (campania reală, `#seedfest`) → „Conectează TikTok”: `POST /api/fan-clips/8/tiktok/connect` 200 cu `{ url }` → foaia de autentificare → `GET /tiktok/start` 302 → pagina „Log in to TikTok”. Oprit aici: login-ul cere contul TikTok al lui M. Neprobat din aplicație: întoarcerea pe `seed://tiktok-conectat`, lista postărilor, înscrierea.
 
 ## În lucru
 - A3 · comutator de server în ecranul de acces („Principal” = tunelul lui W, „Rezervă” = tunelul lui M), cu accesul păstrat separat pe fiecare server; Sol, `xhigh` (zonă de acces), pornit 16:42. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3A6ac35737-fb52-4bd8-a0ea-bc92e3e34283`. De ce: telefonul și build-ul Release pot trece de pe un server pe altul fără editări de cod, iar serverul de demo nu e încă hotărât.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
-- Proba concursului pe server real (invitație cu campanie → „Intră în concurs” → „Conectează TikTok” → lista → înscriere): așteaptă de la orchestratorul de server un kit cu campanie și materiale reale; cerut la 16:36 în thread-ul „Produsul real și pitch-ul demo”.
+- Proba concursului pe server real: ajunsă la pagina de login TikTok (16:50); restul (login, listă, înscriere) cere contul TikTok al lui M, pe simulator sau pe telefon.
 - Partea de server a lui M (kitul, clipul fanului, campaniile, TikTok) are de acum fișierul ei: `plan/status-kit.md`, scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”.
 
 ## Urmează (în ordine)
@@ -59,6 +60,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 
 ## Buguri și riscuri cunoscute
+- 16:49 · **Capcană de demo:** în foaia de autentificare, înaintea login-ului TikTok apare pagina de avertizare ngrok (`ERR_NGROK_6024`, „You are about to visit…”, butonul „Visit Site”), fiindcă browserul nu poate trimite antetul `ngrok-skip-browser-warning`. Apare la orice tunel ngrok gratuit, deci și la al lui W. De probat: dacă, după un „Visit Site” făcut o dată în Safari pe telefon, pagina nu mai apare în foaia aplicației.
+- 16:35 · Reparat pe server (M): testele nu mai scriu în stocarea reală; `demoKit001` rămâne stricat, se folosește `KMZLD75UZA`.
 - Pe invitație, banda estompată de sub bara de navigare nu ține toată lățimea când derulezi (se oprește la marginile conținutului). Cosmetic.
 - 15:12 · PHP-ul din Yerd (global, pe Mac-ul lui M) avea `upload_max_filesize` 2M: filmările de pe iPhone ar fi fost refuzate. L-am pus pe 200M și `post_max_size` pe 210M (înainte: 40M). Pe serverul lui W (Herd) trebuie făcut la fel.
 - În build-ul de dezvoltare, butonul plutitor Expo („Tools”) stă peste elementul din dreapta barei („Gata” pe clipul fanului). Pe simulator l-am ascuns la 14:57 din meniul de dezvoltare („Tools button”: oprit; meniul se deschide în continuare cu Ctrl+Cmd+Z). Pe telefon se poate ascunde la fel; în build-ul Release nu există.
