@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class RenderFanClip implements ShouldQueue
@@ -87,12 +88,18 @@ class RenderFanClip implements ShouldQueue
 
     private function markFailed(FanClip $fanClip, string $message): void
     {
-        $fanClip->forceFill([
-            'status' => 'eroare',
-            'error' => trim($message) !== ''
-                ? $message
-                : 'Nu am putut monta clipul. Filmarea rămâne pe telefon pentru o nouă încercare.',
-        ])->save();
+        // The fan sees `error` as it is. Only messages about their own footage pass;
+        // FFmpeg output and server paths go to the log.
+        $forFan = [
+            'Fișierul nu conține o filmare video.',
+            'Filmarea are sub 3 secunde. Filmează puțin mai mult.',
+        ];
+        if (! in_array($message, $forFan, true)) {
+            Log::warning('Fan clip render failed', ['fan_clip_id' => $fanClip->id, 'detail' => $message]);
+            $message = 'Nu am putut monta clipul. Filmarea rămâne pe telefon pentru o nouă încercare.';
+        }
+
+        $fanClip->forceFill(['status' => 'eroare', 'error' => $message])->save();
     }
 
     private function relativePath(string $absolutePath): string

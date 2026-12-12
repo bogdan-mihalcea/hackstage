@@ -291,7 +291,7 @@ it('sets and clears consent, counts saves, and counts kit share taps', function 
         ->and(FanClip::query()->findOrFail($clipId)->saved_count)->toBe(2);
 });
 
-it('marks a renderer failure as final with its Romanian message', function () {
+it('marks a renderer failure as final without leaking server details to the fan', function () {
     Queue::fake();
     fanClipOpenKit($this->fanClipKit, 'fan-A');
     $payload = fanClipCreateUpload($this->fanClipKit, 'fan-A', (string) Str::uuid(), $this->fanClipVideoPath)->assertOk()->json();
@@ -302,7 +302,7 @@ it('marks a renderer failure as final with its Romanian message', function () {
     $status = $this->withHeader('X-Fan-Key', 'fan-A')->getJson('/api/fan-clips/'.$payload['fan_clip_id'])
         ->assertOk()->json();
     expect($status['status'])->toBe('eroare')
-        ->and($status['message'])->toBe('Fișierul pentru fragmentul audio nu există sau nu poate fi citit.');
+        ->and($status['message'])->toBe('Nu am putut monta clipul. Filmarea rămâne pe telefon pentru o nouă încercare.');
 });
 
 it('marks an unhandled queue failure final with a Romanian fallback message', function () {
