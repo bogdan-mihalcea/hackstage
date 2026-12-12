@@ -53,16 +53,17 @@ class StoreStudioSong
         'labels.*.max' => 'Eticheta poate avea cel mult 255 de caractere.',
     ];
 
-    public function store(array $data): Song
+    public function store(array $data, bool $isStage = false): Song
     {
         $directory = null;
         try {
-            return DB::transaction(function () use ($data, &$directory): Song {
+            return DB::transaction(function () use ($data, $isStage, &$directory): Song {
                 $song = Song::query()->create([
                     'title' => $data['title'],
                     'artist' => $data['artist'],
                     'audio_path' => '',
                     'status' => 'nou',
+                    'is_stage' => $isStage,
                 ]);
                 $directory = "songs/{$song->id}";
                 if (isset($data['audio'])) {
