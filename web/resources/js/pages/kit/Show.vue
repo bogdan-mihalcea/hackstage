@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { KitApiError, kitApi, type Kit, type Upload } from './api';
+import CampaignCard from './CampaignCard.vue';
+import {
+    KitApiError,
+    kitApi,
+    type ClipStatus,
+    type Kit,
+    type Upload,
+} from './api';
 
 const props = defineProps<{ token: string; fromQr: boolean }>();
 
@@ -18,6 +25,7 @@ type State =
           file: File;
           warning: string | null;
           consent: boolean;
+          status: ClipStatus;
       }
     | {
           step: 'error';
@@ -31,6 +39,7 @@ const flow = ref<HTMLElement>();
 const resultNotice = ref('');
 const savingConsent = ref(false);
 const exporting = ref(false);
+const tiktokReturn = ref<'conectat' | 'esec'>();
 const fanKeyStorage = 'seed.fanKey';
 const clipStorage = 'seed.fanClip.' + props.token;
 const lifetime = new AbortController();
@@ -90,6 +99,14 @@ async function openKit() {
 }
 
 onMounted(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get('tiktok');
+    if (result === 'conectat' || result === 'esec') {
+        tiktokReturn.value = result;
+        url.searchParams.delete('tiktok');
+        window.history.replaceState(window.history.state, '', url);
+    }
+
     const key = readLocal(fanKeyStorage) || crypto.randomUUID();
     writeLocal(fanKeyStorage, key);
     api = kitApi(props.token, key, lifetime.signal);
@@ -230,6 +247,7 @@ async function checkClip() {
                 file: new File([blob], 'seed-clip.mp4', { type: 'video/mp4' }),
                 warning: clip.warning,
                 consent: clip.display_consent,
+                status: clip,
             };
             await nextTick();
             flow.value?.focus({ preventScroll: true });
@@ -277,6 +295,7 @@ function startOver(notice?: string) {
     if (state.value.step === 'ready') URL.revokeObjectURL(state.value.url);
     draft = undefined;
     resultNotice.value = '';
+    tiktokReturn.value = undefined;
     writeLocal(clipStorage, null);
     state.value = { step: 'invite', notice };
 }
@@ -476,6 +495,15 @@ async function exportClip(action: 'save' | 'share') {
                             Distribuie
                         </button>
                     </div>
+                    <CampaignCard
+                        v-if="kit?.campaign"
+                        :key="state.id"
+                        :campaign="kit.campaign"
+                        :clip-id="state.id"
+                        :status="state.status"
+                        :tiktok-return="tiktokReturn"
+                        :api="api"
+                    />
                     <label
                         class="mt-5 flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-relaxed"
                     >
@@ -576,8 +604,11 @@ async function exportClip(action: 'save' | 'share') {
                         {{ kit.campaign.hashtag }}
                     </p>
                     <p class="mt-3 text-sm leading-relaxed text-muted">
-                        Înscrierea în concurs se face din aplicația Seed, cu
-                        contul TikTok.
+                        {{
+                            kit.campaign.entry_open
+                                ? 'După ce clipul e gata, te poți înscrie aici cu contul TikTok.'
+                                : 'Înscrierile s-au închis.'
+                        }}
                     </p>
                 </aside>
 
