@@ -888,6 +888,7 @@ class RenderPlan
         $shotLabels = [];
         $inputIndex = 0;
         $expectedStart = 0.0;
+        $stillShotIndex = 0;
 
         foreach (array_values($shots) as $shotIndex => $shot) {
             if (! is_array($shot) || ! is_numeric($shot['duration'] ?? null) || (float) $shot['duration'] <= 0) {
@@ -911,8 +912,9 @@ class RenderPlan
             }
 
             $extension = strtolower(pathinfo($footagePath, PATHINFO_EXTENSION));
+            $isStillImage = in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true);
 
-            if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            if ($isStillImage) {
                 if (@getimagesize($footagePath) === false) {
                     throw new RenderFailed('Unul dintre cadrele video nu este valid.');
                 }
@@ -926,19 +928,44 @@ class RenderPlan
 
             $shotLabel = 'shot'.$shotIndex;
             $shotLabels[] = '['.$shotLabel.']';
-            $filters[] = sprintf(
-                '[%d:v]scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,fps=%d,setsar=1,trim=duration=%s,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%s,trim=duration=%s,setpts=PTS-STARTPTS[%s]',
-                $inputIndex,
-                self::WIDTH,
-                self::HEIGHT,
-                self::WIDTH,
-                self::HEIGHT,
-                self::FPS,
-                $this->seconds($shotDuration),
-                $this->seconds($shotDuration),
-                $this->seconds($shotDuration),
-                $shotLabel,
-            );
+
+            if ($isStillImage && (bool) config('video.still_motion', true)) {
+                $progress = 'min(max(t/'.$this->seconds($shotDuration).',0),1)';
+                $easedProgress = '(0.5-0.5*cos(PI*'.$progress.'))';
+                $zoom = $stillShotIndex % 2 === 0
+                    ? '(1+0.05*'.$easedProgress.')'
+                    : '(1.05-0.05*'.$easedProgress.')';
+                $filters[] = sprintf(
+                    '[%d:v]scale=w=\'trunc(%d*%s/2)*2\':h=\'trunc(%d*%s/2)*2\':force_original_aspect_ratio=increase:flags=bilinear:eval=frame,crop=%d:%d:x=\'(in_w-out_w)/2\':y=\'(in_h-out_h)/2\',fps=%d,setsar=1,trim=duration=%s,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%s,trim=duration=%s,setpts=PTS-STARTPTS[%s]',
+                    $inputIndex,
+                    self::WIDTH,
+                    $zoom,
+                    self::HEIGHT,
+                    $zoom,
+                    self::WIDTH,
+                    self::HEIGHT,
+                    self::FPS,
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $shotLabel,
+                );
+                $stillShotIndex++;
+            } else {
+                $filters[] = sprintf(
+                    '[%d:v]scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d,fps=%d,setsar=1,trim=duration=%s,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=%s,trim=duration=%s,setpts=PTS-STARTPTS[%s]',
+                    $inputIndex,
+                    self::WIDTH,
+                    self::HEIGHT,
+                    self::WIDTH,
+                    self::HEIGHT,
+                    self::FPS,
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $this->seconds($shotDuration),
+                    $shotLabel,
+                );
+            }
 
             $inputIndex++;
             $expectedStart += $shotDuration;
@@ -962,7 +989,7 @@ class RenderPlan
         $currentVideo = 'labelled';
 
         foreach ($textOverlays as $overlayIndex => $overlay) {
-            array_push($arguments, '-loop', '1', '-framerate', (string) self::FPS, '-i', $overlay['path']);
+            array_push($arguments, '-loop', '1', '-framerate', '1', '-i', $overlay['path']);
             $overlayInput = $inputIndex++;
             $nextVideo = 'text'.$overlayIndex;
             $filters[] = sprintf(
@@ -1003,7 +1030,7 @@ class RenderPlan
             '-map', '[videoout]',
             '-map', $audioInput.':a:0',
             '-c:v', 'libx264',
-            '-preset', 'veryfast',
+            '-preset', 'superfast',
             '-crf', '23',
             '-pix_fmt', 'yuv420p',
             '-r', (string) self::FPS,
