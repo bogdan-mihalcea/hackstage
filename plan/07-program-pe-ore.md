@@ -8,7 +8,7 @@ Două piste, în paralel de la 10:00:
 - **W** (web și server): Laravel, coada, FFmpeg, AI-ul, API-ul JSON, studioul web;
 - **M** (mobil): aplicația React Native, fixture-urile, build-urile, telefoanele (vezi [10-aplicatia-mobila.md](10-aplicatia-mobila.md)).
 
-Asistenții AI de cod lucrează cu amândoi, în repository-ul inițializat la startul evenimentului.
+Asistenții AI de cod lucrează cu amândoi, în repository-ul comun (monorepo: `web/`, `app/`, `plan/`).
 
 **Regula de aur:** la fiecare punct de control, ori merge **în aplicație, pe telefon**, ori tăiem din scop. Nu „mai încercăm puțin”.
 
@@ -39,7 +39,7 @@ Asistenții AI de cod lucrează cu amândoi, în repository-ul inițializat la s
 
 | W | M |
 |---|---|
-| Repository nou; Laravel + Inertia + Vue + Tailwind; baza de date; **link HTTPS stabil, cu parolă**, pe hostingul pe care îl vom preda; ruta `/api/ping`; piesa, LRC-ul și imaginile autorizate urcate pe server; licența fontului | În același repository, dosarul `mobile/`: proiect Expo din șablonul public, cu **toate modulele native** din [10](10-aplicatia-mobila.md), inclusiv selectorul video al sistemului; camera configurată fără microfon; **pornește imediat build-urile locale** pe iPhone și pe Android (merg în fundal); începe cele 5 fixture-uri |
+| În `web/`: Laravel + Inertia + Vue + Tailwind; baza de date; **link HTTPS stabil, cu parolă**, pe hostingul pe care îl vom preda; ruta `/api/ping`; piesa, LRC-ul și imaginile autorizate urcate pe server; licența fontului | În același repository, dosarul `app/`: proiect Expo din șablonul public, cu **toate modulele native** din [10](10-aplicatia-mobila.md), inclusiv selectorul video al sistemului; camera configurată fără microfon; **pornește imediat build-urile locale** pe iPhone și pe Android (merg în fundal); începe cele 5 fixture-uri |
 
 - Un tunel de pe laptop e acceptabil doar ca ajutor de construcție.
 - Pentru identitate folosim numele „Seed” în text sau desenăm logo-ul și iconița aplicației în intervalul de construcție.

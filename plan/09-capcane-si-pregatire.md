@@ -16,7 +16,7 @@
 - [ ] Pe laptopuri: PHP 8.4+, Composer, Node 22.13 sau mai nou (cerut de Expo SDK 58), MySQL, FFmpeg 6.1+ și `ffprobe`, Python 3.11 + `uv`.
 - [ ] Doar pentru nivelul 2: modelul Whisper large-v3-turbo, descărcat dinainte.
 - [ ] Telefoanele de test: un iPhone și un Android, declarate la confirmarea echipei, încărcate, cu căști și cu date mobile.
-- [ ] **Dosarul de lucru:** inițializăm repository-ul la startul evenimentului.
+- [x] **Dosarul de lucru:** repository-ul privat e creat, doar cu planul în `plan/`. Dosarele `web/` și `app/` se creează de la 10:00.
 
 **În seara de 11 decembrie, pentru aplicația mobilă (unelte și conturi, nu cod):**
 - [ ] Xcode cu platforma iOS, uneltele din linia de comandă și CocoaPods. Apple ID-ul e adăugat în Xcode; echipa personală gratuită ajunge pentru telefonul nostru.

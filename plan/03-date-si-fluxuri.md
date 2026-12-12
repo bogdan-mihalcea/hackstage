@@ -6,7 +6,7 @@
 |---|---|---|
 | Backend | Laravel 13, coada în baza de date | 2 workeri: unul doar pe `priority`, al doilea pe `priority,default`; timpii de expirare sunt la „Joburile” |
 | Studioul web | Inertia + Vue 3 + TypeScript, Tailwind 4 | SSR opțional; pagini puține |
-| Aplicația mobilă | React Native cu Expo + TypeScript, în dosarul `mobile/` | Același repository; demo-ul se face în ea (vezi [10](10-aplicatia-mobila.md)) |
+| Aplicația mobilă | React Native cu Expo + TypeScript, în dosarul `app/` | Același repository; demo-ul se face în ea (vezi [10](10-aplicatia-mobila.md)) |
 | API pentru aplicație | Rute JSON sub `/api`, în Laravel | Subțiri, peste aceleași acțiuni și joburi ca paginile Inertia; le scrie W |
 | Baza de date | MySQL (SQLite merge la nevoie) | |
 | Video | FFmpeg 6.1+ | Poate să nu aibă libass: versurile se desenează ca PNG-uri |
@@ -282,7 +282,7 @@ Primul RenderVersion din lot merge pe `priority`, ca pe ecran să apară repede 
 
 ## Ce intră în repository și ce nu
 
-- **Un singur repository:** aplicația Laravel la rădăcină și aplicația mobilă în `mobile/`.
+- **Un singur repository (monorepo):** aplicația Laravel în `web/`, aplicația mobilă în `app/`, planul în `plan/`.
 - **Intră:** codul scris la eveniment, migrațiile, fixture-urile, un README cu instalarea și cu pașii de build pentru Android și iOS, lista de biblioteci și licențe (web și mobil), piesa și imaginile proprii ale demo-ului (dacă avem dreptul să le redistribuim).
 - **Nu intră:** fișierele generate (MP4, postere, filmările fanilor, APK-ul și celelalte build-uri), cheile API (`.env`), cheia de semnare a aplicației, parola de acces la demo, materialele sau accesele confidențiale primite de la organizator ori parteneri. Vezi predarea în [09-capcane-si-pregatire.md](09-capcane-si-pregatire.md).
 - La finalul evenimentului ștergem de pe server filmările de test ale kitului, exporturile lor, posterele și înregistrările `fan_clips` aferente. Prototipul rămâne funcțional pe piesa și imaginile autorizate. Înregistrarea demonstrativă predată se face separat, cu obiectul filmat de echipă și materiale autorizate pentru păstrare și promovare.

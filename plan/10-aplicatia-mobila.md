@@ -36,7 +36,7 @@ Regula: **fiecare ecran are un singur proprietar** până când drumul demo-ului
 | Ce | Alegere | De reținut |
 |---|---|---|
 | Baza | Expo + React Native + TypeScript | SDK-ul stabil curent. Pe 11 decembrie documentația Expo indica SDK 58, care cere Node 22.13 sau mai nou (verificat în documentație); confirmăm la 10:00. |
-| Proiectul | dosarul `mobile/`, în același repository | Creat la 10:00, din șablonul public `create-expo-app` (Art. 5.2). |
+| Proiectul | dosarul `app/`, în același repository | Creat la 10:00, din șablonul public `create-expo-app` (Art. 5.2). |
 | Build-ul | build local de dezvoltare, pe ambele telefoane | Expo Go are și cameră, dar configurarea de permisiuni a Seed (fără microfon) se dovedește doar pe build-ul nostru. |
 | Navigarea | Expo Router | Ecrane puține. |
 | Camera și scanarea QR | `expo-camera` | Filmare fără sunet și scanare. Fără VisionCamera la nivelul 1. |
@@ -70,7 +70,7 @@ M scrie la eveniment, din contract, cinci fixture-uri. Le începe la 10:00 și l
 - Build-ul de dezvoltare are un comutator „date de probă / server”. Așa ecranele se construiesc înainte ca rutele să existe.
 - La fiecare punct de control, un fixture iese și intră ruta reală.
 - W folosește aceleași fixture-uri ca model pentru răspunsuri.
-- Tipurile TypeScript ale răspunsurilor stau într-un singur fișier din `mobile/`. Fără pachet comun cu web-ul la nivelul 1.
+- Tipurile TypeScript ale răspunsurilor stau într-un singur fișier din `app/`. Fără pachet comun cu web-ul la nivelul 1.
 
 ## Accesul și rolurile
 
