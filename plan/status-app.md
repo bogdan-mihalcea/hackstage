@@ -23,10 +23,11 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## În lucru
 - T12 · camera din aplicație (`/fan/kit/[token]/camera`): pregătirea piesei, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere — Luna, worktree, pornit 12:40 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Ac8ed5308-c71e-4382-88aa-cdf4637627ec`
+- T13 · fontul de titluri Bricolage Grotesque (ca pe web, încărcat la rulare, fără build nou) și patru defecte mici de interfață — Luna, worktree, pornit 12:45 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Aaf5d9042-9a94-4574-b3a3-4c7383620c7b`
 
 ## Urmează (în ordine)
 1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
-2. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
+2. Trecerea de design cu skillul `apple-design`, cu indicii din web.
 3. Build-ul Release pentru demo, pe ambele iPhone-uri.
 
 ## Ce aștept de la oameni
