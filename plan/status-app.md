@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 11:35
+Actualizat: sâm. 12 dec., 11:50
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -11,15 +11,18 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T2 · `app/src/api/types.ts` + 15 fixture-uri JSON în `app/src/fixtures/` (cele 5 scenarii din `plan/10`), pe `main` (61c646b). Verificat: JSON valid, `tsc` trece. Numele nefixate de `plan/03` sunt în `app/src/fixtures/README.md`, de confirmat cu W.
 - T1 · module native, permisiuni fără microfon (verificat în `Info.plist`), build de dezvoltare pe simulatorul „iPhone 18 Pro” (b0574c4, 55dd8d9). Build-ul pe telefonul fizic: nefăcut, lipsește certificatul de semnare.
 - T3 · accesul la demo, clientul API cu comutatorul „date de probă / server”, ecranul rolului cu ping, lista pieselor (eacc964, a268437, b3fe016), după consultul Astra. Verificat pe simulator, pe date de probă: acces → rol → piese → lot (provizoriu) → înapoi. Pe serverul real (tunelul ngrok), verificat pe simulator la 11:30: parolă greșită → „Cod de acces greșit”; acces corect → ecranul rolului cu „Server: conectat · ora”.
+- T6 · ecranul lotului (b83825a): carduri, stări, polling la 2 s, timpii lotului, „Aprobă”, „Generează alt lot”. Verificat pe simulator, pe date de probă: lotul pe jumătate randat trece singur la cel randat; „Generează alt lot” reia secvența.
 
 ## În lucru
-- T6 · ecranul lotului pe date de probă (carduri, stări, polling la 2 s, timpii lotului, „Aprobă”, „Generează alt lot”) — Luna, checkout comun, pornit 11:27, comite local fără push — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A534cc51b-dddc-4940-93d8-a4ac92b0d37c`
+- T7 · ecranul clipului: player, pastile de versiuni, „De ce acest fragment”, „Ce am înțeles”, „Compoziția”, corectura cu cipuri și `request_id` păstrat, „Aprobă vN” — Luna, checkout comun, pornit 11:48, comite local fără push — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A21e070f4-c9f6-4778-8873-a22940726b7f`
+- T8 · ecranul kitului cu QR, „Copiază linkul”, „Deschide kitul pe acest telefon” — Luna, worktree, pornit 11:48 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Ab055f322-b165-4153-b58b-bd685abf5179`
 
 ## Urmează (în ordine)
 2. T4 · Ecranul de probă: captura locală fără sunet + piesa, trimiterea prin ruta de probă a lui W, salvarea în galerie, selectorul de sistem (decizia 13:30).
 3. T5 · Redarea unui MP4 de pe server cu antetul de acces și derulare (controlul 12:30); rezerva: descărcare în cache.
-4. T7 · Ecranul clipului: player, pastile de versiuni, „De ce acest fragment”, „Ce am înțeles”, „Compoziția”, corectura cu cipuri, „Aprobă”.
-5. T8 · Ecranul kitului cu QR.
+4. T9 · Fanul: „Scanează un kit” (cameră, doar pe telefon), invitația, deschiderea kitului cu cheia de fan.
+5. T10 · Fanul: captura cu piesa, trimiterea cu progres și reluare, „Clipul tău e gata”, salvarea în galerie (cere telefonul fizic și ruta lui W).
+6. Fontul Bricolage Grotesque; trecerea de design cu skillul `apple-design`.
 
 ## Ce aștept de la oameni
 - Linkul HTTPS stabil al serverului (de la W) și utilizatorul + parola de hosting (se tastează pe telefon, nu intră în repo).
