@@ -1,7 +1,17 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
     variant: 'pov' | 'mesaj' | 'tranzitie';
 }>();
+
+const imageSources = {
+    pov: '/images/landing/clip-pov.webp',
+    mesaj: '/images/landing/clip-mesaj.webp',
+    tranzitie: '/images/landing/clip-tranzitie.webp',
+} as const;
+
+function hideFailedImage(event: Event) {
+    (event.currentTarget as HTMLImageElement).hidden = true;
+}
 </script>
 
 <template>
@@ -16,38 +26,58 @@ defineProps<{
                 class="footage absolute inset-0"
                 :class="`footage-${variant}`"
             ></div>
+            <img
+                :src="imageSources[props.variant]"
+                alt=""
+                decoding="async"
+                class="phone-image absolute inset-0 h-full w-full object-cover"
+                @error="hideFailedImage"
+            />
+            <template v-if="variant === 'tranzitie'">
+                <img
+                    src="/images/landing/festival-crowd.webp"
+                    alt=""
+                    decoding="async"
+                    class="crowd-image absolute inset-0 h-full w-full object-cover"
+                    @error="hideFailedImage"
+                />
+                <div class="transition-cut absolute inset-0"></div>
+            </template>
+            <div class="legibility-overlay absolute inset-0"></div>
             <div
-                class="absolute inset-x-1.5 top-2 text-center text-[4.6cqw] leading-none font-semibold text-white/90"
+                class="absolute inset-x-1.5 top-2 z-10 text-center text-[4.6cqw] leading-none font-semibold text-white/90"
             >
-                Montaj asistat de AI
+                Conține imagini generate cu AI
             </div>
 
             <template v-if="variant === 'pov'">
                 <p
-                    class="absolute inset-x-1.5 top-[14%] rounded-md bg-white px-1.5 py-1 text-[5.4cqw] leading-tight font-bold text-[#191324]"
+                    class="absolute inset-x-1.5 top-[14%] z-10 rounded-md bg-white px-1.5 py-1 text-[5.4cqw] leading-tight font-bold text-[#191324]"
                 >
                     POV: am plecat fără să spunem cuiva
                 </p>
                 <p
-                    class="absolute inset-x-[15%] top-[64%] text-center font-display text-[7.4cqw] leading-tight font-extrabold"
+                    class="absolute inset-x-[15%] top-[64%] z-10 text-center font-display text-[7.4cqw] leading-tight font-extrabold"
                 >
-                    <span class="text-white/45">Toată gașca-n</span>
-                    <span class="text-white"> mașină,</span>
-                    <span class="text-white/45"> geamurile jos</span>
+                    <span class="lyric-word">Toată</span>
+                    <span class="lyric-word">gașca-n</span>
+                    <span class="lyric-word is-bright">mașină,</span>
+                    <span class="lyric-word">geamurile</span>
+                    <span class="lyric-word">jos</span>
                 </p>
             </template>
 
             <template v-else-if="variant === 'mesaj'">
                 <div
-                    class="absolute inset-x-1.5 top-[47%] flex flex-col items-end"
+                    class="absolute inset-x-1.5 top-[47%] z-10 flex flex-col items-end"
                 >
                     <p
-                        class="max-w-[90%] rounded-xl rounded-br-sm bg-[#0a84ff] px-2 py-1.5 text-[6.2cqw] leading-tight font-medium text-white"
+                        class="bubble max-w-[90%] rounded-xl rounded-br-sm bg-[#0a84ff] px-2 py-1.5 text-[6.2cqw] leading-tight font-medium text-white"
                     >
                         Hai să mai fugim o dată așa.
                     </p>
                     <span
-                        class="mt-1 flex items-center gap-1 text-[5cqw] font-semibold text-white/75"
+                        class="unsent mt-1 flex items-center gap-1 text-[5cqw] font-semibold text-white/75"
                     >
                         Netrimis <span class="text-red-400">!</span>
                     </span>
@@ -98,5 +128,38 @@ defineProps<{
         #f5d378 49.5% 50.5%,
         #533d70 50.8% 100%
     );
+}
+
+.phone-image,
+.crowd-image {
+    z-index: 1;
+}
+
+.crowd-image {
+    clip-path: polygon(45% 48%, 100% 0, 100% 100%, 0 100%);
+}
+
+.transition-cut {
+    z-index: 2;
+    clip-path: polygon(44.4% 48%, 100% -0.6%, 100% 0.6%, 45.6% 48%);
+    background: rgb(255 255 255 / 0.8);
+}
+
+.legibility-overlay {
+    z-index: 3;
+    background: linear-gradient(
+        180deg,
+        rgb(0 0 0 / 0.45) 0%,
+        transparent 38%,
+        rgb(0 0 0 / 0.6) 100%
+    );
+}
+
+.lyric-word {
+    color: rgb(255 255 255 / 0.45);
+}
+
+.lyric-word.is-bright {
+    color: white;
 }
 </style>

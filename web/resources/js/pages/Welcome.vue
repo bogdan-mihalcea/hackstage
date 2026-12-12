@@ -86,7 +86,7 @@ const subtitle =
                     </div>
                     <figcaption class="mt-5 text-sm leading-relaxed text-muted">
                         Ilustrație a celor trei formate: Scenă POV · Mesaj
-                        netrimis · Tranziție pe accent
+                        netrimis · Tranziție pe accent. Imagini generate cu AI.
                     </figcaption>
                 </figure>
             </section>
