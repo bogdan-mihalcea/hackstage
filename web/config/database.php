@@ -38,10 +38,12 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 15000),
             'journal_mode' => env('DB_JOURNAL_MODE', 'WAL'),
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // A deferred transaction that reads and then writes fails at once with
+            // "database is locked" when a worker writes in between; immediate ones wait.
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

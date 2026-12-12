@@ -18,6 +18,18 @@ class FragmentsFromAi
             return null;
         }
 
+        // The chorus may reuse the line right before it: that line belongs to the chorus, not the verse.
+        $lineIds = array_column(array_filter($fragments, 'is_array'), 'line_ids', 'kind');
+        if (is_array($lineIds['vers'] ?? null) && is_array($lineIds['refren'] ?? null)) {
+            $verseOnly = array_values(array_diff($lineIds['vers'], $lineIds['refren']));
+            foreach ($fragments as &$fragment) {
+                if (is_array($fragment) && ($fragment['kind'] ?? null) === 'vers' && $verseOnly !== []) {
+                    $fragment['line_ids'] = $verseOnly;
+                }
+            }
+            unset($fragment);
+        }
+
         $lyrics = array_values($song->lyrics ?? []);
         $positions = array_flip(array_column($lyrics, 'id'));
         $footageIds = $song->loadMissing('footages')->footages->modelKeys();

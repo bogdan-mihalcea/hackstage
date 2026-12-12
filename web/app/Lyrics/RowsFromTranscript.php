@@ -230,7 +230,15 @@ class RowsFromTranscript
         }
 
         if ($refrain !== []) {
-            return $refrain;
+            // A pre-chorus comes back too, but less often than the hook: keep the lines repeated most.
+            $marked = array_keys($refrain);
+            $repeats = [];
+            foreach ($marked as $i) {
+                $repeats[$i] = count(array_filter($marked, fn (int $j) => $this->similarRows($texts[$i], $texts[$j])));
+            }
+            $threshold = max(2, 0.6 * max($repeats));
+
+            return array_filter($refrain, fn (int $i) => $repeats[$i] >= $threshold, ARRAY_FILTER_USE_KEY);
         }
 
         $words = array_map(fn (string $text) => explode(' ', $text), $texts);

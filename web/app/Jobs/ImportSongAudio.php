@@ -79,8 +79,9 @@ class ImportSongAudio implements ShouldQueue
                     'searched' => $resolved['source'] !== 'youtube',
                 ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             ];
-            $title = $this->metadataText($resolved['title'] ?? null, $metadata['track'] ?? null, $videoTitle);
-            $artist = $this->metadataText($resolved['artist'] ?? null, $metadata['artist'] ?? null, $channel);
+            [$namedArtist, $namedTitle] = $this->fromVideoTitle($videoTitle);
+            $title = $this->metadataText($resolved['title'] ?? null, $metadata['track'] ?? null, $namedTitle, $videoTitle);
+            $artist = $this->metadataText($resolved['artist'] ?? null, $metadata['artist'] ?? null, $namedArtist, $channel);
             if ($this->fillTitle && $title !== null) {
                 $updates['title'] = Str::limit($title, 255, '');
             }
@@ -206,6 +207,21 @@ class ImportSongAudio implements ShouldQueue
             $updates['audio_path'] = '';
         }
         $this->pendingSong()->update($updates);
+    }
+
+    /**
+     * Music videos are named "Artist - Title | Videoclip Oficial"; the lyrics search needs them apart.
+     *
+     * @return array{?string, ?string}
+     */
+    private function fromVideoTitle(?string $videoTitle): array
+    {
+        $name = preg_replace('/\s*[\(\[][^\)\]]*[\)\]]|\s*[|•].*$/u', '', (string) $videoTitle);
+        if (! preg_match('/^(.{2,80}?)\s+[-–—]\s+(.{1,120})$/u', trim((string) $name), $parts)) {
+            return [null, null];
+        }
+
+        return [trim($parts[1]), trim($parts[2], " \t\"„”«»")];
     }
 
     private function metadataText(mixed ...$values): ?string
