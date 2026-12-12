@@ -16,9 +16,14 @@ import { theme } from "@/theme";
 const serverSwitchError = "Nu am putut schimba serverul. Încearcă din nou.";
 
 export default function AccessScreen() {
+  const server = useSyncExternalStore(subscribeServer, getServer, getServer);
+  // A second access screen can change servers while this form is offscreen.
+  return <AccessForm key={server.id} server={server} />;
+}
+
+function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
   const router = useRouter();
   const { motiv } = useLocalSearchParams<{ motiv?: string }>();
-  const server = useSyncExternalStore(subscribeServer, getServer, getServer);
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [savedServerId, setSavedServerId] = useState<ServerId | null>(null);
