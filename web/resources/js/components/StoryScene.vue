@@ -595,9 +595,28 @@ onBeforeUnmount(() => mm?.revert());
     .story-scene.is-horizontal :deep(.panel-copy p) {
         margin-top: 0.5rem;
     }
+}
+
+@media (max-width: 639px) {
+    .story-scene.is-horizontal :deep(.story-panel:nth-child(2) .panel-visual) {
+        padding-bottom: 0.375rem;
+    }
+
+    .story-scene.is-horizontal :deep(.clip-groups) {
+        gap: 0.125rem;
+        margin-top: 0.25rem;
+    }
+
+    .story-scene.is-horizontal :deep(.clip-group h4) {
+        margin-bottom: 0.125rem;
+    }
+
+    .story-scene.is-horizontal :deep(.clip-group > .grid) {
+        gap: 0.25rem;
+    }
 
     .story-scene.is-horizontal :deep(.clip-card > div) {
-        width: min(100%, 4.5rem);
+        width: min(100%, 2.5rem);
         margin-inline: auto;
     }
 }

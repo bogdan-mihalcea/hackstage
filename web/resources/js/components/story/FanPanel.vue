@@ -238,6 +238,29 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
     min-height: 100%;
 }
 
+.story-scene.is-horizontal .phone-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.story-scene.is-horizontal .phone-done img {
+    width: auto;
+    height: 60%;
+    max-height: 60%;
+    aspect-ratio: 9 / 16;
+    margin-top: 0.5rem;
+}
+
+.story-scene.is-horizontal .phone-done > span {
+    margin-top: 0.5rem;
+}
+
+.story-scene.is-horizontal .phone-done > p:last-child {
+    margin-top: 0.375rem;
+}
+
 @media (max-width: 375px) and (max-height: 700px) {
     .story-scene.is-horizontal .phone-frame {
         height: min(48svh, 20rem);
