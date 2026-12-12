@@ -44,6 +44,8 @@ class StudioSongImportController extends Controller
         $data['title'] ??= 'Piesă din link';
         $data['artist'] ??= 'Artist necunoscut';
         $song = $store->store($data);
+        // A song taken from a link is released music: only the team may see it.
+        $song->update(['is_stage' => true]);
 
         try {
             ImportSongAudio::dispatch($song->id, $data['link'], $fillTitle, $fillArtist)->onQueue('default');

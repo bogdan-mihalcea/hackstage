@@ -194,6 +194,7 @@ it('imports audio, saves attribution and reaches lyric review through the existi
     expect($song->title)->toBe($typedTitle ?? 'Piesă din link')
         ->and($song->artist)->toBe('Artist necunoscut')
         ->and($song->audio_path)->toBe('')
+        ->and($song->is_stage)->toBeTrue()
         ->and($song->footages()->orderBy('id')->first()->label)->toBe('Apus');
     Storage::disk('local')->assertExists("songs/{$song->id}/lyrics.lrc");
     Http::assertNothingSent();
