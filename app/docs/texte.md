@@ -711,14 +711,18 @@ La eticheta AI a rezultatului, există o diferență de verificat cu W. Ecranul 
 | Concurs · titlu nativ | Lipsește | Concurs | Bara nativă, cu revenire standard. |
 | Concurs · antet | Lipsește | `{partner_name} · {title}`<br>`Premiu: {reward}`<br>`{rules}`<br>`Până pe {date}` | Omit când kitul nu mai este în memorie. |
 | Pasul 1 | Lipsește | Postează clipul pe TikTok | Se marchează cu bifă după înscriere. |
-| Pasul 1 · explicație | Lipsește | Salvează clipul în Poze, apoi postează-l pe TikTok cu `{hashtag}`. | |
-| Pasul 1 · hashtag fără kit | Lipsește | hashtagul concursului | Apare când kitul nu mai este în memorie. |
+| Pasul 1 · partajare | Lipsește | Postează pe TikTok → Pregătesc clipul… | VO: „Deschide foaia de partajare ca să postezi clipul pe TikTok.” |
+| Pasul 1 · explicație | Salvează clipul în Poze, apoi postează-l pe TikTok cu `{hashtag}`. | Alege TikTok în foaia de partajare și lipește hashtagul în descriere.<br>Alege TikTok în foaia de partajare. | A doua variantă apare când campania nu are hashtag. |
+| Pasul 1 · eroare de partajare | Lipsește | Nu pot deschide partajarea. Salvează clipul în Poze și postează-l din TikTok. | |
 | Pasul 1 · copiere | Lipsește | Copiază `{hashtag}` → Copiat | VO: „Copiază hashtagul `{hashtag}` în clipboard.” / „Hashtagul `{hashtag}` a fost copiat.”; anunț: „`{hashtag}` a fost copiat.” |
 | Pasul 2 | Înscrie postarea | Conectează TikTok | Se marchează cu bifă după conectare. |
 | Pasul 2 · acord | — | Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri). | Textul exact al acordului din plan/03. |
 | Pasul 2 · ștergere | — | La finalul evenimentului ștergem contul conectat și înscrierea. | |
 | Pasul 2 · buton | Conectează TikTok → Conectez TikTok… | Conectează TikTok → Deschid TikTok… | VO: „Conectează contul tău TikTok pentru a înscrie o postare la concurs.” / „Deschid TikTok ca să conectezi contul tău.” |
 | Pasul 2 · conectat | Cont TikTok conectat | Cont conectat: `{display_name}` | |
+| Pasul 2 · deconectare | Lipsește | Deconectează contul → Deconectez… | VO: „Deconectează contul TikTok `{display_name}`.” |
+| Pasul 2 · confirmare deconectare | Lipsește | Deconectezi contul TikTok?<br>Seed nu mai citește postările contului `{display_name}`. Poți conecta alt cont.<br>Deconectează · Renunță | |
+| Pasul 2 · eroare la deconectare | Lipsește | Nu am putut deconecta contul. Încearcă din nou. | |
 | Pasul 2 · eroare | — | `{message}` | Mesajul de conectare sau mesajul 409 din listă ori la înscriere. |
 | Pasul 3 | Conectează TikTok | Alege postarea | Se marchează cu bifă după înscriere. |
 | Pasul 3 · fără cont | — | Conectează întâi contul TikTok. | |

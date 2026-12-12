@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
+  Alert,
   AppState,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +15,7 @@ import {
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
+import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -27,6 +29,7 @@ import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
+import { fetchFanClipFile } from "@/fan/clip-file";
 import { recallKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatCampaignEndDate, formatReadTime, formatTikTokVideoMeta } from "@/lib/format";
@@ -37,6 +40,7 @@ type ReadyContest = {
   kind: "ready";
   tiktok: FanClipTikTokAccount | null;
   entry: CampaignEntry | null;
+  videoUrl: string | null;
 };
 
 type ContestState = { kind: "loading" } | { kind: "error"; message: string } | ReadyContest;
@@ -128,8 +132,12 @@ export default function FanContestScreen() {
   const [postUrl, setPostUrl] = useState("");
   const [submissionError, setSubmissionError] = useState<{ method: EntryMethod; message: string } | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [disconnectError, setDisconnectError] = useState<string | null>(null);
+  const [shareUnavailable, setShareUnavailable] = useState(false);
   const [submitting, setSubmitting] = useState<EntryMethod | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [source, setSource] = useState<DataSource | null>(null);
   const focused = useRef(false);
@@ -137,6 +145,9 @@ export default function FanContestScreen() {
   const clipRequest = useRef(0);
   const submitInFlight = useRef(false);
   const connectInFlight = useRef(false);
+  const disconnectInFlight = useRef(false);
+  const shareInFlight = useRef(false);
+  const sharedMetricSent = useRef(false);
   const accessRedirected = useRef(false);
   const previousContest = useRef<ReadyContest | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -181,7 +192,7 @@ export default function FanContestScreen() {
   }, [router]);
 
   const refreshClip = useCallback(async ({ showLoading = false, disconnected = false } = {}) => {
-    if (!mounted.current) return;
+    if (!mounted.current || disconnectInFlight.current) return;
     if (!Number.isSafeInteger(clipId) || clipId < 1) {
       setContestState({ kind: "error", message: "Nu pot deschide înscrierea. Încearcă din nou." });
       return;
@@ -195,7 +206,7 @@ export default function FanContestScreen() {
       if (!mounted.current || requestId !== clipRequest.current) return;
       if (response.status === "gata") {
         const tiktok = disconnected ? null : response.tiktok ?? null;
-        setContestState({ kind: "ready", tiktok, entry: response.entry ?? null });
+        setContestState({ kind: "ready", tiktok, entry: response.entry ?? null, videoUrl: response.video_url });
         if (tiktok) setConnectionError(null);
       } else if (!disconnected) {
         setContestState({
@@ -270,7 +281,7 @@ export default function FanContestScreen() {
   };
 
   const copyHashtag = async () => {
-    if (!campaign) return;
+    if (!campaign?.hashtag) return;
     await Clipboard.setStringAsync(campaign.hashtag);
     if (!mounted.current) return;
     setCopied(true);
@@ -280,9 +291,47 @@ export default function FanContestScreen() {
     copiedTimer.current = setTimeout(() => setCopied(false), 2_000);
   };
 
+  const shareClip = async (videoUrl: string | null) => {
+    if (shareInFlight.current) return;
+    shareInFlight.current = true;
+    setIsSharing(true);
+    setShareUnavailable(false);
+    try {
+      await copyHashtag();
+      if (!videoUrl || !(await Sharing.isAvailableAsync())) {
+        if (mounted.current) setShareUnavailable(true);
+        return;
+      }
+
+      const fanKey = await getFanKey();
+      let localUri: string;
+      try {
+        localUri = await fetchFanClipFile({ id: clipId, videoUrl, fanKey });
+      } catch (error: unknown) {
+        if (!(error instanceof ApiRequestError) || error.status !== 403) throw error;
+        const refreshed = await api.fanClip(clipId, fanKey);
+        if (refreshed.status !== "gata" || !refreshed.video_url) throw error;
+        localUri = await fetchFanClipFile({ id: clipId, videoUrl: refreshed.video_url, fanKey });
+      }
+
+      if (!mounted.current) return;
+      await Sharing.shareAsync(localUri, { mimeType: "video/mp4" });
+      if (token && !sharedMetricSent.current) {
+        sharedMetricSent.current = true;
+        void api.markShared(token).catch(() => undefined);
+      }
+    } catch (error: unknown) {
+      if (!mounted.current) return;
+      if (isAccessError(error)) redirectForAccess();
+      else setShareUnavailable(true);
+    } finally {
+      shareInFlight.current = false;
+      if (mounted.current) setIsSharing(false);
+    }
+  };
+
   const submitEntry = async (body: CampaignEntryRequest) => {
-    if (submitInFlight.current || contestState.kind !== "ready" || !contestState.tiktok) return;
-    const { tiktok } = contestState;
+    if (submitInFlight.current || disconnectInFlight.current || contestState.kind !== "ready" || !contestState.tiktok) return;
     const method = "video_id" in body ? "video_id" : "post_url";
     setSubmissionError(null);
     submitInFlight.current = true;
@@ -292,7 +341,7 @@ export default function FanContestScreen() {
       const entry = await api.submitEntry(clipId, fanKey, body);
       if (!mounted.current) return;
       clipRequest.current += 1;
-      setContestState((state) => ({ kind: "ready", tiktok: state.kind === "ready" ? state.tiktok : tiktok, entry }));
+      setContestState((state) => ({ ...(state.kind === "ready" ? state : contestState), entry }));
       haptics.success();
     } catch (error: unknown) {
       if (!mounted.current) return;
@@ -306,7 +355,7 @@ export default function FanContestScreen() {
   };
 
   const submitFallback = () => {
-    if (submitInFlight.current) return;
+    if (submitInFlight.current || disconnectInFlight.current) return;
     if (isHttpsUrl(postUrl)) {
       void submitEntry({ post_url: postUrl.trim() });
     } else {
@@ -333,6 +382,40 @@ export default function FanContestScreen() {
       connectInFlight.current = false;
       if (mounted.current) setIsConnecting(false);
     }
+  };
+
+  const disconnectTikTok = async () => {
+    if (!mounted.current || disconnectInFlight.current || submitInFlight.current) return;
+    disconnectInFlight.current = true;
+    clipRequest.current += 1;
+    setIsDisconnecting(true);
+    setDisconnectError(null);
+    try {
+      const fanKey = await getFanKey();
+      await api.tiktokDisconnect(clipId, fanKey);
+      if (!mounted.current) return;
+      setConnectionError(null);
+      setSubmissionError(null);
+      setContestState((state) => state.kind === "ready" ? { ...state, tiktok: null } : state);
+    } catch (error: unknown) {
+      if (!mounted.current) return;
+      if (isAccessError(error)) redirectForAccess();
+      else setDisconnectError(displayError(error));
+    } finally {
+      disconnectInFlight.current = false;
+      if (mounted.current) setIsDisconnecting(false);
+    }
+  };
+
+  const confirmDisconnect = (displayName: string) => {
+    Alert.alert(
+      "Deconectezi contul TikTok?",
+      `Seed nu mai citește postările contului ${displayName}. Poți conecta alt cont.`,
+      [
+        { text: "Deconectează", style: "destructive", onPress: () => void disconnectTikTok() },
+        { text: "Renunță", style: "cancel" },
+      ],
+    );
   };
 
   if (!hasAccess) {
@@ -376,9 +459,24 @@ export default function FanContestScreen() {
           ) : (
             <>
               <StepCard number={1} title="Postează clipul pe TikTok" done={contestState.entry !== null}>
+                <Button
+                  accessibilityLabel={isSharing ? undefined : "Deschide foaia de partajare ca să postezi clipul pe TikTok."}
+                  color="pink"
+                  disabled={isSharing}
+                  label={isSharing ? "Pregătesc clipul…" : "Postează pe TikTok"}
+                  onPress={() => void shareClip(contestState.videoUrl)}
+                  variant="filled"
+                />
                 <Text style={styles.bodyText}>
-                  Salvează clipul în Poze, apoi postează-l pe TikTok cu {campaign?.hashtag ?? "hashtagul concursului"}.
+                  {campaign?.hashtag
+                    ? "Alege TikTok în foaia de partajare și lipește hashtagul în descriere."
+                    : "Alege TikTok în foaia de partajare."}
                 </Text>
+                {shareUnavailable ? (
+                  <Text accessibilityRole="alert" style={styles.errorText}>
+                    Nu pot deschide partajarea. Salvează clipul în Poze și postează-l din TikTok.
+                  </Text>
+                ) : null}
                 {campaign?.hashtag ? (
                   <Button
                     accessibilityLabel={copied ? `Hashtagul ${campaign.hashtag} a fost copiat.` : `Copiază hashtagul ${campaign.hashtag} în clipboard.`}
@@ -394,7 +492,20 @@ export default function FanContestScreen() {
                 <Text style={styles.bodyText}>Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri).</Text>
                 <Text style={styles.bodyText}>La finalul evenimentului ștergem contul conectat și înscrierea.</Text>
                 {contestState.tiktok ? (
-                  <Text style={styles.connectedText}>Cont conectat: {contestState.tiktok.display_name}</Text>
+                  <>
+                    <Text style={styles.connectedText}>Cont conectat: {contestState.tiktok.display_name}</Text>
+                    <Button
+                      accessibilityLabel={isDisconnecting ? undefined : `Deconectează contul TikTok ${contestState.tiktok.display_name}.`}
+                      color="neutral"
+                      disabled={isDisconnecting || submitting !== null}
+                      label={isDisconnecting ? "Deconectez…" : "Deconectează contul"}
+                      onPress={() => {
+                        if (contestState.tiktok) confirmDisconnect(contestState.tiktok.display_name);
+                      }}
+                      variant="toned"
+                    />
+                    {disconnectError ? <Text accessibilityRole="alert" style={styles.errorText}>{disconnectError}</Text> : null}
+                  </>
                 ) : (
                   <>
                     {connectionError ? <Text accessibilityRole="alert" style={styles.errorText}>{connectionError}</Text> : null}
@@ -447,7 +558,7 @@ export default function FanContestScreen() {
                               />
                             ))}
                             <EntryButton
-                              disabled={selectedId === null || submitting !== null}
+                              disabled={selectedId === null || submitting !== null || isDisconnecting}
                               sending={submitting === "video_id"}
                               error={submissionError?.method === "video_id" ? submissionError.message : null}
                               onPress={() => {
@@ -501,7 +612,7 @@ export default function FanContestScreen() {
                         />
                         <Text style={styles.bodyText}>Postarea trebuie să fie de pe contul conectat.</Text>
                         <EntryButton
-                          disabled={!isHttpsUrl(postUrl) || submitting !== null}
+                          disabled={!isHttpsUrl(postUrl) || submitting !== null || isDisconnecting}
                           sending={submitting === "post_url"}
                           error={submissionError?.method === "post_url" ? submissionError.message : null}
                           onPress={submitFallback}

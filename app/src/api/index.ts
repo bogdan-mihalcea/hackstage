@@ -301,6 +301,25 @@ export const api = {
     });
   },
 
+  async tiktokDisconnect(clipId: number, fanKey: string): Promise<void> {
+    try {
+      if ((await getSource()) === "fixtures") {
+        const session = fixtureContest;
+        await fixture(undefined);
+        session.tiktok = null;
+        return;
+      }
+      await request<void>(`/api/fan-clips/${clipId}/tiktok`, { method: "DELETE", fanKey });
+    } catch (error: unknown) {
+      if (error instanceof ApiRequestError && error.kind === "access") throw error;
+      throw new ApiRequestError(
+        "Nu am putut deconecta contul. Încearcă din nou.",
+        "server",
+        error instanceof ApiRequestError ? error.status : undefined,
+      );
+    }
+  },
+
   async tiktokVideos(clipId: number, fanKey: string): Promise<TikTokVideosResponse> {
     if ((await getSource()) === "fixtures") {
       if (!fixtureContest.tiktok) {
