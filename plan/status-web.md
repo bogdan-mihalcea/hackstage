@@ -1,12 +1,18 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 14:31.
+Actualizat: sâmbătă, 12 dec, 14:50.
 
 ## Blocul curent
 
-**10:45–13:30 · Primul clip și probele telefoanelor** → următorul control: **12:00** (aplicația afișează răspunsul de la `/api/ping`, trecând de parolă), apoi **12:30** (un plan scris de mână se randează și se redă în aplicație).
+**13:30–16:30 · Lotul** → următorul control: **15:30** (un clip POV făcut din LRC apare prin `lot` și se redă în aplicație), apoi **16:30** (lotul se vede și se redă în aplicație; W începe corectura, orice ar fi).
 
-Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi „Adresa demo”). Netestat încă în browserul unui telefon, pe date mobile.
+**În urmă:** controlul de la 12:30 (primul MP4 în aplicație) nu a fost atins; motorul video pornește abia acum (14:50). Prima pagină e oprită.
+
+**Împărțirea serverului, de la 14:45 (`plan/03`, „Împărțirea serverului”):**
+- W: piesa, LRC-ul, footages, fragmentele, variantele, versiunile, motorul video, lotul, corectura, aprobarea și `versions.kit_token`, studioul.
+- M: tot ce vine după token (`kits`, `kit_opens`, `fan_clips`, campaniile, RenderFanClip, `/api/k/…`, `/api/fan-clips/…`, `/k/{token}`, rezultatul, zidul), în `web/app/Kits/`, `web/app/Campaigns/`, `web/routes/kits.php`, `web/resources/js/pages/kit/`, `web/resources/js/pages/campaigns/`.
+- **W nu creează** migrațiile `fan_clips` și `kit_opens` și nu scrie RenderFanClip. Nu atingem fișierele lui M.
+- Legătura: la aprobare, W generează tokenul și cheamă `App\Kits\IssueKit::run(...)` cu `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path`, `fragment_start`, `fragment_end`, `lyrics`, `clip_video_path`, `clip_poster_path`, `ai_label`.
 
 ## Făcut
 
@@ -32,13 +38,16 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 
 ## În lucru
 
-- Nimic delegat acum.
+- (se completează cu `taskId` la delegare) Motorul video: `App\Video\RenderPlan` (plan → MP4 1080x1920 + poster).
+- (se completează cu `taskId` la delegare) Datele și API-ul artistului: tabelele, parserul LRC, piesa demo, fragmente după reguli, planurile, joburile, `GET /api/songs`, `GET /api/songs/{id}/lot`, `POST /api/songs/{id}/generate`, `/media/versions/…`.
 
 ## Urmează
 
-1. Motorul video: un plan scris de mână → MP4 1080x1920 (controlul de la 12:30).
-2. Baza de date: MySQL în loc de SQLite, înainte de cei doi workeri ai cozii.
-3. Piesa, LRC-ul și imaginile autorizate urcate pe server; fișierul fontului Bricolage Grotesque cu licența OFL în repo (pentru GD).
+1. Workerii cozii pe `priority` și `priority,default` (serverul de dev ascultă doar `default`).
+2. 16:30: corectura (`correct`, „Ce am înțeles”, `request_id`), aprobarea → `kit_token` + `App\Kits\IssueKit::run(...)`.
+3. Alegerea fragmentelor cu Claude, versurile pe cuvânt (dacă rămâne timp; altfel tura de noapte).
+4. Noaptea: studioul web (piesă nouă, verificarea versurilor), cei doi utilizatori de hosting și `is_stage`.
+5. De la W: piesa demo (audio + LRC) și imaginile autorizate; cheia AI în `.env` pe server; hostingul stabil.
 
 ## Bug-uri cunoscute
 
@@ -63,6 +72,12 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - **ngrok pentru server (decizia lui W, 10:44)**, ca W și M să lucreze pe același server. `plan/03` și `plan/09` acceptă un tunel doar ca ajutor de construcție și cer un hosting stabil la predare: rămâne de hotărât de oameni înainte de predare.
 - Lucrăm doar pe `main`, fără ramuri (decizia lui W): `git pull --rebase` înainte de fiecare push.
 - Parola e pusă de ngrok (politică de trafic), nu de Laravel: un singur utilizator deocamdată. Cei doi utilizatori (echipă / evaluatori) și `is_stage` vin în tura de noapte.
+
+- **Împărțirea serverului la 14:45 (hotărâtă de M, acceptată de W):** vezi „Blocul curent”. Prima pagină se oprește: juriul nu o punctează.
+- Contractul dintre motor și restul serverului: `App\Video\RenderPlan::run(array $plan, string $audioPath, array $footage, string $outputBase)` → `video_path`, `poster_path`, `render_ms`; aruncă `RenderFailed` cu mesaj în română. Așa cei doi implementatori lucrează în paralel.
+- Ruta media a lui W servește doar `/media/versions/…` (nu un `/media/{path}` general), ca `/media/fan-clips/…` să rămână la M, cu regula lui de acces privat.
+- Până vin materialele autorizate, piesa demo e una de probă: audio sintetic făcut cu FFmpeg, LRC fictiv scris la eveniment și imaginile generate cu AI ale primei pagini (clipurile poartă „Conține imagini generate cu AI”). Materialele reale se pun în `web/storage/app/private/demo-song/` și înlocuiesc proba fără cod nou.
+- SQLite rămâne (cu WAL) până la hostingul stabil: zero configurare; MySQL se hotărăște odată cu hostingul.
 
 ## Biblioteci și licențe de declarat la predare (`plan/09`) — de verificat cu `composer licenses` și `package.json`
 
