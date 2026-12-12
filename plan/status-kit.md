@@ -15,7 +15,7 @@ Actualizat: sâm. 12 dec., 16:08
 - MW6 · invitația din browser `/k/{token}` (Sol ultrafast, ~4 min) — pe `main` la 16:06. Verificat: `/k/demoKit001` → 200, `/k/nope` → 404, fluxul complet în Chromium la 390 × 844 (raportul implementatorului). Neverificat: camera și „Save Video” pe un iPhone real.
 
 ## În lucru
-- Proba reală de login TikTok pe `seed.test`, cu un cont de test al lui M (aștept adresa de callback de la M).
+- Proba reală de login TikTok prin tunelul lui M. Aștept de la M: adresa `https://rewrite-hedge-pretender.ngrok-free.dev/tiktok/callback` adăugată la Redirect URI în sandbox-ul TikTok, apoi login cu un cont de test.
 
 ## Urmează (în ordine)
 1. Legătura cu W: `IssueKit` e chemat la aprobare (W, `6487e9e`); demo-ul cap-coadă pe serverul lui W.
@@ -31,6 +31,7 @@ Actualizat: sâm. 12 dec., 16:08
 - Nu e confirmat că `video.list` întoarce cifrele în sandbox fără aprobarea TikTok. Rezerva: înscrierea verificată prin oEmbed.
 
 ## Decizii
+- 16:10 · **Tunel propriu pentru partea lui M (M),** ca să nu mai depindem de tunelul lui W la probe: `https://rewrite-hedge-pretender.ngrok-free.dev` → `seed.test` pe Mac-ul lui M (ngrok, `--host-header=seed.test`). Parolă HTTP Basic peste tot, mai puțin `/tiktok/`; utilizatorul și parola stau doar în `~/.config/seed-tunnel/credentials.txt` pe Mac-ul lui M. `TIKTOK_REDIRECT_URI` din `web/.env` local arată spre acest tunel. Serverul pentru demo (al lui W sau al lui M) rămâne de hotărât.
 - 15:50 · **Implementatorii trec pe Sol ultrafast (M),** efort `high`; `xhigh` doar la accesul la clipuri private, login și coadă. MW5b rămâne pe Luna până termină, ca să nu-i pierdem munca.
 - 15:38 · **Ordinea pentru fan (M):** întâi contul TikTok conectat (o dată pe telefon), apoi postarea. Fanul nu lipește linkul: își alege postarea din lista contului, cu cea potrivită sugerată automat (postată după clip, durată apropiată, hashtag); linkul rămâne rezervă. Postarea trebuie să fie a contului conectat. Contractul e în `plan/03`.
 - Deciziile de direcție de până la 15:15 sunt în `plan/status-app.md` (poziționarea, împărțirea serverului, campaniile măsurate prin TikTok).
