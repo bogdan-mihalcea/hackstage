@@ -338,9 +338,11 @@ onBeforeUnmount(() => mm?.revert());
         >
             <header class="festival-heading max-w-2xl">
                 <p
-                    class="mb-3 text-sm font-extrabold tracking-[0.15em] text-fan uppercase"
+                    class="mb-3 text-sm font-extrabold tracking-[0.15em] uppercase"
                 >
-                    La festival · scenariu
+                    <span class="bg-night/75 text-fan"
+                        >La festival · scenariu</span
+                    >
                 </p>
                 <h2
                     class="font-display text-[clamp(2.5rem,6vw,5rem)] leading-[0.95] font-extrabold tracking-[-0.05em]"
@@ -381,7 +383,9 @@ onBeforeUnmount(() => mm?.revert());
                     filmează ce au în față și își salvează propria versiune pe
                     telefon.
                 </p>
-                <p class="mt-4 text-sm leading-relaxed text-muted sm:text-base">
+                <p
+                    class="mt-4 text-sm leading-relaxed text-ink/85 sm:text-base"
+                >
                     Scenariu de utilizare, nu un parteneriat anunțat. Clipurile
                     apar doar cu acordul fanului.
                 </p>
@@ -419,7 +423,7 @@ onBeforeUnmount(() => mm?.revert());
     color: var(--color-ink);
 }
 .festival-backdrop-scrim {
-    background: rgb(19 11 38 / 72%);
+    background: color-mix(in srgb, var(--color-night) 72%, transparent);
 }
 .phone-wall {
     position: absolute;
@@ -446,9 +450,9 @@ onBeforeUnmount(() => mm?.revert());
     max-width: 15rem;
     aspect-ratio: 9 / 19;
     overflow: hidden;
-    border: 4px solid #30284a;
+    border: 4px solid var(--color-line);
     border-radius: 1.25rem;
-    background: #080611;
+    background: var(--color-surface);
     padding: 3px;
 }
 .wall-screen {
@@ -469,7 +473,7 @@ onBeforeUnmount(() => mm?.revert());
     position: absolute;
     inset: auto 7% 25%;
     margin: 0;
-    color: white;
+    color: var(--color-ink);
     text-align: center;
     font-size: clamp(0.65rem, 1.1vw, 1rem);
     line-height: 1.05;
@@ -490,18 +494,18 @@ onBeforeUnmount(() => mm?.revert());
     right: 6%;
     bottom: 5%;
     left: 6%;
-    color: white;
+    background: color-mix(in srgb, var(--color-night) 75%, transparent);
+    color: var(--color-ai);
     font-size: clamp(0.35rem, 0.6vw, 0.55rem);
     font-weight: 700;
-    text-shadow: 0 1px 5px #000;
 }
 .festival-scrim {
     z-index: 2;
     background: radial-gradient(
         ellipse at center,
-        rgb(19 11 38 / 92%) 0%,
-        rgb(19 11 38 / 60%) 42%,
-        rgb(19 11 38 / 8%) 100%
+        color-mix(in srgb, var(--color-night) 92%, transparent) 0%,
+        color-mix(in srgb, var(--color-night) 75%, transparent) 42%,
+        color-mix(in srgb, var(--color-night) 65%, transparent) 100%
     );
 }
 .festival-content {
@@ -553,9 +557,9 @@ onBeforeUnmount(() => mm?.revert());
     z-index: 3;
     background: radial-gradient(
         ellipse at center,
-        rgb(19 11 38 / 97%) 0%,
-        rgb(19 11 38 / 91%) 38%,
-        rgb(19 11 38 / 35%) 100%
+        color-mix(in srgb, var(--color-night) 97%, transparent) 0%,
+        color-mix(in srgb, var(--color-night) 91%, transparent) 38%,
+        color-mix(in srgb, var(--color-night) 65%, transparent) 100%
     );
 }
 .is-stage .festival-content {

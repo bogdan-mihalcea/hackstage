@@ -7,6 +7,7 @@ if (typeof document !== 'undefined') {
     const festivalPages = root.dataset.festivalPages?.split(' ') ?? [];
 
     router.on('navigate', ({ detail: { page } }) => {
+        root.classList.toggle('palette-festival', page.component === 'Welcome');
         root.classList.toggle(
             'theme-festival',
             festivalPages.includes(page.component),

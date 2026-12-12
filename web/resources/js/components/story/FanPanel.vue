@@ -45,7 +45,6 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
     >
         <span
             class="panel-number pointer-events-none absolute top-12 right-6 font-display text-[clamp(8rem,22vw,18rem)] leading-none font-extrabold text-transparent opacity-20 lg:top-16 lg:right-12"
-            style="-webkit-text-stroke: 1px rgb(245 241 255 / 0.35)"
             >04</span
         >
         <div
@@ -125,7 +124,7 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
                                 loading="lazy"
                                 decoding="async"
                             />
-                            <span class="absolute inset-0 bg-night/35"></span
+                            <span class="absolute inset-0 bg-night/65"></span
                             ><span
                                 class="relative rounded-full bg-fan px-2 py-1 text-[9px] font-bold text-on-artist"
                                 >● REC</span
@@ -175,7 +174,7 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
                                 decoding="async"
                             />
                             <span
-                                class="mt-2 inline-block rounded bg-night/80 px-2 py-1 text-[8px] font-semibold text-ink"
+                                class="mt-2 inline-block rounded bg-night/80 px-2 py-1 text-[8px] font-semibold text-ai"
                                 >Montaj asistat de AI</span
                             >
                             <p

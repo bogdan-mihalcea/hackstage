@@ -36,6 +36,7 @@
     --color-chart-ai: #8f74f2;
 }
 
+.palette-festival,
 .theme-festival {
     --color-night: #000000;
     --color-surface: #0c0c0c;
@@ -54,6 +55,9 @@
     --color-chart-artist: #00b800;
     --color-chart-fan: #dc0ef6;
     --color-chart-ai: #2aa3ad;
+}
+
+.theme-festival {
     --font-label: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Unbounded', var(--font-label);
 }
@@ -83,11 +87,11 @@
     font-size: 1rem;
 }
 
-.theme-festival :is(.text-fan, .hover\:text-fan:hover) {
+:is(.palette-festival, .theme-festival) :is(.text-fan, .hover\:text-fan:hover) {
     color: var(--color-fan-text);
 }
 
-.theme-festival :focus-visible {
+:is(.palette-festival, .theme-festival) :focus-visible {
     outline-color: var(--color-artist);
 }
 

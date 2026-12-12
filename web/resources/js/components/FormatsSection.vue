@@ -528,12 +528,14 @@ onBeforeUnmount(() => mm?.revert());
 }
 .format-number {
     color: transparent;
-    -webkit-text-stroke: 1px rgb(179 157 255 / 70%);
+    -webkit-text-stroke: 1px
+        color-mix(in srgb, var(--color-ai) 70%, transparent);
 }
 .format-backdrop {
     color: transparent;
     opacity: 0.22;
-    -webkit-text-stroke: 1px rgb(245 241 255 / 45%);
+    -webkit-text-stroke: 1px
+        color-mix(in srgb, var(--color-ink) 45%, transparent);
 }
 .format-phone :deep(.w-full) {
     width: 100%;

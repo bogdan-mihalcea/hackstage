@@ -124,7 +124,7 @@ onBeforeUnmount(() => mm?.revert());
 <template>
     <div
         ref="root"
-        class="w-full rounded-[1.8rem] border-[3px] border-[#30284a] bg-[#080611] p-1 shadow-xl"
+        class="w-full rounded-[1.8rem] border-[3px] border-line bg-surface p-1 shadow-xl"
     >
         <div
             class="@container relative aspect-[9/16] overflow-hidden rounded-[1.45rem] bg-raised"
@@ -160,14 +160,14 @@ onBeforeUnmount(() => mm?.revert());
                     >{{ formatNames[props.variant] }}</span
                 >
                 <span
-                    class="text-[4.1cqw] leading-none font-semibold text-white"
+                    class="bg-night/75 text-[4.1cqw] leading-none font-semibold text-ai"
                     >Conține imagini generate cu AI</span
                 >
             </div>
 
             <template v-if="variant === 'pov'">
                 <p
-                    class="absolute inset-x-1.5 top-[14%] z-10 rounded-md bg-white px-1.5 py-1 text-[5.4cqw] leading-tight font-bold text-[#191324]"
+                    class="absolute inset-x-1.5 top-[14%] z-10 rounded-md bg-ink px-1.5 py-1 text-[5.4cqw] leading-tight font-bold text-night"
                 >
                     POV: am plecat fără să spunem cuiva
                 </p>
@@ -191,14 +191,14 @@ onBeforeUnmount(() => mm?.revert());
                     class="absolute inset-x-1.5 top-[47%] z-10 flex flex-col items-end"
                 >
                     <p
-                        class="bubble max-w-[90%] rounded-xl rounded-br-sm bg-[#0a84ff] px-2 py-1.5 text-[6.2cqw] leading-tight font-medium text-white"
+                        class="bubble max-w-[90%] rounded-xl rounded-br-sm bg-ai-solid px-2 py-1.5 text-[6.2cqw] leading-tight font-medium text-on-artist"
                     >
                         Hai să mai fugim o dată așa.
                     </p>
                     <span
-                        class="unsent mt-1 flex items-center gap-1 text-[5cqw] font-semibold text-white/75"
+                        class="unsent mt-1 flex items-center gap-1 bg-night/75 text-[5cqw] font-semibold text-ink"
                     >
-                        Netrimis <span class="text-red-400">!</span>
+                        Netrimis <span class="text-ai">!</span>
                     </span>
                 </div>
             </template>
@@ -217,7 +217,7 @@ onBeforeUnmount(() => mm?.revert());
                 </p>
             </template>
             <div
-                class="absolute inset-x-2 bottom-2 z-10 text-[4.2cqw] leading-none font-semibold text-white"
+                class="absolute inset-x-2 bottom-2 z-10 text-[4.2cqw] leading-none font-semibold text-ai"
             >
                 Montaj asistat de AI
             </div>
@@ -231,33 +231,37 @@ onBeforeUnmount(() => mm?.revert());
 <style scoped>
 .footage-pov {
     background:
-        linear-gradient(180deg, rgb(13 17 42 / 0.05), rgb(16 12 35 / 0.7)),
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--color-night) 5%, transparent),
+            color-mix(in srgb, var(--color-night) 70%, transparent)
+        ),
         linear-gradient(
             135deg,
-            #83a29a 0%,
-            #496477 38%,
-            #d29d83 39%,
-            #54405d 72%,
-            #19172e 100%
+            var(--color-muted) 0%,
+            var(--color-raised) 38%,
+            var(--color-artist-soft) 39%,
+            var(--color-green-line) 72%,
+            var(--color-night) 100%
         );
 }
 
 .footage-mesaj {
     background: linear-gradient(
         160deg,
-        #171b38 0%,
-        #4f385e 46%,
-        #d28581 47%,
-        #39213f 100%
+        var(--color-night) 0%,
+        var(--color-raised) 46%,
+        var(--color-ai) 47%,
+        var(--color-surface) 100%
     );
 }
 
 .footage-tranzitie {
     background: linear-gradient(
         135deg,
-        #96aab2 0 49.2%,
-        #f5d378 49.5% 50.5%,
-        #533d70 50.8% 100%
+        var(--color-muted) 0 49.2%,
+        var(--color-fan) 49.5% 50.5%,
+        var(--color-raised) 50.8% 100%
     );
 }
 
@@ -282,7 +286,7 @@ onBeforeUnmount(() => mm?.revert());
         180deg,
         rgb(0 0 0 / 0.45) 0%,
         transparent 38%,
-        rgb(0 0 0 / 0.6) 100%
+        rgb(0 0 0 / 0.8) 100%
     );
 }
 

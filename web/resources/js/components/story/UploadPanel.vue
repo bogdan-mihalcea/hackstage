@@ -23,7 +23,6 @@ const photos = [
     >
         <span
             class="panel-number pointer-events-none absolute top-12 right-6 font-display text-[clamp(8rem,22vw,18rem)] leading-none font-extrabold text-transparent opacity-20 lg:top-16 lg:right-12"
-            style="-webkit-text-stroke: 1px rgb(245 241 255 / 0.35)"
             >01</span
         >
         <div

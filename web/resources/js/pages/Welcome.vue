@@ -239,7 +239,7 @@ onBeforeUnmount(() => mm?.revert());
         <meta name="description" :content="subtitle" />
     </Head>
 
-    <div class="overflow-x-clip">
+    <div class="landing overflow-x-clip">
         <section
             ref="hero"
             class="relative isolate flex min-h-svh flex-col overflow-hidden lg:h-svh lg:min-h-[40rem]"
@@ -252,7 +252,7 @@ onBeforeUnmount(() => mm?.revert());
                 class="hero-bg absolute inset-0 -z-20 h-full w-full object-cover object-[64%_center]"
             />
             <div
-                class="absolute inset-0 -z-10 bg-[#3a1a7a]/55 mix-blend-multiply"
+                class="absolute inset-0 -z-10 bg-night/55 mix-blend-multiply"
             ></div>
             <div
                 class="absolute inset-0 -z-10 bg-linear-to-t from-night via-night/75 to-night/25 lg:bg-linear-to-r lg:from-night lg:via-night/70 lg:to-night/25"
@@ -389,7 +389,7 @@ onBeforeUnmount(() => mm?.revert());
                         >
                             <Link
                                 href="/studio"
-                                class="inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-artist px-3 text-sm font-semibold text-on-artist shadow-[0_0_30px_rgb(200_247_58/0.28)] sm:px-5 lg:min-h-12 lg:gap-2 lg:px-7 lg:text-lg"
+                                class="inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-artist px-3 text-sm font-semibold text-on-artist shadow-[0_0_30px] shadow-artist/25 sm:px-5 lg:min-h-12 lg:gap-2 lg:px-7 lg:text-lg"
                             >
                                 Încearcă piesa demo
                                 <span aria-hidden="true">→</span>
@@ -514,3 +514,9 @@ onBeforeUnmount(() => mm?.revert());
         </ClosingBand>
     </div>
 </template>
+
+<style scoped>
+.landing :deep(img) {
+    filter: grayscale(1);
+}
+</style>

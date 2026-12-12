@@ -536,6 +536,11 @@ onBeforeUnmount(() => mm?.revert());
 </template>
 
 <style scoped>
+.story-track :deep(.panel-number) {
+    -webkit-text-stroke: 1px
+        color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
 .story-scene.is-horizontal {
     height: 100svh;
     min-height: 100svh;
