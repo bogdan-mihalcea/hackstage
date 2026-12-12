@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Access\Viewer;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateBatch;
 use App\Models\ApiRequest;
@@ -18,10 +19,10 @@ use Illuminate\Support\Str;
 
 class SongController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Viewer $viewer): JsonResponse
     {
         return response()->json([
-            'songs' => Song::query()->orderBy('id')->get([
+            'songs' => Song::visibleTo($viewer)->orderBy('id')->get([
                 'id', 'title', 'artist', 'status', 'duration', 'is_demo', 'is_stage', 'batch_id',
             ])->map(fn (Song $song) => [
                 'id' => $song->id,
@@ -36,9 +37,9 @@ class SongController extends Controller
         ]);
     }
 
-    public function lot(int $id): JsonResponse
+    public function lot(int $id, Viewer $viewer): JsonResponse
     {
-        $song = Song::query()->with([
+        $song = Song::visibleTo($viewer)->with([
             'batch.fragments.variants.versions' => fn ($query) => $query->orderBy('number'),
         ])->find($id);
 
@@ -96,9 +97,9 @@ class SongController extends Controller
         ]);
     }
 
-    public function generate(Request $request, int $id, ReserveApiRequest $reservation): JsonResponse
+    public function generate(Request $request, int $id, ReserveApiRequest $reservation, Viewer $viewer): JsonResponse
     {
-        $song = Song::query()->find($id);
+        $song = Song::visibleTo($viewer)->find($id);
         if (! $song) {
             return response()->json(['message' => 'Piesa nu există.'], 404);
         }

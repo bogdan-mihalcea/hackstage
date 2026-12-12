@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Access\Viewer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Song extends Model
 {
     protected $guarded = [];
+
+    public function scopeVisibleTo(Builder $query, Viewer $viewer): Builder
+    {
+        return $viewer->isTeam() ? $query : $query->where('is_stage', false);
+    }
 
     protected function casts(): array
     {

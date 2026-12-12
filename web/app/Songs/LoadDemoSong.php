@@ -27,9 +27,11 @@ class LoadDemoSong
         'fan-4.webp' => 'Steag sclipitor la apus',
     ];
 
-    public function load(bool $fresh = false): Song
+    public function load(bool $fresh = false, bool $stage = false): Song
     {
-        $existing = Song::query()->where('is_demo', true)->where('is_stage', false)->first();
+        $existing = Song::query()->where('is_stage', $stage)
+            ->when(! $stage, fn ($query) => $query->where('is_demo', true))
+            ->first();
 
         if ($existing && ! $fresh) {
             $shouldDispatch = DB::transaction(function () use ($existing): bool {
@@ -77,7 +79,7 @@ class LoadDemoSong
             : database_path('demo/lyrics.lrc');
         $lyrics = app(LrcParser::class)->parse((string) file_get_contents($lyricsFile));
 
-        $song = DB::transaction(function () use ($metadata, $audioPath, $duration, $lyrics, $materialDirectory, $usesPlaceholder): Song {
+        $song = DB::transaction(function () use ($metadata, $audioPath, $duration, $lyrics, $materialDirectory, $usesPlaceholder, $stage): Song {
             $song = Song::query()->create([
                 'title' => $metadata['title'],
                 'artist' => $metadata['artist'],
@@ -87,8 +89,8 @@ class LoadDemoSong
                 'lyrics_source' => 'lrc',
                 'status' => 'versuri',
                 'prep_step' => 'refren',
-                'is_demo' => true,
-                'is_stage' => false,
+                'is_demo' => ! $stage,
+                'is_stage' => $stage,
             ]);
 
             $this->loadFootages($song, $materialDirectory, $usesPlaceholder);

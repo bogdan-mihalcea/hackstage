@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Access\Viewer;
+use App\Models\Song;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -25,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->extendBinaryPath();
+
+        Route::bind('song', fn (string $id) => Song::visibleTo(app(Viewer::class))->find($id)
+            ?? abort(404, 'Piesa nu există.'));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\Viewer;
 use App\Corrections\CorrectVariant;
 use App\Models\ApiRequest;
 use App\Models\Variant;
@@ -16,9 +17,9 @@ use Throwable;
 
 class VariantCorrectionController extends Controller
 {
-    public function api(Request $request, int $id, ReserveApiRequest $reservation, CorrectVariant $correct): JsonResponse
+    public function api(Request $request, int $id, ReserveApiRequest $reservation, CorrectVariant $correct, Viewer $viewer): JsonResponse
     {
-        $variant = Variant::query()->find($id);
+        $variant = Variant::visibleTo($viewer)->find($id);
         if (! $variant) {
             return response()->json(['message' => 'Varianta nu există.'], 404);
         }
@@ -89,12 +90,9 @@ class VariantCorrectionController extends Controller
         }
     }
 
-    public function store(Request $request, int $id, CorrectVariant $correct): RedirectResponse
+    public function store(Request $request, int $id, CorrectVariant $correct, Viewer $viewer): RedirectResponse
     {
-        $variant = Variant::query()->find($id);
-        if (! $variant) {
-            return back()->withErrors(['correct' => 'Varianta nu există.']);
-        }
+        $variant = Variant::visibleTo($viewer)->find($id) ?? abort(404, 'Varianta nu există.');
 
         $validator = Validator::make($request->all(), [
             'instruction' => ['required', 'string', 'max:500'],

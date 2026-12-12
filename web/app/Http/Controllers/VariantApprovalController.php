@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Access\Viewer;
 use App\Models\Variant;
 use App\Songs\ApprovalRejected;
 use App\Songs\ApproveVariant;
@@ -12,9 +13,9 @@ use Throwable;
 
 class VariantApprovalController extends Controller
 {
-    public function api(Request $request, int $id, ApproveVariant $approve): JsonResponse
+    public function api(Request $request, int $id, ApproveVariant $approve, Viewer $viewer): JsonResponse
     {
-        $variant = Variant::query()->find($id);
+        $variant = Variant::visibleTo($viewer)->find($id);
         if (! $variant) {
             return response()->json(['message' => 'Varianta nu există.'], 404);
         }
@@ -35,12 +36,9 @@ class VariantApprovalController extends Controller
         }
     }
 
-    public function store(Request $request, int $id, ApproveVariant $approve): RedirectResponse
+    public function store(Request $request, int $id, ApproveVariant $approve, Viewer $viewer): RedirectResponse
     {
-        $variant = Variant::query()->find($id);
-        if (! $variant) {
-            return back()->withErrors(['approve' => 'Varianta nu există.']);
-        }
+        $variant = Variant::visibleTo($viewer)->find($id) ?? abort(404, 'Varianta nu există.');
 
         $versionId = filter_var($request->input('version_id'), FILTER_VALIDATE_INT);
         if ($versionId === false || $versionId === null) {
