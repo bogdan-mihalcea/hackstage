@@ -134,6 +134,7 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
       <View style={[styles.frame, { height: frameHeight, width: Math.round(frameHeight * 9 / 16) }]}>
         <VideoView
           accessibilityLabel="Filmarea aleasă"
+          allowsVideoFrameAnalysis={false}
           contentFit="contain"
           nativeControls={false}
           player={video}
