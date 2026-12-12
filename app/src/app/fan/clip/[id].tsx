@@ -327,7 +327,8 @@ export default function FanClipResultScreen() {
     );
   }
 
-  const aiLabel = (token ? recallKit(token)?.kit.ai_label : undefined) || "Montaj asistat de AI";
+  // The fan clip holds only the fan's own footage, so it never takes the artist clip's label (plan/05).
+  const aiLabel = "Montaj asistat de AI";
   const campaign = token ? recallKit(token)?.kit.campaign ?? null : null;
 
   return (
