@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 17:54
+Actualizat: sâm. 12 dec., 21:36
 
 ## Blocul curent
 **16:30–18:30 · Corectura și aprobarea** (în `plan/07`) → urmează **18:30–20:30 · Kitul fanului: prima traversare**. Pe pista aplicației, prima traversare a kitului pe server real e deja făcută pe simulator și pe un telefon; de la 17:50 aplicația arată doar partea fanului, în „aplicația partenerului” (decizia lui M).
@@ -54,6 +54,9 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - 18:53 · Build-ul Release de pe „Bogdan's iPhone” refăcut la `6114275` (cu A7) și reinstalat. Pe „Principal”, la 18:53, `DELETE /api/fan-clips/0/tiktok` fără cheie de fan răspunde 404 cu mesajul rutei („Clipul nu există sau nu e al tău.”), deci serverul lui W are deja ruta de deconectare. Neverificat: ecranul telefonului, deconectarea cu un cont TikTok real.
 
 ## În lucru
+- 21:33 · **A8 · finalul concursului** (Sol, worktree; `taskId` …533ba869): după „Salvează în Poze”, butonul plin devine „Intră în concurs”; după înscriere, ecranul „Concurs” începe cu „Ești în concurs”, codul și cifrele; un singur buton plin pe ecran. Doar `fan/clip/[id].tsx` și `fan/clip/[id]/concurs.tsx`.
+- 21:35 · **A9 · carcasa de aplicație de festival** (Sol, worktree; `taskId` …96a2ecf9), ideea lui M de la 21:30: `/` devine o aplicație de festival simulată, cu cinci file (Home, Line-up, Hartă, Portofel, Descoperă), iar campaniile Seed apar ca „Activări” în Descoperă, ca anunț pe Home și ca prim card în Line-up. Conținut fictiv, dintr-un singur fișier de configurare (`app/src/host/brand.ts`); ecranele fanului rămân neatinse. Referința vizuală (7 capturi publice din App Store ale aplicației Beach, Please!) stă doar în scratchpad-ul sesiunii, nu în repo.
+- 21:25 · Trecere pe simulator, pe date de probă, prin tot drumul fanului (serverul „Rezervă” nu răspundea): merge cap-coadă. Găsit: concursul e sub marginea ecranului pe „Clipul tău e gata”; codul de concurs ajunge jos după înscriere; banda barei de navigare nu ține toată lățimea (se vede pe clip și pe concurs); `splash-icon.png` are fundal alb opac (pătrat alb la pornire; cere build nativ); pe clipul fanului, apăsarea lungă oferă ridicarea subiectului din iOS. Simulatorul „iPhone 18 Pro” a rămas pe „Date de probă”.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
 - M: aplicația se mută curând pe serverul lui W („Principal” în ecranul de acces). Acolo trebuie probat din nou drumul fanului și TikTok.
@@ -97,6 +100,7 @@ Următorul control: **18:30**. Ce lipsește pentru el pe aplicație: drumul de p
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 21:35 · Carcasa de festival (A9) pornește cu partener fictiv și fără nimic copiat din aplicația reală (nume, logo, fotografii de artiști, logouri de sponsori, hartă): seamănă prin structură, culori și tipografie. De ce: regula 4 din `plan/README.md` (festival fără nume, logo sau parteneriat anunțat) și decizia de la 17:38; în juriu sunt oameni de la festival. Numele real pe ecran rămâne hotărârea lui M și W (schimbă regula 4); se schimbă dintr-un singur fișier.
 - 18:48 · „Postează pe TikTok” deschide foaia de partajare a iOS cu MP4-ul și copiază hashtagul, nu folosește SDK-ul TikTok. De ce: partajarea într-o singură atingere cere modul nativ, cheie de aplicație TikTok în aplicație și build nativ nou; foaia de partajare merge azi cu un build doar de JS.
 - 18:28 · **M: filmarea și demo-ul de diseară rulează pe serverul lui W („Principal”)**, cu înregistrarea ecranului și o postare nouă făcută pe viu la masă (transmis prin orchestratorul de server; M mi-a cerut și mie direct build-ul Release pe tunelul lui W). Pe „Principal” nu am jurnalul tunelului, deci ce se întâmplă pe telefon văd doar prin ce îmi arată M sau W.
 - 18:12 · Un 404 la `GET /api/campaigns` e eroare, nu listă goală. De ce: ruta e acum în contract, iar lista goală ascundea un tunel oprit sau un server neadus la zi.
