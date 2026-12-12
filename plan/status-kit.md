@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 18:11
+Actualizat: sâm. 12 dec., 18:20
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -23,9 +23,11 @@ Actualizat: sâm. 12 dec., 18:11
 - Reparat 17:36 (observația lui W, prin orchestratorul aplicației): kiturile și campaniile piesei de scenă (`is_stage`) sunt ascunse conturilor din afara echipei pe `/campaigns`, `/campaigns/{id}`, acțiunile organizatorului și `/kits/{token}/live` (404). Kitul deschis cu tokenul (drumul fanului) nu e atins. Test: `tests/Feature/Campaigns/StageVisibilityTest.php`. De știut: pe kiturile care nu sunt de scenă, orice cont poate în continuare închide campania sau respinge înscrieri.
 - 17:45 · `GET /api/campaigns` pentru ecranul „Aplicația partenerului” din aplicație (cerută de orchestratorul aplicației, aprobată de M în thread-ul lui la 17:39); trecută în `plan/03`. Verificat pe `seed.test`: întoarce campania „Jackpot” (`KMZLD75UZA`) și pe cea de probă.
 - MW9 · înscrierea în concurs din pagina de browser a kitului (`/k/{token}`): „Conectează TikTok” cu întoarcere în pagină (`return: "browser"` la `tiktok/connect`, câmp opțional; aplicația rămâne pe `seed://`), lista postărilor, linkul ca rezervă, codul și cifrele — pe `main` la 17:53. Verificat: 299 de teste, tipuri, lint, build; prin tunel, conectarea din browser → 302 spre TikTok, link modificat → 403, `return` greșit → 422. Neverificat: login real și înscrierea din browser după conectare.
+- MW10 · cele 10 cadre „Jackpot” refăcute pe verticală (9:16, încadrate pe subiect, tăiate din videoclipul original), în `web/storage/app/private/demo-song/images/`; cele late sunt în `images-wide/`. 18:18 · lot nou pe piesa 2 (variantele 13–18, toate `gata`, pe reguli), cu încadrarea bună. Clipul și posterul din kitul `KMZLD75UZA` au fost înlocuite de mână cu varianta 18 (același fragment și format ca varianta aprobată 12, cadrele noi); copia veche e în scratchpad-ul sesiunii.
+- 18:10 · Tunelul de pe Mac-ul lui M s-a oprit la limita de două ore a sarcinilor de fundal ale orchestratorului; nu se repornește de aici. M îl pornește din terminalul lui: `ngrok http 80 --host-header=seed.test --traffic-policy-file "$HOME/.config/seed-tunnel/policy.yml"`. La fel workerul (se oprește ~20:07): `cd web && php artisan queue:listen --queue=priority,default --timeout=200`.
 
 ## În lucru
-- MW10 · cadrele „Jackpot” refăcute pe verticală (9:16, încadrate pe subiect), în `web/storage/app/private/demo-song/images/` — Sol ultrafast, checkout-ul comun, pornit 18:11 — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3Abe1f5b74-c32f-4d06-949d-b9f61edfb022`. După ea: lot nou și cadre de arătat lui M.
+- Nimic delegat acum. Tunelul e oprit până îl pornește M.
 
 ## Urmează (în ordine)
 1. **Postarea reală:** M postează public un clip „Jackpot” pe TikTok cu `#seedfest` și se înscrie (la 18:09: 8 clipuri făcute pe `KMZLD75UZA`, 2 salvate, nicio postare publică pe contul conectat, nicio înscriere).
@@ -42,7 +44,6 @@ Actualizat: sâm. 12 dec., 18:11
 - Testele de transcriere ale lui W (`WhisperTranscriberTest`) au picat o dată la rularea completă (4 erori, `file_get_contents` pe un fișier temporar) și au trecut la reluare și rulate singure. De urmărit; de spus lui W dacă se repetă.
 - **Pagina de avertizare ngrok în browser** (`ERR_NGROK_6024`, „Visit Site”): apare la orice pagină deschisă în browser prin tunel (login-ul TikTok din aplicație la `/tiktok/start` și `/tiktok/callback`, pagina kitului `/k/{token}`, pagina de proiector), fiindcă browserul nu trimite antetul `ngrok-skip-browser-warning`. Raportat de orchestratorul aplicației la 16:51; la fel pe tunelul lui W. Dispare doar cu un server stabil fără ngrok gratuit (hotărârea de hosting e a oamenilor). Până atunci: înainte de demo, deschide o dată adresa tunelului în Safari pe fiecare telefon de scenă și apasă „Visit Site” (neverificat că ține și în foaia de login a aplicației).
 - 16:51 · Traversarea din aplicație pe `KMZLD75UZA` (simulator) a ajuns până la pagina de login TikTok fără diferențe față de fixture-uri; restul cere contul lui M.
-- Cadrele din videoclipul „Jackpot” sunt late (1920×800); motorul le taie pe centru la 9:16, deci unele cadre prind prost subiectul. De refăcut cadrele gata tăiate pe verticală, în jurul subiectului.
 - Pe serverul lui M textele POV și „Mesaj netrimis” vin din reguli („AI simulat”): repetă primul vers. AI-ul real e doar pe serverul lui W.
 - Postarea de probă a lui M de la 16:15 nu mai apare în contul TikTok (ștearsă sau privată): înscrierea `46W-S72` are nota „Postarea nu apare în contul TikTok conectat.”
 - Workerul cozii nu rulează singur pe Mac-ul lui M: pentru probe, `cd web && php artisan queue:work --queue=priority,default`. Pe serverul lui W trebuie un worker care ascultă `priority`.
