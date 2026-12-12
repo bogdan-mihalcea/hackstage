@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 16:43
+Actualizat: sâm. 12 dec., 17:53
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -22,15 +22,14 @@ Actualizat: sâm. 12 dec., 16:43
 - Reparat 16:37: testele scriau în `storage/app` real (au stricat fișierele `demoKit001` și au șters fișierele clipului 1). Acum rulează pe un folder temporar (`web/tests/TestCase.php`). `demoKit001` a rămas stricat pe Mac-ul lui M; nu-l mai folosim.
 - Reparat 17:36 (observația lui W, prin orchestratorul aplicației): kiturile și campaniile piesei de scenă (`is_stage`) sunt ascunse conturilor din afara echipei pe `/campaigns`, `/campaigns/{id}`, acțiunile organizatorului și `/kits/{token}/live` (404). Kitul deschis cu tokenul (drumul fanului) nu e atins. Test: `tests/Feature/Campaigns/StageVisibilityTest.php`. De știut: pe kiturile care nu sunt de scenă, orice cont poate în continuare închide campania sau respinge înscrieri.
 - 17:45 · `GET /api/campaigns` pentru ecranul „Aplicația partenerului” din aplicație (cerută de orchestratorul aplicației, aprobată de M în thread-ul lui la 17:39); trecută în `plan/03`. Verificat pe `seed.test`: întoarce campania „Jackpot” (`KMZLD75UZA`) și pe cea de probă.
+- MW9 · înscrierea în concurs din pagina de browser a kitului (`/k/{token}`): „Conectează TikTok” cu întoarcere în pagină (`return: "browser"` la `tiktok/connect`, câmp opțional; aplicația rămâne pe `seed://`), lista postărilor, linkul ca rezervă, codul și cifrele — pe `main` la 17:53. Verificat: 299 de teste, tipuri, lint, build; prin tunel, conectarea din browser → 302 spre TikTok, link modificat → 403, `return` greșit → 422. Neverificat: login real și înscrierea din browser după conectare.
 
 ## În lucru
-- MW9 · înscrierea în concurs din pagina de browser a kitului (conectarea TikTok cu întoarcere în `/k/{token}`, lista postărilor, codul, cifrele) — Sol ultrafast, `xhigh` (login), worktree, pornit 17:47 — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3Afbeef3e7-c04a-44ea-aed5-57c265dde3c4`.
-- M filmează pe kitul `KMZLD75UZA` (4 clipuri făcute între 16:47 și 17:28, din aplicație și din browser), postează pe TikTok cu `#seedfest` și se înscrie; apoi urmărim vizualizările până la demo.
+- M: postează clipul cu „Jackpot” public pe TikTok, cu `#seedfest`, și se înscrie (din aplicație sau din browser); apoi urmărim vizualizările până la demo. La 17:44 contul conectat nu avea nicio postare publică.
 
 ## Urmează (în ordine)
 1. Reparațiile de server scoase la iveală de traversare.
 2. Hotărârea serverului de demo (al lui W sau al lui M). Pe al lui W lipsesc doar: `git pull`, migrațiile, cele trei linii `TIKTOK_…` în `.env` (cu adresa de întoarcere a tunelului lui, deja înregistrată la TikTok). Pe al lui M lipsesc materialele reale ale piesei și AI-ul prin Codex (acum rulează „AI simulat”).
-3. Înscrierea în concurs din pagina de browser a kitului (conectarea TikTok cu întoarcere în pagină), dacă M o vrea.
 
 ## Ce aștept de la oameni
 - De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~15:37.)
