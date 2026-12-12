@@ -2,11 +2,12 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { stages, type Stage } from "@/host/brand";
+import { FestivalChip, FestivalChipRail, festivalInk } from "@/host/festival-controls";
 import { SongBackButton, SongItem, useHostSongs } from "@/host/songs";
-import { Chip, HostScreen, hostText } from "@/host/ui";
+import { HostScreen, hostText } from "@/host/ui";
 
 const filters = [
-  { id: "all", label: "Toate" },
+  { id: "all", label: "All" },
   { id: "contest", label: "Cu concurs" },
   ...(Object.keys(stages) as Stage[]).map((id) => ({ id, label: stages[id].name })),
 ] as const;
@@ -19,15 +20,17 @@ export default function NewSongsScreen() {
   ));
 
   return (
-    <HostScreen withTabBar={false}>
-      <SongBackButton fallback="/" />
-      <Text accessibilityRole="header" style={hostText.heading}>MELODII NOI</Text>
-      <View style={styles.chips}>
-        {filters.map(({ id, label }) => (
-          <Chip key={id} label={label} selected={filter === id} onPress={() => setFilter(id)} />
-        ))}
+    <HostScreen withTabBar={false} contentStyle={styles.content}>
+      <View style={styles.header}>
+        <SongBackButton fallback="/" />
+        <Text accessibilityRole="header" style={styles.title}>NEW MUSIC</Text>
       </View>
-      <View>
+      <FestivalChipRail>
+        {filters.map(({ id, label }) => (
+          <FestivalChip key={id} label={label} selected={filter === id} onPress={() => setFilter(id)} />
+        ))}
+      </FestivalChipRail>
+      <View style={styles.list}>
         {(filter === "all" || filter === "contest") && loading && (
           <Text accessibilityRole="progressbar" style={hostText.meta}>Se încarcă melodiile cu concurs…</Text>
         )}
@@ -39,5 +42,8 @@ export default function NewSongsScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  content: { paddingHorizontal: 19, paddingTop: 10, gap: 17 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  title: { ...hostText.heading, fontSize: 29, flexShrink: 1 },
+  list: { backgroundColor: festivalInk.panel, borderWidth: 1, borderColor: festivalInk.edge, borderRadius: 13, paddingHorizontal: 10 },
 });

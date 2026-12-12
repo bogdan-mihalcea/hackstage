@@ -1,3 +1,4 @@
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs, type BottomTabBarProps } from "expo-router/tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -32,18 +33,29 @@ export default function HostLayout() {
 function FestivalTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { hasAccess } = useCampaigns();
   if (!hasAccess) return null;
+  const glass = isLiquidGlassAvailable();
 
   return (
     <View
       style={[
         styles.bar,
+        !glass && styles.fallback,
         {
-          bottom: insets.bottom + tabBarGap,
-          left: insets.left + 12,
-          right: insets.right + 12,
+          bottom: Math.max(tabBarGap, insets.bottom - 12),
+          left: insets.left + 15,
+          right: insets.right + 15,
         },
       ]}
     >
+      {glass && (
+        <GlassView
+          colorScheme="dark"
+          glassEffectStyle="regular"
+          pointerEvents="none"
+          style={styles.glass}
+          tintColor="#261D3CBF"
+        />
+      )}
       {state.routes.map((route, index) => {
         const label = descriptors[route.key].options.title ?? route.name;
         const selected = state.index === index;
@@ -52,7 +64,7 @@ function FestivalTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
         return (
           <Pressable
             key={route.key}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
             onPress={() => {
@@ -61,8 +73,9 @@ function FestivalTabBar({ state, descriptors, emitter, navigateToTab, insets }: 
             }}
             style={({ pressed }) => [styles.tab, selected && styles.active, pressed && styles.pressed]}
           >
-            <Icon name={icons[route.name]} size={20} color={tint} weight="semibold" />
+            <Icon name={icons[route.name]} size={21} color={tint} weight="semibold" />
             <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: tint }]}>{label}</Text>
+            {selected && <View style={styles.indicator} />}
           </Pressable>
         );
       })}
@@ -77,23 +90,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "stretch",
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#FFFFFF26",
     borderRadius: 36,
-    backgroundColor: colors.panel,
+    overflow: "hidden",
     padding: 5,
   },
+  fallback: { backgroundColor: "#161321E0" },
+  glass: { ...StyleSheet.absoluteFill, borderRadius: 36 },
   tab: {
     flex: 1,
     minWidth: 44,
     minHeight: 50,
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
-    borderRadius: 28,
+    gap: 4,
+    borderRadius: 24,
     paddingHorizontal: 2,
     paddingVertical: 3,
   },
   label: { fontSize: 11, fontWeight: "600" },
-  active: { backgroundColor: colors.raised },
+  active: { backgroundColor: "#C2A8FF26" },
+  indicator: { position: "absolute", bottom: 3, width: 10, height: 2, borderRadius: 1, backgroundColor: colors.green },
   pressed: { opacity: 0.68 },
 });

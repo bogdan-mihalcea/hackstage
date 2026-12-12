@@ -111,3 +111,14 @@ export const festivalFaq = [
   { question: "Unde pot cere ajutor la festival?", answer: detailsPending },
   { question: "Cum trimit o cerere de retur?", answer: detailsPending },
 ] as const;
+
+export const festivalSetTimes: Record<string, string> = {
+  "Căpitan Neon": "23:00",
+  "Sora Soarelui": "20:30",
+  "DJ Pescăruș": "19:30",
+  "Valul 9": "22:15",
+  "Frații Briză": "21:45",
+  "Kilometrul Zero": "23:00",
+  "Nisip Fin": "20:45",
+  "Lună de Iulie": "22:30",
+};
