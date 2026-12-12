@@ -18,11 +18,12 @@ Actualizat: sâm. 12 dec., 16:21
 
 ## În lucru
 - Prima traversare în aplicație pe server real (tunelul lui M): cerută orchestratorului aplicației la 16:21, în thread-ul „Planificarea Aplicației Mobile”. Eu repar diferențele care țin de server.
+- MW7 · zidul live și pagina de rezultat pe o singură pagină de proiector, `/kits/{token}/live` (drumul prin kit, clipurile cu acord, topul după vizualizări) — Sol ultrafast, `xhigh` (acces la clipuri), worktree — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3A600df47b-ee30-4eea-bce2-874e79b8bff8`.
 
 ## Urmează (în ordine)
 1. Reparațiile de server scoase la iveală de traversare.
 2. Hotărârea serverului de demo (al lui W sau al lui M). Pe al lui W lipsesc doar: `git pull`, migrațiile, cele trei linii `TIKTOK_…` în `.env` (cu adresa de întoarcere a tunelului lui, deja înregistrată la TikTok). Pe al lui M lipsesc materialele reale ale piesei și AI-ul prin Codex (acum rulează „AI simulat”).
-3. Nivelul 2 de pe partea lui M, doar după ce traversarea trece pe telefon: zidul live (clipurile cu acord) și pagina de rezultat.
+3. Înscrierea în concurs din pagina de browser a kitului (conectarea TikTok cu întoarcere în pagină), dacă M o vrea.
 
 ## Ce aștept de la oameni
 - De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~15:37.)
