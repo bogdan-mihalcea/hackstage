@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
-import { useEvent, useEventListener } from "expo";
+import { useEvent } from "expo";
 import { useIsFocused } from "expo-router";
-import { VideoView, useVideoPlayer, type VideoPlayer } from "expo-video";
-import Animated, { FadeOut, ReduceMotion } from "react-native-reanimated";
+import { useVideoPlayer } from "expo-video";
 
 import { mediaHeaders } from "@/api/http";
 import { getApiOrigin } from "@/api/server";
+import { ClipPlayback } from "@/components/ClipPlayback";
 import { Icon } from "@/components/Icon";
 import { theme } from "@/theme";
 
@@ -31,6 +31,8 @@ interface ClipPlayerProps {
   /** Accessible name for an artist clip with a known format and version. */
   accessibilityLabel?: string;
   accentColor?: string;
+  /** The source clip’s disclosure, also shown when the inline label is offscreen. */
+  aiLabel?: string;
 }
 
 function isConfiguredMediaUrl(value: string | null): value is string {
@@ -52,192 +54,18 @@ function Placeholder({ label }: { label: string }) {
   );
 }
 
-const hideControlsAfter = 2500;
-const controlsFade = FadeOut.duration(180).reduceMotion(ReduceMotion.System);
-
-function formatTime(seconds: number) {
-  const whole = Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-}
-
-function ClipPlayback({
-  player, posterSource, showTime, accessibilityLabel, accentColor,
-}: {
-  player: VideoPlayer;
-  posterSource: { uri: string; headers: Record<string, string> } | null;
-  showTime: boolean;
-  accessibilityLabel?: string;
-  accentColor: string;
-}) {
-  const { isPlaying: playing } = useEvent(player, "playingChange", { isPlaying: player.playing });
-  const { muted } = useEvent(player, "mutedChange", { muted: player.muted });
-  const [time, setTime] = useState(() => player.currentTime);
-  const [ended, setEnded] = useState(false);
-  const [showPoster, setShowPoster] = useState(() => !player.playing && player.currentTime === 0);
-  const [firstFrameReady, setFirstFrameReady] = useState(false);
-  const [scrubTime, setScrubTime] = useState<number | null>(null);
-  const [controlsHidden, setControlsHidden] = useState(false);
-  const [interaction, setInteraction] = useState(0);
-  const [trackWidth, setTrackWidth] = useState(0);
-  const trackLeft = useRef(0);
-  const isPlaying = playing && !ended;
-  const isScrubbing = scrubTime !== null;
-  const duration = Number.isFinite(player.duration) ? Math.max(0, player.duration) : 0;
-  const position = ended && !isScrubbing ? duration : Math.max(0, Math.min(scrubTime ?? time, duration));
-
-  useEventListener(player, "timeUpdate", ({ currentTime }) => {
-    if (Number.isFinite(currentTime)) setTime(currentTime);
-  });
-  useEventListener(player, "playToEnd", () => {
-    setEnded(true);
-    setControlsHidden(false);
-  });
-
-  // Moving on to another screen (for example, to film) must not leave the clip playing behind it.
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!focused) player.pause();
-  }, [focused, player]);
-
-  useEffect(() => {
-    if (!isPlaying || isScrubbing) return;
-    const timer = setTimeout(() => setControlsHidden(true), hideControlsAfter);
-    return () => clearTimeout(timer);
-  }, [interaction, isPlaying, isScrubbing]);
-
-  const revealControls = () => {
-    setControlsHidden(false);
-    setInteraction((value) => value + 1);
-  };
-
-  const togglePlayback = () => {
-    revealControls();
-    if (isPlaying) {
-      player.pause();
-      return;
-    }
-
-    setShowPoster(false);
-    if (ended) {
-      setEnded(false);
-      setTime(0);
-      player.replay();
-    } else {
-      player.play();
-    }
-  };
-
-  const seek = (seconds: number) => {
-    if (!duration) return;
-    const target = Math.max(0, Math.min(seconds, duration));
-    setShowPoster(false);
-    setEnded(target === duration && !isPlaying);
-    setTime(target);
-    player.currentTime = target;
-    revealControls();
-  };
-
-  const timeAtTouch = ({ nativeEvent: { pageX } }: GestureResponderEvent) =>
-    (Math.max(0, Math.min(pageX - trackLeft.current, trackWidth)) / trackWidth) * duration;
-
-  const playbackLabel = isPlaying ? "Pune pauză" : ended ? "Redă din nou" : "Redă clipul";
-  const displayTime = formatTime(position);
-  const displayDuration = formatTime(duration);
-
-  return (
-    <>
-      <VideoView
-        accessibilityElementsHidden
-        allowsPictureInPicture={false}
-        allowsVideoFrameAnalysis={false}
-        contentFit="contain"
-        fullscreenOptions={{ enable: false }}
-        nativeControls={false}
-        onFirstFrameRender={() => setFirstFrameReady(true)}
-        player={player}
-        pointerEvents="none"
-        startsPictureInPictureAutomatically={false}
-        style={StyleSheet.absoluteFill}
-      />
-      {posterSource && (showPoster || !firstFrameReady) ? (
-        <Image contentFit="cover" pointerEvents="none" source={posterSource} style={StyleSheet.absoluteFill} />
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ? `${playbackLabel}. ${accessibilityLabel}` : playbackLabel}
-        onPress={togglePlayback}
-        style={styles.playSurface}
-      >
-        {({ pressed }) => !isPlaying ? (
-          <View style={[styles.playButton, pressed && styles.pressed]}>
-            <Icon name={ended ? "arrow.counterclockwise" : "play.fill"} size={20} color={accentColor} />
-          </View>
-        ) : null}
-      </Pressable>
-      {(!isPlaying || !controlsHidden) ? (
-        <Animated.View exiting={controlsFade} pointerEvents="box-none" style={[styles.controls, !showTime && styles.narrowControls]}>
-          <View
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel="Poziția redării"
-            accessibilityState={{ disabled: !duration }}
-            accessibilityValue={{ text: `${Math.floor(position)} din ${Math.floor(duration)} secunde` }}
-            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-            onAccessibilityAction={({ nativeEvent: { actionName } }) => {
-              if (actionName === "increment") seek(position + 1);
-              if (actionName === "decrement") seek(position - 1);
-            }}
-            onLayout={({ nativeEvent }) => setTrackWidth(nativeEvent.layout.width)}
-            onStartShouldSetResponder={() => duration > 0 && trackWidth > 0}
-            onResponderGrant={(event) => {
-              const { locationX, pageX } = event.nativeEvent;
-              trackLeft.current = pageX - locationX;
-              revealControls();
-              setScrubTime(timeAtTouch(event));
-            }}
-            onResponderMove={(event) => setScrubTime(timeAtTouch(event))}
-            onResponderRelease={(event) => {
-              seek(timeAtTouch(event));
-              setScrubTime(null);
-            }}
-            onResponderTerminate={() => setScrubTime(null)}
-            style={styles.seekTarget}
-          >
-            <View pointerEvents="none" style={styles.track}>
-              <View style={[styles.progress, { width: `${duration ? (position / duration) * 100 : 0}%`, backgroundColor: accentColor }]} />
-            </View>
-          </View>
-          {showTime ? (
-            <Text accessible={false} numberOfLines={1} style={styles.time}>
-              {displayTime} / {displayDuration}
-            </Text>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={muted ? "Pornește sunetul" : "Oprește sunetul"}
-            accessibilityState={{ selected: muted }}
-            onPressIn={revealControls}
-            onPress={() => { player.muted = !player.muted; }}
-            style={({ pressed }) => [styles.muteButton, pressed && styles.pressed]}
-          >
-            <Icon name={muted ? "speaker.slash.fill" : "speaker.wave.2.fill"} size={17} color={accentColor} />
-          </Pressable>
-        </Animated.View>
-      ) : null}
-    </>
-  );
-}
-
 export function ClipPlayer({
   videoUrl, posterUrl, localUri, loadingLabel, loadingPreview, autoPlay = false,
-  fanKey, compact = false, maxFrameHeight, accessibilityLabel, accentColor = theme.colors.fanText,
+  fanKey, compact = false, maxFrameHeight, accessibilityLabel, accentColor = theme.colors.fanText, aiLabel,
 }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
   const contentWidth = windowWidth - 2 * theme.spacing.md;
   const heightLimit = maxFrameHeight === null ? Infinity : maxFrameHeight ?? windowHeight * (compact ? 0.3 : 0.52);
   const frameHeight = Math.round(Math.min(heightLimit, (contentWidth * 16) / 9));
-  const frameWidth = Math.round((frameHeight * 9) / 16);
+  // Keep the controls usable when a short frame is constrained by surrounding content.
+  const videoWidth = Math.round((frameHeight * 9) / 16);
+  const frameWidth = Math.min(contentWidth, Math.max(136, videoWidth));
   const frameStyle = [styles.frame, { height: frameHeight, width: frameWidth }];
   const player = useVideoPlayer(null, (instance) => {
     instance.loop = false;
@@ -250,6 +78,7 @@ export function ClipPlayer({
     error: undefined,
   });
   const [headersReady, setHeadersReady] = useState(false);
+  const [playbackReady, setPlaybackReady] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [posterSource, setPosterSource] = useState<{ uri: string; headers: Record<string, string> } | null>(null);
   const [retry, setRetry] = useState(0);
@@ -260,6 +89,7 @@ export function ClipPlayer({
   useEffect(() => {
     let active = true;
     setHeadersReady(false);
+    setPlaybackReady(false);
     setRequestError(null);
     setPosterSource(null);
 
@@ -288,6 +118,15 @@ export function ClipPlayer({
 
     return () => { active = false; };
   }, [fanKey, localUri, player, posterUrl, retry, validVideoUrl, videoUrl]);
+
+  useEffect(() => {
+    if (headersReady && status === "readyToPlay") setPlaybackReady(true);
+  }, [headersReady, status]);
+
+  // Pause on route blur while keeping the player and its position for the return.
+  useEffect(() => {
+    if (!focused) player.pause();
+  }, [focused, player]);
 
   useEffect(() => {
     if (!autoPlay || autoPlayHandled.current || !headersReady || status !== "readyToPlay") return;
@@ -335,7 +174,7 @@ export function ClipPlayer({
     );
   }
 
-  if (!headersReady || status === "idle" || status === "loading") {
+  if (!headersReady || (!playbackReady && status !== "readyToPlay")) {
     return (
       <View style={frameStyle}>
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
@@ -348,15 +187,18 @@ export function ClipPlayer({
   }
 
   return (
-    <View style={frameStyle}>
-      <ClipPlayback
-        accessibilityLabel={accessibilityLabel}
-        accentColor={accentColor}
-        player={player}
-        posterSource={posterSource}
-        showTime={frameWidth >= 178}
-      />
-    </View>
+    <ClipPlayback
+      accessibilityLabel={accessibilityLabel}
+      accentColor={accentColor}
+      aiLabel={aiLabel}
+      focused={focused}
+      inlineFrame={frameStyle}
+      player={player}
+      posterFit={frameWidth > videoWidth ? "contain" : "cover"}
+      posterSource={posterSource}
+      shortFrame={frameHeight < 156}
+      showInlineTime={frameWidth >= 104 + 78 * fontScale}
+    />
   );
 }
 
@@ -419,62 +261,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontFamily: theme.fonts.emphasis,
     fontSize: 14,
-  },
-  playSurface: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  playButton: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.mediaScrim,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  controls: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm,
-    paddingLeft: theme.spacing.sm,
-    backgroundColor: theme.colors.mediaScrim,
-  },
-  narrowControls: {
-    gap: theme.spacing.xs,
-    paddingLeft: theme.spacing.xs,
-  },
-  seekTarget: {
-    flex: 1,
-    minWidth: 44,
-    height: 44,
-    justifyContent: "center",
-  },
-  track: {
-    height: 3,
-    overflow: "hidden",
-    borderRadius: theme.radii.pill,
-    backgroundColor: "rgba(255, 255, 255, 0.3)",
-  },
-  progress: {
-    height: "100%",
-  },
-  time: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
-    fontSize: 11,
-    fontVariant: ["tabular-nums"],
-    flexShrink: 1,
-  },
-  muteButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
   pressed: {
     opacity: 0.78,
