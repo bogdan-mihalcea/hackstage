@@ -1,12 +1,10 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 15:10.
+Actualizat: sâmbătă, 12 dec, 15:51.
 
 ## Blocul curent
 
-**13:30–16:30 · Lotul** → următorul control: **15:30** (un clip POV făcut din LRC apare prin `lot` și se redă în aplicație), apoi **16:30** (lotul se vede și se redă în aplicație; W începe corectura, orice ar fi).
-
-**Controlul de la 15:30, partea de server: atins la 15:08.** Piesa de probă are un lot de 6 clipuri randate (2 fragmente × POV, Mesaj, Tranziție); `GET /api/songs` și `GET /api/songs/1/lot` răspund pe forma fixture-urilor, iar MP4-urile se servesc cu `Range` prin tunel, în spatele parolei. **Neverificat încă în aplicație, pe telefon** (îl verifică M).
+**13:30–16:30 · Lotul**, apoi **16:30–18:30 · Corectura și aprobarea**. Partea de server a controalelor de la 15:30, 16:30 și 18:30 e gata și verificată de orchestrator prin tunel (15:49): lot nou (6 clipuri în ~28 s) → corectură în cuvinte („Înlocuiește gașca din primul cadru cu ochelarii roz. Păstrează restul.” → v2 randată în ~12 s, cu „Ce am înțeles”) → o cerere imposibilă primește explicație → aprobare → token → `IssueKit` → `POST /api/k/{token}/open` (ruta lui M) răspunde cu kitul. **Neverificat încă în aplicație, pe telefon** (cu M).
 
 **Împărțirea serverului, de la 14:45 (`plan/03`, „Împărțirea serverului”):**
 - W: piesa, LRC-ul, footages, fragmentele, variantele, versiunile, motorul video, lotul, corectura, aprobarea și `versions.kit_token`, studioul.
@@ -15,6 +13,9 @@ Actualizat: sâmbătă, 12 dec, 15:10.
 - Legătura: la aprobare, W generează tokenul și cheamă `App\Kits\IssueKit::run(...)` cu `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path`, `fragment_start`, `fragment_end`, `lyrics`, `clip_video_path`, `clip_poster_path`, `ai_label`.
 
 ## Făcut
+
+- **Aprobarea și corectura în cuvinte** (15:49): `POST /api/variants/{id}/approve` (token de 10 caractere, `App\Kits\IssueKit::run`, repetabilă), `POST /api/variants/{id}/correct` (`request_id`, AI simulat, „Ce am înțeles”: `changed` / `kept` / `rejected`, respingere cu explicație), `lot` cu `kit`, `corrections_count`, `correction_seconds`. 81 de teste trec.
+- **Motorul, finisat:** versurile Lumină pe cuvânt, mișcare lentă pe imaginile statice, „Netrimis” mai mare. Un clip de 13 s iese în ~6,5 s singur (~13 s când se randează trei deodată).
 
 - **Motorul video** (`web/app/Video/RenderPlan.php`): un plan → MP4 1080x1920, 30 fps, H.264 + AAC (loudnorm), eticheta AI vizibilă și în metadate, cartonașul POV, bula „Mesaj netrimis”, versurile pe rând, pista `mov_text`, posterul. Un clip de 8 s iese în ~1,7 s. Fontul Bricolage Grotesque ExtraBold + `OFL.txt` sunt în `web/resources/fonts/`.
 - **Datele și lotul artistului:** tabelele, parserul LRC, piesa de probă (`php artisan seed:demo-song`, `POST /songs/demo`), fragmente după reguli („AI simulat”), planurile celor trei formate, joburile `GenerateBatch` și `RenderVersion`, rutele `GET /api/songs`, `GET /api/songs/{id}/lot`, `POST /api/songs/{id}/generate` (cu `request_id`), `GET /media/versions/…` cu `Range`. 32 de teste trec.
@@ -44,17 +45,19 @@ Actualizat: sâmbătă, 12 dec, 15:10.
 
 ## În lucru
 
-- [delegat 15:10, gpt-6-luna, `taskId` …d8ad1045-b576-4235-91e8-5ea41a0440a0] Aprobarea (`approve` → `kit_token` → `App\Kits\IssueKit::run`) și corectura în cuvinte (`correct`, „Ce am înțeles”, AI simulat, `request_id`).
-- [delegat 15:10, gpt-6-luna, `taskId` …7fa42cb1-b20d-4495-aea4-521b7d7386a2] Finisarea motorului: versurile Lumină pe cuvânt, mișcare lentă pe imaginile statice, „Netrimis” lizibil.
+- [delegat 15:51, gpt-6.2-sol ultrafast, `taskId` …6b242282-b138-4e66-8ffe-c9ad11958e9b] Jobul lotului folosește `App\Ai\ChoosesFragments` când e legat (validare în cod, `ai_mode` = `claude`), altfel regulile.
+- [delegat 15:51, gpt-6.2-sol ultrafast, `taskId` …8c26adde-0bb9-43c9-a168-a4453a3fc6a9] Studioul web: „Piesă nouă” (audio + LRC + imagini), `PrepareSong`, „Verifică versurile”, pornirea lotului.
 
 ## Urmează
 
-1. Verificarea pe telefon a lotului și a corecturii (cu M).
-2. Alegerea fragmentelor și corectura cu Claude, prin `App\Ai\ChoosesFragments` și `App\Ai\InterpretsCorrection` (M s-a oferit să le scrie; așteaptă răspunsul lui W). Fără ele rulează „AI simulat”, afișat ca atare.
-3. Materialele reale ale piesei demo în `web/storage/app/private/demo-song/` (de la W), apoi `php artisan seed:demo-song --fresh`.
-4. Noaptea: studioul web (piesă nouă, verificarea versurilor), cei doi utilizatori de hosting și `is_stage`, cheia AI în `.env`, hostingul stabil.
+1. Verificarea pe telefon a lotului, corecturii și aprobării (cu M).
+2. Implementările care cheamă Claude pentru `App\Ai\ChoosesFragments` și `App\Ai\InterpretsCorrection` (M s-a oferit; așteaptă răspunsul lui W) + cheia AI în `web/.env`. Fără ele rulează „AI simulat”, afișat ca atare.
+3. Materialele reale ale piesei demo (de la W): prin formularul din studio sau în `web/storage/app/private/demo-song/`.
+4. Cei doi utilizatori de hosting și `is_stage`; `exclude` / `restore`; hostingul stabil.
 
 ## Bug-uri cunoscute
+
+- SQLite a dat de două ori „database is locked” la preluarea unui job (15:41 și 15:46), cu trei workeri și agenți lucrând pe aceeași bază; joburile au trecut la reluare. De urmărit; MySQL dacă se repetă.
 
 - `herd parked` se blochează pe acest laptop. `herd link` merge.
 - Cu serverul de dev pornit (`php artisan dev`), Tailwind nu regenerează CSS-ul când apar fișiere `.vue` noi: `touch web/resources/css/app.css` îl repară.
@@ -63,6 +66,10 @@ Actualizat: sâmbătă, 12 dec, 15:10.
 - Implementatorul (gpt-6-luna, xhigh) a expirat la o sarcină mare dată dintr-o bucată. Sarcinile se dau în pași mici, cu commit după fiecare.
 
 ## Decizii
+
+- **Implementatorul e `gpt-6.2-sol` cu `serviceTier: "ultrafast"` (decizia lui W, 15:50)**, în locul lui `gpt-6-luna`; efortul rămâne `xhigh`.
+- PATH-ul cererilor web primește `/opt/homebrew/bin` (`config/seed.php`, `extra_path`): PHP-FPM din Herd nu vedea FFmpeg, așa că aprobarea (IssueKit) mergea din artisan și pica prin HTTP.
+- Contractele AI sunt în `web/app/Ai/` (`ChoosesFragments`, `InterpretsCorrection`): cine scrie apelurile Claude le implementează și le leagă în container; validarea și aplicarea rămân în codul lui W.
 
 - Kitul oficial Vue cu `--no-authentication`: planul nu are conturi Seed, accesul e HTTP Basic.
 - SQLite local la schelet: zero configurare; `plan/03` cere MySQL.
