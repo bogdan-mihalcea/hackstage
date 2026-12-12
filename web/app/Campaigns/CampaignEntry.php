@@ -77,7 +77,7 @@ class CampaignEntry extends Model
                 'shares' => $this->shares,
                 'measured_at' => $this->metrics_at->toIso8601String(),
             ],
-            'tiktok_connected' => $this->tiktok_account_id !== null,
+            'tiktok_connected' => ($this->tiktokAccount?->access_token ?? '') !== '',
         ];
     }
 

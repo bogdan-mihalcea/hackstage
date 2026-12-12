@@ -25,4 +25,5 @@ Route::get('/k/{token}/poster', [KitController::class, 'poster'])->name('kits.po
 Route::post('/fan-clips/{id}/entry', [CampaignEntryController::class, 'store'])->name('campaign-entries.store');
 Route::post('/fan-clips/{fanClip}/tiktok/connect', [TikTokConnectController::class, 'connect'])->name('fan-clips.tiktok.connect');
 Route::get('/fan-clips/{fanClip}/tiktok/videos', [TikTokConnectController::class, 'videos'])->name('fan-clips.tiktok.videos');
+Route::delete('/fan-clips/{fanClip}/tiktok', [TikTokConnectController::class, 'disconnect'])->name('fan-clips.tiktok.disconnect');
 Route::get('/campaigns', CampaignListController::class)->name('api.campaigns.index');

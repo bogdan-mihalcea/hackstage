@@ -3,6 +3,7 @@
 namespace App\Campaigns;
 
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -63,12 +64,18 @@ class TikTokMetrics
         try {
             $entry->forceFill(['metrics_checked_at' => now()])->save();
             $account = $entry->tiktokAccount()->first();
-            if ($account === null || ! is_string($entry->video_id) || $entry->video_id === '') {
+            if ($account === null
+                || ($account->access_token === '' && ($account->refresh_token ?? '') === '')
+                || ! is_string($entry->video_id) || $entry->video_id === '') {
                 return false;
             }
 
             $result = $this->queryVideos($account, [$entry->video_id]);
             if ($result['error'] !== null) {
+                if ($account->fresh()?->key_hash !== $account->key_hash) {
+                    return false;
+                }
+
                 return $this->fail($entry, $result['error']);
             }
 
@@ -157,17 +164,26 @@ class TikTokMetrics
                 return false;
             }
 
-            $account->forceFill([
-                'access_token' => $tokens['access_token'],
-                'refresh_token' => $tokens['refresh_token'],
-                'expires_at' => now()->addSeconds((int) ($tokens['expires_in'] ?? 0)),
-                'refresh_expires_at' => now()->addSeconds((int) ($tokens['refresh_expires_in'] ?? 0)),
-                'scopes' => isset($tokens['scope']) ? self::scopeList($tokens['scope']) : $account->scopes,
-            ])->save();
+            $updated = DB::transaction(function () use ($account, $tokens): bool {
+                $current = TikTokAccount::query()->whereKey($account->id)->lockForUpdate()->first();
+                // A disconnect or a new login may have replaced the credentials during renewal.
+                if ($current === null || $current->key_hash !== $account->key_hash
+                    || $current->getRawOriginal('refresh_token') !== $account->getRawOriginal('refresh_token')) {
+                    return false;
+                }
 
-            $this->lastError = null;
+                return $account->forceFill([
+                    'access_token' => $tokens['access_token'],
+                    'refresh_token' => $tokens['refresh_token'],
+                    'expires_at' => now()->addSeconds((int) ($tokens['expires_in'] ?? 0)),
+                    'refresh_expires_at' => now()->addSeconds((int) ($tokens['refresh_expires_in'] ?? 0)),
+                    'scopes' => isset($tokens['scope']) ? self::scopeList($tokens['scope']) : $account->scopes,
+                ])->save();
+            });
 
-            return true;
+            $this->lastError = $updated ? null : 'refresh_failed';
+
+            return $updated;
         } catch (Throwable) {
             $this->lastError = 'network_error';
 

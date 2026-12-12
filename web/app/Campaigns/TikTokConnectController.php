@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -40,6 +41,51 @@ class TikTokConnectController
         return response()->json([
             'url' => URL::temporarySignedRoute('tiktok.start', now()->addMinutes(10), $parameters),
         ]);
+    }
+
+    public function disconnect(Request $request, int $fanClip): JsonResponse|Response
+    {
+        $clip = $this->ownedClip($request, $fanClip);
+        if ($clip === null) {
+            return response()->json(['message' => 'Clipul nu există sau nu e al tău.'], 404);
+        }
+
+        DB::transaction(function () use ($clip): void {
+            $account = TikTokAccount::query()->where('key_hash', $clip->kitOpen->key_hash)->lockForUpdate()->first();
+            if ($account === null) {
+                return;
+            }
+
+            try {
+                $token = $account->access_token;
+                if ($this->configured() && $token !== '') {
+                    Http::asForm()->timeout(5)->post('https://open.tiktokapis.com/v2/oauth/revoke/', [
+                        'client_key' => config('tiktok.client_key'),
+                        'client_secret' => config('tiktok.client_secret'),
+                        'token' => $token,
+                    ]);
+                }
+            } catch (Throwable) {
+                // Revocation is best effort. Always clear the local connection.
+            }
+
+            if (! $account->entries()->exists()) {
+                $account->delete();
+
+                return;
+            }
+
+            $account->forceFill([
+                'key_hash' => hash('sha256', 'deconectat:'.$account->id.':'.Str::random(40)),
+                'access_token' => '',
+                'refresh_token' => null,
+                'expires_at' => null,
+                'refresh_expires_at' => null,
+                'scopes' => null,
+            ])->save();
+        });
+
+        return response()->noContent();
     }
 
     public function videos(Request $request, int $fanClip, TikTokMetrics $metrics): JsonResponse
