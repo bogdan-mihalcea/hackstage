@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 13:25.
+Actualizat: sâmbătă, 12 dec, 13:47.
 
 ## Blocul curent
 
@@ -27,7 +27,8 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 Cele trei scene fixate la derulare există pe `main` local (nepublicate): „Formate” (carusel de telefoane), „Cum merge” (patru panouri pe orizontală), „La festival” (un telefon, apoi zid de telefoane). Verificate de orchestrator în capturi la 1440×900, 1366×768 și 390×844.
 
 - Corecturi după capturi (intrarea scenelor nu mai e legată de derulare, tranzițiile și telefoanele următoare la „Formate”, telefonul mare de start la „La festival”, panourile 2 și 4 din „Cum merge” pe telefon): taskId `…delegate-task:e7cbc56c-7dac-4453-b790-8a9f5975c493`.
-- După el: verificare la cele șapte dimensiuni, verificările complete și push.
+- Fiecare secțiune cât un viewport (cererea lui W): deschiderea, „Dovada” și finalul cu subsolul, fiecare exact 100svh pe desktop (`Welcome.vue`, `ProofSection.vue`, `ClosingBand.vue`): taskId `…delegate-task:133ea71f-63e6-475f-bbb7-a59d7f473060`.
+- După ei: verificare la cele șapte dimensiuni, verificările complete și push.
 
 ## Urmează
 
