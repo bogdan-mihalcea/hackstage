@@ -1,0 +1,49 @@
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+
+import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { theme } from "@/theme";
+
+interface StateViewProps {
+  kind: "loading" | "error" | "empty";
+  label?: string;
+  message?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+}
+
+export function StateView({ kind, label, message, onRetry, retryLabel = "Reîncearcă" }: StateViewProps) {
+  return (
+    <View style={styles.container}>
+      {kind === "loading" ? (
+        <>
+          <ActivityIndicator color={theme.colors.violet} />
+          <Text accessibilityRole="progressbar" style={styles.text}>{label}</Text>
+        </>
+      ) : kind === "error" ? (
+        <>
+          <Icon name="exclamationmark.triangle" size={28} color={theme.colors.danger} />
+          <Text accessibilityRole="alert" style={styles.text}>{message}</Text>
+          {onRetry ? <Button label={retryLabel} color="neutral" onPress={onRetry} /> : null}
+        </>
+      ) : (
+        <Text style={styles.text}>{message}</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing.md,
+  },
+  text: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 16,
+    textAlign: "center",
+  },
+});
