@@ -2,6 +2,7 @@
 
 namespace App\Kits;
 
+use App\Access\Viewer;
 use App\Campaigns\CampaignEntry;
 use App\Campaigns\TikTokMetrics;
 use Illuminate\Http\Request;
@@ -13,9 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class KitLiveController
 {
-    public function show(Request $request, string $token, TikTokMetrics $metrics): Response
+    public function show(Request $request, string $token, TikTokMetrics $metrics, Viewer $viewer): Response
     {
-        $kit = Kit::query()->where('token', $token)->firstOrFail();
+        $kit = Kit::query()->visibleTo($viewer)->where('token', $token)->firstOrFail();
         $campaign = $kit->campaigns()->oldest('id')->first();
 
         // Keep the projector's view counts fresh: at most two entries per poll,

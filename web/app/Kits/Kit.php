@@ -2,8 +2,11 @@
 
 namespace App\Kits;
 
+use App\Access\Viewer;
 use App\Campaigns\Campaign;
+use App\Models\Version;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -25,6 +28,32 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Kit extends Model
 {
+    /**
+     * Kits of a stage song stay hidden from accounts outside the team, like the
+     * song itself. A kit opened by its token (the fan's way in) is not affected.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeVisibleTo(Builder $query, Viewer $viewer): Builder
+    {
+        if ($viewer->isTeam()) {
+            return $query;
+        }
+
+        return $query->whereNotIn(
+            'version_id',
+            Version::query()
+                ->whereHas('variant.song', fn (Builder $song) => $song->where('is_stage', true))
+                ->select('id'),
+        );
+    }
+
+    public function isVisibleTo(Viewer $viewer): bool
+    {
+        return self::query()->whereKey($this->getKey())->visibleTo($viewer)->exists();
+    }
+
     /** @return HasMany<KitOpen, $this> */
     public function opens(): HasMany
     {

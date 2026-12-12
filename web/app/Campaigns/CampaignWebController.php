@@ -2,6 +2,7 @@
 
 namespace App\Campaigns;
 
+use App\Access\Viewer;
 use App\Kits\Kit;
 use App\Kits\KitActivity;
 use Illuminate\Http\RedirectResponse;
@@ -12,9 +13,10 @@ use Inertia\Response;
 
 class CampaignWebController
 {
-    public function index(): Response
+    public function index(Viewer $viewer): Response
     {
         $campaigns = Campaign::query()
+            ->whereHas('kit', fn ($kit) => $kit->visibleTo($viewer))
             ->with('kit:id,title,artist')
             ->latest('id')
             ->get()
@@ -32,6 +34,7 @@ class CampaignWebController
             ]);
 
         $kits = Kit::query()
+            ->visibleTo($viewer)
             ->whereDoesntHave('campaigns')
             ->orderBy('title')
             ->get(['id', 'token', 'title', 'artist'])
@@ -47,7 +50,7 @@ class CampaignWebController
         ]);
     }
 
-    public function store(Request $request, string $token): RedirectResponse
+    public function store(Request $request, string $token, Viewer $viewer): RedirectResponse
     {
         $validated = $request->validate([
             'partner_name' => ['required', 'string', 'max:120'],
@@ -64,7 +67,7 @@ class CampaignWebController
             'winners_count.min' => 'Alege cel puțin un câștigător.',
         ]);
 
-        $kit = Kit::query()->where('token', $token)->firstOrFail();
+        $kit = Kit::query()->visibleTo($viewer)->where('token', $token)->firstOrFail();
         $existing = Campaign::query()->where('kit_id', $kit->id)->first();
         if ($existing !== null) {
             return redirect()->route('campaigns.show', $existing);
@@ -79,9 +82,10 @@ class CampaignWebController
         return redirect()->route('campaigns.show', $campaign);
     }
 
-    public function show(Request $request, int $id, TikTokMetrics $metrics): Response
+    public function show(Request $request, int $id, TikTokMetrics $metrics, Viewer $viewer): Response
     {
         $campaign = Campaign::query()->with('kit')->findOrFail($id);
+        abort_unless($campaign->kit->isVisibleTo($viewer), 404);
         $kit = $campaign->kit;
         $entriesQuery = $campaign->entries();
         $staleBefore = now()->subSeconds(60);
@@ -159,8 +163,10 @@ class CampaignWebController
         ]);
     }
 
-    public function chooseWinners(Campaign $campaign): RedirectResponse
+    public function chooseWinners(Campaign $campaign, Viewer $viewer): RedirectResponse
     {
+        abort_unless($campaign->kit->isVisibleTo($viewer), 404);
+
         $eligible = $campaign->entries()
             ->where('status', '!=', 'respinsa')
             ->whereNotNull('metrics_at')
@@ -191,15 +197,19 @@ class CampaignWebController
         return redirect()->route('campaigns.show', $campaign)->with('campaign_notice', $notice);
     }
 
-    public function close(Campaign $campaign): RedirectResponse
+    public function close(Campaign $campaign, Viewer $viewer): RedirectResponse
     {
+        abort_unless($campaign->kit->isVisibleTo($viewer), 404);
+
         $campaign->update(['status' => 'inchisa']);
 
         return redirect()->route('campaigns.show', $campaign)->with('campaign_notice', 'Campania a fost închisă.');
     }
 
-    public function reject(CampaignEntry $entry): RedirectResponse
+    public function reject(CampaignEntry $entry, Viewer $viewer): RedirectResponse
     {
+        abort_unless($entry->campaign->kit->isVisibleTo($viewer), 404);
+
         $entry->update(['status' => 'respinsa']);
 
         return redirect()->route('campaigns.show', $entry->campaign)->with('campaign_notice', 'Înscrierea a fost respinsă.');
