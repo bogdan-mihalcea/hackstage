@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 13:10
+Actualizat: sâm. 12 dec., 13:32
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -25,12 +25,16 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T14 · reparațiile de design din revizuirea cu `apple-design` (a7eb4e5 pe ramură, pe `main` după rebase): text de minimum 11 pt pe cardurile lotului, „Generează alt lot” ca buton secundar, titluri de ecran 28/34, ecranul de filmare aliniat sus. Verificat pe simulator doar ecranul lotului: etichetele încap, nimic tăiat.
 
 ## În lucru
-- Nimic delegat acum.
+- T15 · bara nativă de navigare pe toate ecranele, simboluri SF în loc de caractere, piese comune (iconiță, vibrații, stări de încărcare/eroare) — Luna, worktree, pornit 13:30 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3A66f76840-b93a-4018-800f-9c707454417b`
+- T16 · iconița aplicației, ecranul de pornire și aspectul doar întunecat (`app.json` + imagini; cere build nativ nou după) — Luna, worktree, pornit 13:32 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3A5e48904f-84c2-4485-aa26-a4c01dc5e253`
 
 ## Urmează (în ordine)
-1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
-2. Proba cu text mărit (Dynamic Type) și VoiceOver pe ecranele demo-ului.
-3. Build-ul Release pentru demo, pe ambele iPhone-uri.
+1. După T15: lotul cu carduri mari 9:16 derulate orizontal; clipul cu bara de jos plutitoare și corectura într-un panou nativ.
+2. Apoi ecranele fanului (invitație, filmare, clipul gata) și camera, în același limbaj; ecranul rolului și cel de acces.
+3. După T16: build nativ nou pe simulator și pe telefonul lui M (iconița, ecranul de pornire, aspectul întunecat).
+4. Proba cu text mărit (Dynamic Type) și VoiceOver pe ecranele demo-ului.
+5. Cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile, scanarea QR pe telefon.
+6. Build-ul Release pentru demo, pe ambele iPhone-uri.
 
 ## Ce aștept de la oameni
 - De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
