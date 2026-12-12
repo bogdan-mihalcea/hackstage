@@ -16,12 +16,20 @@ const kpis = computed(() => {
     const totals = props.overview.totals;
 
     return [
-        { label: 'Piese', value: totals.songs },
-        { label: 'Clipuri montate', value: totals.engine_clips },
-        { label: 'Corecturi în cuvinte', value: totals.corrections },
-        { label: 'Kituri active', value: totals.approved_versions },
-        { label: 'Deschideri de kit', value: totals.kit_opens },
-        { label: 'Clipuri de la fani', value: totals.fan_clips },
+        { label: 'Piese', dot: 'bg-artist', value: totals.songs },
+        { label: 'Clipuri montate', dot: 'bg-ai', value: totals.engine_clips },
+        {
+            label: 'Corecturi în cuvinte',
+            dot: 'bg-artist',
+            value: totals.corrections,
+        },
+        {
+            label: 'Kituri active',
+            dot: 'bg-artist',
+            value: totals.approved_versions,
+        },
+        { label: 'Deschideri de kit', dot: 'bg-fan', value: totals.kit_opens },
+        { label: 'Clipuri de la fani', dot: 'bg-fan', value: totals.fan_clips },
     ];
 });
 const activity = computed(() => {
@@ -150,7 +158,14 @@ onUnmounted(() => window.clearInterval(refresh));
                 :key="item.label"
                 class="flex min-w-0 flex-col gap-1 rounded-2xl border border-line bg-surface px-3 py-2.5 sm:px-4 sm:py-3"
             >
-                <dt class="text-sm leading-tight text-muted">
+                <dt
+                    class="flex items-center gap-1.5 text-sm leading-tight text-muted"
+                >
+                    <span
+                        class="size-2 shrink-0 rounded-full"
+                        :class="item.dot"
+                        aria-hidden="true"
+                    ></span>
                     {{ item.label }}
                 </dt>
                 <dd
@@ -188,44 +203,16 @@ onUnmounted(() => window.clearInterval(refresh));
                     />
                 </div>
             </section>
+        </div>
 
-            <section :class="card">
-                <h3 :class="heading">De unde vin fanii</h3>
-                <div class="grid gap-4">
-                    <SourceSegments
-                        label="Deschideri de kit"
-                        :sources="[
-                            {
-                                label: 'Aplicație',
-                                count: overview.sources.opens.aplicatie,
-                            },
-                            {
-                                label: 'Browser',
-                                count: overview.sources.opens.browser,
-                            },
-                        ]"
-                    />
-                    <SourceSegments
-                        label="Clipuri de la fani"
-                        :sources="[
-                            {
-                                label: 'Filmat cu camera',
-                                count: overview.sources.clips.camera,
-                            },
-                            {
-                                label: 'Ales din galerie',
-                                count: overview.sources.clips.fisier,
-                            },
-                        ]"
-                    />
-                </div>
-            </section>
-
-            <section :class="card">
-                <h3 :class="heading">Ce a făcut AI-ul</h3>
+        <section :class="card">
+            <h3 :class="heading">Ce a făcut AI-ul</h3>
+            <div
+                class="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-7"
+            >
                 <dl
                     v-if="aiCounts.length || aiTimings.length"
-                    class="grid grid-cols-2 gap-2"
+                    class="grid grid-cols-2 content-start gap-2 sm:grid-cols-4"
                 >
                     <div
                         v-for="item in aiCounts"
@@ -256,79 +243,128 @@ onUnmounted(() => window.clearInterval(refresh));
                         </dd>
                     </div>
                 </dl>
-                <p class="mt-4 mb-2 text-sm font-semibold text-ink">
-                    Clipuri montate pe format
-                </p>
-                <RankedBars
-                    :rows="formats"
-                    color="bg-chart-ai"
-                    empty="Încă nu există clipuri montate."
-                />
-            </section>
-        </div>
-
-        <section v-if="overview.tiktok" :class="card">
-            <div class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h3 class="text-xl font-extrabold tracking-tight text-ink">
-                    TikTok, măsurat
-                </h3>
-                <p class="text-sm text-muted">
-                    măsurat la
-                    <time :datetime="overview.tiktok.metrics_at">{{
-                        localTime(overview.tiktok.metrics_at)
-                    }}</time>
-                </p>
-            </div>
-            <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                <div
-                    v-for="item in tiktokMetrics"
-                    :key="item.label"
-                    class="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-night/45 p-2.5"
-                >
-                    <dt class="text-sm leading-tight text-muted">
-                        {{ item.label }}
-                    </dt>
-                    <dd
-                        class="order-first font-display text-xl leading-none font-extrabold break-words text-ink tabular-nums"
-                    >
-                        {{ count(item.value) }}
-                    </dd>
+                <div>
+                    <p class="mb-2 text-sm font-semibold text-ink">
+                        Clipuri montate pe format
+                    </p>
+                    <RankedBars
+                        :rows="formats"
+                        color="bg-chart-ai"
+                        empty="Încă nu există clipuri montate."
+                    />
                 </div>
-            </dl>
+            </div>
         </section>
 
-        <section :class="card">
-            <h3 :class="heading">Ultimele evenimente</h3>
-            <ol v-if="overview.recent.length" class="divide-y divide-line">
-                <li
-                    v-for="(event, index) in overview.recent"
-                    :key="`${event.at}-${index}`"
-                    class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2.5 py-2 text-sm first:pt-0 last:pb-0"
-                >
-                    <span
-                        class="size-2 self-start rounded-full"
-                        :class="['mt-[0.4rem]', eventDetails[event.type].color]"
-                        aria-hidden="true"
-                    ></span>
-                    <span class="break-words text-ink"
-                        >{{ eventDetails[event.type].label }} „{{
-                            event.song_title
-                        }}”</span
+        <div
+            class="grid items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"
+        >
+            <div class="grid min-w-0 gap-3 sm:gap-4">
+                <section :class="card">
+                    <h3 :class="heading">De unde vin fanii</h3>
+                    <div class="grid gap-4">
+                        <SourceSegments
+                            label="Deschideri de kit"
+                            :sources="[
+                                {
+                                    label: 'Aplicație',
+                                    count: overview.sources.opens.aplicatie,
+                                },
+                                {
+                                    label: 'Browser',
+                                    count: overview.sources.opens.browser,
+                                },
+                            ]"
+                        />
+                        <SourceSegments
+                            label="Clipuri de la fani"
+                            :sources="[
+                                {
+                                    label: 'Filmat cu camera',
+                                    count: overview.sources.clips.camera,
+                                },
+                                {
+                                    label: 'Ales din galerie',
+                                    count: overview.sources.clips.fisier,
+                                },
+                            ]"
+                        />
+                    </div>
+                </section>
+
+                <section v-if="overview.tiktok" :class="card">
+                    <div
+                        class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1"
                     >
-                    <time
-                        :datetime="event.at"
-                        class="text-right text-muted tabular-nums"
+                        <h3
+                            class="text-xl font-extrabold tracking-tight text-ink"
+                        >
+                            TikTok, măsurat
+                        </h3>
+                        <p class="text-sm text-muted">
+                            măsurat la
+                            <time :datetime="overview.tiktok.metrics_at">{{
+                                localTime(overview.tiktok.metrics_at)
+                            }}</time>
+                        </p>
+                    </div>
+                    <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <div
+                            v-for="item in tiktokMetrics"
+                            :key="item.label"
+                            class="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-night/45 p-2.5"
+                        >
+                            <dt class="text-sm leading-tight text-muted">
+                                {{ item.label }}
+                            </dt>
+                            <dd
+                                class="order-first font-display text-xl leading-none font-extrabold break-words text-ink tabular-nums"
+                            >
+                                {{ count(item.value) }}
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <section :class="card">
+                <h3 :class="heading">Ultimele evenimente</h3>
+                <ol v-if="overview.recent.length" class="divide-y divide-line">
+                    <li
+                        v-for="(event, index) in overview.recent"
+                        :key="`${event.at}-${index}`"
+                        class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2.5 py-2 text-sm first:pt-0 last:pb-0"
                     >
                         <span
-                            v-if="event.type === 'fan_clip_ready'"
-                            class="block text-xs"
-                            >Actualizat</span
+                            class="size-2 self-start rounded-full"
+                            :class="[
+                                'mt-[0.4rem]',
+                                eventDetails[event.type].color,
+                            ]"
+                            aria-hidden="true"
+                        ></span>
+                        <span class="break-words text-ink"
+                            >{{ eventDetails[event.type].label }} „{{
+                                event.song_title
+                            }}”</span
                         >
-                        {{ localTime(event.at) }}
-                    </time>
-                </li>
-            </ol>
-            <p v-else class="text-sm text-muted">Încă nu există evenimente.</p>
-        </section>
+                        <time
+                            :datetime="event.at"
+                            class="text-right text-muted tabular-nums"
+                        >
+                            <span
+                                v-if="event.type === 'fan_clip_ready'"
+                                class="block text-xs"
+                                >Actualizat</span
+                            >
+                            {{ localTime(event.at) }}
+                        </time>
+                    </li>
+                </ol>
+                <p v-else class="text-sm text-muted">
+                    Încă nu există evenimente.
+                </p>
+            </section>
+        </div>
     </section>
 </template>
