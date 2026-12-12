@@ -1,0 +1,38 @@
+# Status · pista `app/` (M)
+
+Actualizat: sâm. 12 dec., 10:45
+
+## Blocul curent
+**10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
+Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și arată `/api/ping`, trecând de parolă) · **12:30** (un MP4 de pe server se redă în aplicație) · **13:30** (decizia de cameră și rolurile).
+
+## Făcut
+- `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript.
+
+## În lucru
+- T1 · module native + configurare permisiuni + build-urile locale (iOS, Android) — `taskId`: (de completat)
+- T2 · tipurile TypeScript + cele 5 fixture-uri din `plan/03` — `taskId`: (de completat)
+
+## Urmează (în ordine)
+1. T3 · Accesul la demo (HTTP Basic în secure store), clientul API cu comutatorul „date de probă / server”, ecranul cu `/api/ping` (controlul 12:00).
+2. T4 · Ecranul de probă: captura locală fără sunet + piesa, trimiterea prin ruta de probă a lui W, salvarea în galerie, selectorul de sistem (decizia 13:30).
+3. T5 · Redarea unui MP4 de pe server cu antetul de acces și derulare (controlul 12:30); rezerva: descărcare în cache.
+4. T6 · Ecranul lotului pe fixture-uri.
+
+## Ce aștept de la oameni
+- Linkul HTTPS stabil al serverului (de la W) și utilizatorul + parola de hosting (se tastează pe telefon, nu intră în repo).
+- Ambele telefoane legate prin cablu: iPhone (deblocat, „de încredere”, Developer Mode) și Android (depanare USB).
+- Forma rutei de probă de la W (calea și câmpurile), pentru T4.
+
+## Buguri și riscuri cunoscute
+- Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
+- La 10:22 niciun telefon nu era văzut de laptop (`adb devices` gol, iPhone „offline”).
+
+## Decizii (câte un rând)
+- 10:25 · Șablonul `default` al `create-expo-app`, cu `src/app` (Expo Router). De ce: e șablonul public cerut de Art. 5.2 și are deja Router + TypeScript.
+- 10:25 · Dosarele native `ios/` și `android/` rămân generate (`expo prebuild`), în afara Git. De ce: așa vine șablonul; configurarea stă în `app.json`.
+- 10:40 · T1 lucrează în checkout-ul comun, T2 într-un worktree. De ce: build-urile native și `node_modules` trebuie să rămână în checkout-ul din care rulăm Metro.
+- 10:40 · Fixture-urile sunt fișiere JSON în `app/src/fixtures/`, ca W să le poată folosi direct ca model de răspuns. Numele de câmpuri pe care `plan/03` nu le fixează sunt listate în `app/src/fixtures/README.md`, de confirmat cu W la înghețare.
+
+## Adresa demo
+- Server: (de la W)
