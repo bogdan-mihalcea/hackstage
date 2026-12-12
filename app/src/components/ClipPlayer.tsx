@@ -170,7 +170,7 @@ function ClipPlayback({
       >
         {({ pressed }) => !isPlaying ? (
           <View style={[styles.playButton, pressed && styles.pressed]}>
-            <Icon name={ended ? "arrow.counterclockwise" : "play.fill"} size={20} color={theme.colors.fanText} />
+            <Icon name={ended ? "arrow.counterclockwise" : "play.fill"} size={20} color={accentColor} />
           </View>
         ) : null}
       </Pressable>
