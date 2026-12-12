@@ -151,7 +151,7 @@ it('refuses to delete a song with work in progress or an issued kit', function (
 
     $this->from($songUrl)->delete(route('songs.destroy', $song))
         ->assertRedirect($songUrl)
-        ->assertSessionHasErrorsIn('deleteSong', ['delete' => $message]);
+        ->assertSessionHasErrorsIn('deleteSong', ['delete_song' => $message]);
 
     foreach ($rows as $row) {
         $this->assertModelExists($row);

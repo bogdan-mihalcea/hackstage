@@ -7,7 +7,7 @@ const props = defineProps<{
     title: string;
     compact?: boolean;
 }>();
-const form = useForm<{ delete?: string }>({});
+const form = useForm<{ delete_song?: string }>({});
 const open = ref(false);
 const trigger = ref<HTMLButtonElement>();
 const cancel = ref<HTMLButtonElement>();
@@ -76,8 +76,12 @@ function destroy() {
         <p :id="confirmationId" class="text-sm break-words">
             Ștergi „{{ title }}”? Se șterg și clipurile ei. Nu se poate anula.
         </p>
-        <p v-if="form.errors.delete" class="mt-2 text-sm text-fan" role="alert">
-            {{ form.errors.delete }}
+        <p
+            v-if="form.errors.delete_song"
+            class="mt-2 text-sm text-fan"
+            role="alert"
+        >
+            {{ form.errors.delete_song }}
         </p>
         <div class="mt-2 flex flex-wrap gap-2">
             <button

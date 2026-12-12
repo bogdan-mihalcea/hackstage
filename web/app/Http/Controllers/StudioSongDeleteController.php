@@ -69,7 +69,7 @@ class StudioSongDeleteController extends Controller
         }, attempts: 3);
 
         if ($error !== null) {
-            return back()->withErrors(['delete' => $error], 'deleteSong');
+            return back()->withErrors(['delete_song' => $error], 'deleteSong');
         }
 
         return redirect()->route('studio')->with('song_deleted', 'Piesa a fost ștearsă.');
