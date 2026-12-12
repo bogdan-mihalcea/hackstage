@@ -313,9 +313,17 @@ Hotărâtă de M, cu mandat de la echipă: aplicația e gata pe date de probă, 
 **API-ul (adăugat; rutele existente nu se schimbă):**
 
 - `open` întoarce în plus `campaign`: `null` sau `{ id, partner_name, title, reward, rules, hashtag, ends_at, entry_open }`.
-- `POST /api/fan-clips/{id}/entry`, cu `X-Fan-Key` și `{ post_url }` → `entry`. Clipul trebuie să fie al cheii și `gata`, iar campania activă. Fiecare clip are o singură înscriere; trimisă din nou, întoarce aceeași înscriere.
-- `GET /api/fan-clips/{id}` întoarce în plus `entry`: `null` sau `{ code, status, post_url, post: { author, title, thumbnail_url }, metrics: null | { views, likes, comments, shares, measured_at }, tiktok_connected }`.
-- `POST /api/fan-clips/{id}/tiktok/connect` → `{ url }`: o adresă semnată, valabilă 10 minute, pe care aplicația o deschide în browser. Adresa duce la login-ul TikTok, iar întoarcerea (`/tiktok/callback`) leagă contul de cheia de fan și se termină pe o pagină „Contul TikTok e conectat. Te poți întoarce în Seed.”, cu legătura `seed://tiktok-conectat`.
+- **Ordinea pentru fan (hotărâtă de M, sâmbătă ~16:40): întâi contul TikTok, apoi linkul.** După ce își salvează clipul, fanul apasă „Intră în concurs”. Dacă pe telefonul lui nu e conectat un cont TikTok, îl conectează (o singură dată pe telefon; contul rămâne legat de cheia de fan). Abia apoi lipește linkul postării, pe care serverul îl verifică: postarea trebuie să fie a contului conectat.
+- `POST /api/fan-clips/{id}/tiktok/connect`, cu `X-Fan-Key` → `{ url }`: o adresă semnată, valabilă 10 minute, pe care aplicația o deschide în browser. Nu cere o înscriere existentă. Adresa duce la login-ul TikTok, iar întoarcerea (`/tiktok/callback`) leagă contul de cheia de fan și se termină pe pagina „Contul TikTok e conectat. Te poți întoarce în Seed.”, cu legătura `seed://tiktok-conectat?clip={id}`.
+- `GET /api/fan-clips/{id}` întoarce în plus:
+  - `tiktok`: `null` sau `{ display_name }`, contul conectat pe cheia asta de fan, ca aplicația să știe ce pas arată;
+  - `entry`: `null` sau `{ code, status, post_url, post: { author, title, thumbnail_url }, metrics: null | { views, likes, comments, shares, measured_at }, tiktok_connected }`.
+- `POST /api/fan-clips/{id}/entry`, cu `X-Fan-Key` și `{ post_url }` → înscrierea (obiectul `entry`, direct). Condiții: clipul e al cheii și e `gata`; campania e activă; **cheia are un cont TikTok conectat** (altfel 409, „Conectează-ți contul TikTok ca să te înscrii.”); linkul e o postare TikTok. Serverul caută videoclipul în contul conectat, prin API-ul TikTok:
+  - e al contului → înscrierea e `verificata`, cu cifrele citite pe loc;
+  - nu e al contului → 422, „Postarea asta nu e de pe contul TikTok conectat.”, fără înscriere;
+  - TikTok nu răspunde → înscrierea rămâne `trimisa`, cu nota „Nu am putut verifica postarea acum.”, și se reverifică la următoarea citire.
+  - oEmbed rămâne doar pentru miniatură și pentru verificarea hashtag-ului (dacă lipsește, nota „Descrierea nu are hashtag-ul campaniei.”, fără să blocheze înscrierea).
+  - Fiecare clip are o singură înscriere; trimisă din nou, întoarce aceeași înscriere. O postare TikTok poate fi înscrisă o singură dată pe campanie.
 - Cifrele se recitesc din TikTok la înscriere, la deschiderea paginii organizatorului (cel mult o dată pe minut pe înscriere) și cu comanda `php artisan campaigns:refresh-metrics`.
 - Nivelul 2 din tabelul API devine nivelul 1 pentru M: `POST /api/fan-clips/{id}/saved` și `POST /api/k/{token}/share`.
 
