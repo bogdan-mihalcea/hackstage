@@ -17,7 +17,7 @@ const bars = Array.from({ length: 96 }, (_, index) => {
 
 <template>
     <div
-        class="energy-bars flex h-14 w-full items-end gap-[2px] overflow-hidden px-3 lg:h-24 lg:px-5"
+        class="energy-bars flex h-10 w-full shrink-0 items-end gap-[2px] overflow-hidden px-3 lg:h-24 lg:px-5"
         aria-hidden="true"
     >
         <span

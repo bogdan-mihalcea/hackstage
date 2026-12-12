@@ -228,7 +228,10 @@ onBeforeUnmount(() => mm?.revert());
     </Head>
 
     <div class="overflow-x-clip">
-        <section ref="hero" class="relative isolate overflow-hidden">
+        <section
+            ref="hero"
+            class="relative isolate flex min-h-svh flex-col overflow-hidden lg:h-svh lg:min-h-[40rem]"
+        >
             <img
                 src="/images/landing/festival-crowd.webp"
                 alt=""
@@ -246,9 +249,11 @@ onBeforeUnmount(() => mm?.revert());
                 class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-night to-transparent"
             ></div>
 
-            <div class="mx-auto flex max-w-6xl flex-col px-5">
+            <div
+                class="mx-auto flex min-h-0 w-full max-w-[90rem] flex-1 flex-col px-5"
+            >
                 <header
-                    class="flex min-h-20 items-center justify-between gap-4"
+                    class="flex min-h-16 shrink-0 items-center justify-between gap-4 lg:min-h-20"
                 >
                     <a
                         href="/"
@@ -310,11 +315,11 @@ onBeforeUnmount(() => mm?.revert());
                 </header>
 
                 <main
-                    class="grid items-center gap-12 pt-9 pb-16 lg:min-h-[42rem] lg:grid-cols-[1.12fr_0.88fr] lg:gap-8 lg:pt-4 lg:pb-12"
+                    class="grid min-h-0 flex-1 content-start items-center gap-5 pt-4 pb-6 lg:grid-cols-[1.12fr_0.88fr] lg:content-center lg:gap-8 lg:pt-[clamp(1rem,3svh,2rem)] lg:pb-[clamp(1rem,4svh,3rem)]"
                 >
                     <div class="hero-copy relative z-10">
                         <p
-                            class="hero-eyebrow inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-night/50 px-4 text-sm font-semibold text-ink"
+                            class="hero-eyebrow inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 bg-night/50 px-4 text-xs font-semibold text-ink sm:text-sm"
                         >
                             <span
                                 class="size-2.5 rounded-full bg-artist"
@@ -322,7 +327,7 @@ onBeforeUnmount(() => mm?.revert());
                             Pentru artiști și labeluri · prototip funcțional
                         </p>
                         <h1
-                            class="mt-5 max-w-3xl text-[clamp(2.55rem,9.3vw,5.5rem)] leading-[0.98] font-extrabold tracking-tight max-[375px]:text-[2rem] lg:text-[4rem] xl:text-[4.25rem]"
+                            class="mt-3 max-w-3xl text-[clamp(2.55rem,9.3vw,5.5rem)] leading-[0.98] font-extrabold tracking-tight max-[375px]:text-[2rem] lg:mt-5 lg:text-[clamp(3.75rem,5.4svh,5rem)]"
                         >
                             <span
                                 class="-mb-[0.14em] block overflow-hidden pt-[0.08em] pb-[0.14em]"
@@ -358,7 +363,7 @@ onBeforeUnmount(() => mm?.revert());
                             >
                         </h1>
                         <p
-                            class="hero-subtitle mt-6 max-w-xl text-base leading-relaxed text-ink sm:text-lg"
+                            class="hero-subtitle mt-3 max-w-xl text-sm leading-relaxed text-ink sm:text-base lg:mt-6 lg:text-lg"
                         >
                             Seed găsește cele mai bune 7–15 secunde din piesă și
                             montează clipuri verticale, iar fanii își fac
@@ -367,35 +372,39 @@ onBeforeUnmount(() => mm?.revert());
                                 >Tu doar aprobi.</strong
                             >
                         </p>
-                        <div class="hero-actions mt-8 flex flex-wrap gap-3">
+                        <div
+                            class="hero-actions mt-4 flex flex-wrap gap-2 sm:gap-3 lg:mt-8"
+                        >
                             <Link
                                 href="/studio"
-                                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-artist px-7 text-lg font-semibold text-on-artist shadow-[0_0_30px_rgb(200_247_58/0.28)]"
+                                class="inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-artist px-3 text-sm font-semibold text-on-artist shadow-[0_0_30px_rgb(200_247_58/0.28)] sm:px-5 lg:min-h-12 lg:gap-2 lg:px-7 lg:text-lg"
                             >
                                 Încearcă piesa demo
                                 <span aria-hidden="true">→</span>
                             </Link>
                             <a
                                 href="#formate"
-                                class="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-night/60 px-7 text-lg font-semibold text-ink"
+                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-night/60 px-3 text-sm font-semibold text-ink sm:px-5 lg:min-h-12 lg:px-7 lg:text-lg"
                             >
                                 Vezi ce iese
                             </a>
                         </div>
-                        <p class="hero-note mt-4 text-sm text-ink/80">
+                        <p
+                            class="hero-note mt-2 text-xs text-ink/80 sm:text-sm lg:mt-4"
+                        >
                             Fără cont · Fiecare clip e marcat «Montaj asistat de
                             AI»
                         </p>
                     </div>
                     <figure
-                        class="hero-collage relative mx-auto w-full max-w-[34rem] lg:my-auto"
+                        class="hero-collage relative mx-auto w-full max-w-[40rem] lg:my-auto"
                     >
                         <div
-                            class="relative mx-auto flex h-[min(100vw,34rem)] max-h-[34rem] items-center justify-center"
+                            class="relative mx-auto flex h-[34svh] items-center justify-center lg:h-[min(62svh,36rem)]"
                         >
                             <div
                                 data-phone="left"
-                                class="hero-phone-wrap absolute top-[20%] left-[3%] z-0 w-[40%] -rotate-9"
+                                class="hero-phone-wrap absolute top-[20%] left-[3%] z-0 w-[15svh] -rotate-9 lg:w-[40%]"
                             >
                                 <PhoneMock
                                     variant="mesaj"
@@ -405,7 +414,7 @@ onBeforeUnmount(() => mm?.revert());
                             </div>
                             <div
                                 data-phone="center"
-                                class="hero-phone-wrap absolute top-[5%] left-1/2 z-20 w-[44%] -translate-x-1/2"
+                                class="hero-phone-wrap absolute top-[5%] left-1/2 z-20 w-[18svh] -translate-x-1/2 lg:w-[44%]"
                             >
                                 <PhoneMock
                                     variant="pov"
@@ -415,7 +424,7 @@ onBeforeUnmount(() => mm?.revert());
                             </div>
                             <div
                                 data-phone="right"
-                                class="hero-phone-wrap absolute top-[20%] right-[3%] z-10 w-[40%] rotate-9"
+                                class="hero-phone-wrap absolute top-[20%] right-[3%] z-10 w-[15svh] rotate-9 lg:w-[40%]"
                             >
                                 <PhoneMock
                                     variant="tranzitie"
@@ -475,7 +484,7 @@ onBeforeUnmount(() => mm?.revert());
             </div>
             <EnergyBars />
             <p
-                class="absolute right-5 bottom-[4.25rem] z-10 text-xs text-ink/80 lg:bottom-[6.25rem]"
+                class="absolute right-5 bottom-11 z-10 text-xs text-ink/80 lg:bottom-[6.25rem]"
             >
                 Imagine generată cu AI
             </p>
