@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
 const steps = [
     {
         number: '1',
@@ -75,11 +79,246 @@ const confetti = Array.from({ length: 24 }, (_, index) => ({
     distance: 36 + (index % 4) * 12,
     color: ['bg-artist', 'bg-ai', 'bg-fan'][index % 3],
 }));
+
+const root = ref<HTMLElement | null>(null);
+const approvedVersion = ref(true);
+let mm: gsap.MatchMedia | undefined;
+
+onMounted(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    mm = gsap.matchMedia(root.value ?? undefined);
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const section = root.value;
+        if (!section) return;
+
+        const query = (selector: string): HTMLElement | null =>
+            section.querySelector(selector);
+        const queryAll = <T extends HTMLElement = HTMLElement>(
+            selector: string,
+        ) => Array.from(section.querySelectorAll<T>(selector));
+        const bars = queryAll<HTMLElement>('.bar');
+        const selection = query('.selection');
+        const selectionLabel = query('.selection-label');
+        const steps = queryAll<HTMLElement>('.step');
+        const correction = query('.correction');
+        const correctionText = query('.correction-text');
+        const clipCards = queryAll<HTMLElement>('.clip');
+        const swap = query('.swap');
+        const version = query('.version-chip');
+        const approvedFrame = query('.approved-frame');
+        const approved = query('.approved');
+        const qr = query('.qr');
+        const fans = queryAll<HTMLElement>('.fan');
+        const fansLabel = query('.fans-label');
+        const pieces = queryAll<HTMLElement>('.confetti');
+        const stage = query('.story-stage');
+        const otherClips = clipCards.filter(
+            (card) => !approvedFrame || !card.contains(approvedFrame),
+        );
+        if (
+            !stage ||
+            !selection ||
+            !selectionLabel ||
+            !correction ||
+            !correctionText ||
+            !swap ||
+            !version ||
+            !approvedFrame ||
+            !approved ||
+            !qr ||
+            !fansLabel ||
+            steps.length !== 4 ||
+            fans.length !== 4 ||
+            clipCards.length !== 6
+        )
+            return;
+
+        gsap.set(steps, { opacity: 0.35 });
+        gsap.set(steps[0], { opacity: 1 });
+        gsap.set(bars, { scaleY: 0, transformOrigin: '50% 100%' });
+        gsap.set(selection, { left: '0%', borderColor: 'var(--color-ai)' });
+        gsap.set(selectionLabel, { autoAlpha: 0 });
+        gsap.set(clipCards, { y: 40, autoAlpha: 0, scale: 0.9 });
+        gsap.set(correction, { y: 8, autoAlpha: 0 });
+        gsap.set(correctionText, { clipPath: 'inset(0 100% 0 0)' });
+        gsap.set(swap, { autoAlpha: 0 });
+        gsap.set(approvedFrame, { borderColor: 'transparent' });
+        gsap.set(approved, { autoAlpha: 0 });
+        gsap.set(qr, { scale: 0.6, autoAlpha: 0, transformOrigin: '50% 50%' });
+        gsap.set(fans, {
+            scale: 0.6,
+            autoAlpha: 0,
+            transformOrigin: '50% 100%',
+        });
+        gsap.set(fansLabel, { autoAlpha: 0 });
+        gsap.set(pieces, { autoAlpha: 0, x: 0, y: 0, rotation: 0 });
+
+        const placeBurst = (target: HTMLElement | null, pinkHeavy = false) => {
+            if (!target) return;
+            const stageRect = stage.getBoundingClientRect();
+            const targetRect = target.getBoundingClientRect();
+            const colors = pinkHeavy
+                ? pieces.map((_, index) =>
+                      index % 4 === 0
+                          ? '#b39dff'
+                          : index % 4 === 1
+                            ? '#c8f73a'
+                            : '#ff7ab8',
+                  )
+                : pieces.map(
+                      (_, index) =>
+                          ['#c8f73a', '#b39dff', '#ff7ab8'][index % 3],
+                  );
+            pieces.forEach((piece, index) => {
+                piece.style.left = `${targetRect.left + targetRect.width / 2 - stageRect.left}px`;
+                piece.style.top = `${targetRect.top + targetRect.height / 2 - stageRect.top}px`;
+                piece.style.backgroundColor = colors[index];
+            });
+        };
+        const timeline = gsap.timeline({
+            scrollTrigger: {
+                trigger: section,
+                pin: true,
+                start: 'top top',
+                end: '+=2600',
+                scrub: 0.6,
+                anticipatePin: 1,
+            },
+        });
+        const burst = (
+            at: number,
+            target: HTMLElement | null,
+            pinkHeavy = false,
+        ) => {
+            timeline.call(() => placeBurst(target, pinkHeavy), undefined, at);
+            pieces.forEach((piece, index) => {
+                const angle = (Number(piece.dataset.angle) * Math.PI) / 180;
+                const distance = Number(piece.dataset.distance);
+                timeline.fromTo(
+                    piece,
+                    { x: 0, y: 0, rotation: 0, autoAlpha: 1 },
+                    {
+                        x: Math.cos(angle) * distance,
+                        y: Math.sin(angle) * distance,
+                        rotation: (index % 2 ? 1 : -1) * 125,
+                        autoAlpha: 0,
+                        duration: 0.65,
+                        ease: 'power2.out',
+                        immediateRender: false,
+                    },
+                    at + index * 0.012,
+                );
+            });
+        };
+        timeline.to(
+            bars,
+            {
+                scaleY: 1,
+                duration: 1.6,
+                stagger: { each: 0.012, from: 'start' },
+                ease: 'power2.out',
+            },
+            0,
+        );
+        timeline.to(
+            version,
+            {
+                autoAlpha: 0,
+                duration: 0.08,
+                onComplete: () => (approvedVersion.value = false),
+                onReverseComplete: () => (approvedVersion.value = true),
+            },
+            0,
+        );
+        timeline.to(version, { autoAlpha: 1, duration: 0.08 }, 0.08);
+        timeline.to(steps, { opacity: 0.35, duration: 0.05 }, 1.95);
+        timeline.to(steps[1], { opacity: 1, duration: 0.05 }, 1.95);
+        timeline.to(
+            selection,
+            { left: '52%', duration: 0.85, ease: 'power1.inOut' },
+            2,
+        );
+        timeline.to(
+            selection,
+            { borderColor: 'var(--color-artist)', duration: 0.2 },
+            2.85,
+        );
+        timeline.to(selectionLabel, { autoAlpha: 1, duration: 0.2 }, 2.85);
+        timeline.to(
+            bars.slice(29, 40),
+            { backgroundColor: 'var(--color-ai)', duration: 0.25 },
+            2.85,
+        );
+        timeline.to(
+            clipCards,
+            {
+                y: 0,
+                autoAlpha: 1,
+                scale: 1,
+                duration: 0.65,
+                stagger: 0.06,
+                ease: 'power2.out',
+            },
+            3.15,
+        );
+        timeline.to(steps, { opacity: 0.35, duration: 0.05 }, 5);
+        timeline.to(steps[2], { opacity: 1, duration: 0.05 }, 5);
+        timeline.to(correction, { y: 0, autoAlpha: 1, duration: 0.25 }, 5.15);
+        timeline.to(
+            correctionText,
+            { clipPath: 'inset(0 0% 0 0)', duration: 0.55, ease: 'power1.out' },
+            5.35,
+        );
+        timeline.to(swap, { autoAlpha: 1, duration: 0.35 }, 5.95);
+        timeline.to(
+            approvedFrame,
+            { borderColor: 'var(--color-artist)', duration: 0.2 },
+            6.05,
+        );
+        timeline.to(approved, { autoAlpha: 1, duration: 0.2 }, 6.15);
+        timeline.to(
+            version,
+            {
+                autoAlpha: 0,
+                duration: 0.12,
+                onComplete: () => (approvedVersion.value = true),
+                onReverseComplete: () => (approvedVersion.value = false),
+            },
+            5.85,
+        );
+        timeline.to(version, { autoAlpha: 1, duration: 0.12 }, 5.97);
+        burst(6.35, approvedFrame);
+        timeline.to(steps, { opacity: 0.35, duration: 0.05 }, 7.5);
+        timeline.to(steps[3], { opacity: 1, duration: 0.05 }, 7.5);
+        timeline.to(
+            qr,
+            { scale: 1, autoAlpha: 1, duration: 0.35, ease: 'back.out(1.7)' },
+            7.65,
+        );
+        timeline.to(
+            fans,
+            {
+                scale: 1,
+                autoAlpha: 1,
+                duration: 0.35,
+                stagger: 0.12,
+                ease: 'back.out(1.7)',
+            },
+            7.95,
+        );
+        timeline.to(fansLabel, { autoAlpha: 1, duration: 0.2 }, 8.15);
+        timeline.to(otherClips, { opacity: 0.45, duration: 0.25 }, 8.15);
+        burst(8.35, query('.fans'), true);
+    });
+});
+
+onBeforeUnmount(() => mm?.revert());
 </script>
 
 <template>
     <section
         id="ce-iese"
+        ref="root"
         class="flex min-h-svh items-center py-7 sm:py-10 lg:py-16"
     >
         <div
@@ -117,13 +356,11 @@ const confetti = Array.from({ length: 24 }, (_, index) => ({
             </div>
 
             <div
-                class="relative rounded-2xl border border-line bg-surface p-3 sm:p-4"
+                class="story-stage relative rounded-2xl border border-line bg-surface p-3 sm:p-4"
                 aria-hidden="true"
             >
-                <div class="mb-2 flex items-center justify-between">
-                    <span class="text-[0.65rem] font-semibold text-muted"
-                        >Piesa ta</span
-                    ><span
+                <div class="mb-2 flex items-center justify-end">
+                    <span
                         class="rounded-full border border-ai/30 bg-ai/15 px-2 py-0.5 text-[0.6rem] font-semibold text-ai"
                         >piesa ta</span
                     >
@@ -142,7 +379,7 @@ const confetti = Array.from({ length: 24 }, (_, index) => ({
                         style="left: 52%; width: 20%"
                     >
                         <span
-                            class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full rounded-t bg-night px-1.5 py-0.5 text-[0.55rem] font-semibold whitespace-nowrap text-artist"
+                            class="selection-label absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full rounded-t bg-night px-1.5 py-0.5 text-[0.55rem] font-semibold whitespace-nowrap text-artist"
                             >fragmentul ales · 7–15 s</span
                         >
                     </div>
@@ -151,7 +388,7 @@ const confetti = Array.from({ length: 24 }, (_, index) => ({
                     class="correction mt-3 flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-2"
                 >
                     <span
-                        class="min-w-0 flex-1 truncate text-[0.6rem] text-ink sm:text-xs"
+                        class="correction-text min-w-0 flex-1 truncate text-[0.6rem] text-ink sm:text-xs"
                         >Înlocuiește primul cadru cu cana de pe birou.</span
                     ><span
                         class="shrink-0 rounded-full bg-artist/15 px-2 py-1 text-[0.55rem] font-semibold text-artist"
@@ -210,9 +447,18 @@ const confetti = Array.from({ length: 24 }, (_, index) => ({
                                     decoding="async"
                                 />
                                 <span
+                                    :class="
+                                        group === 0 && item === 0
+                                            ? 'version-chip'
+                                            : ''
+                                    "
                                     class="absolute top-1 left-1 rounded bg-night/80 px-1 py-0.5 text-[0.5rem] font-bold text-ink"
                                     >{{
-                                        group === 0 && item === 0 ? 'v2' : 'v1'
+                                        group === 0 && item === 0
+                                            ? approvedVersion
+                                                ? 'v2'
+                                                : 'v1'
+                                            : 'v1'
                                     }}</span
                                 >
                                 <span
@@ -251,13 +497,13 @@ const confetti = Array.from({ length: 24 }, (_, index) => ({
                         <img
                             v-for="(fan, index) in fans"
                             :key="fan"
-                            class="fan aspect-[9/16] w-0 min-w-0 flex-1 rounded-md border border-fan object-cover"
+                            class="fan aspect-[9/16] w-8 max-w-12 flex-none rounded-md border border-fan object-cover sm:w-12"
                             :src="`/images/landing/${fan}`"
                             alt=""
                             loading="lazy"
                             decoding="async"
                         /><span
-                            class="ml-1 max-w-12 text-[0.55rem] leading-tight font-semibold text-fan"
+                            class="fans-label ml-1 max-w-12 text-[0.55rem] leading-tight font-semibold text-fan"
                             >Versiunile fanilor</span
                         >
                     </div>
