@@ -1,3 +1,5 @@
+import * as Device from "expo-device";
+
 import type { KitEntry, KitOpenResponse } from "@/api/types";
 
 /**
@@ -5,7 +7,13 @@ import type { KitEntry, KitOpenResponse } from "@/api/types";
  * "camera" = in-app capture with the song playing; "selector" = the system camera or gallery.
  */
 export type CaptureMode = "camera" | "selector";
-export const CAPTURE_MODE: CaptureMode = "selector";
+// A real phone films in the app; the simulator has no camera, so it uses the selector.
+// A phone that fails the capture test is switched to "selector" here.
+export const CAPTURE_MODE: CaptureMode = Device.isDevice ? "camera" : "selector";
+
+/** The route where the fan films, for the capture mode of this phone. */
+export const FILMING_PATH =
+  CAPTURE_MODE === "camera" ? "/fan/kit/[token]/camera" : "/fan/kit/[token]/filmare";
 
 export interface OpenedKit {
   token: string;

@@ -15,7 +15,7 @@ import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Screen } from "@/components/Screen";
 import { fetchFanClipFile } from "@/fan/clip-file";
-import { recallKit } from "@/fan/kit-session";
+import { FILMING_PATH, recallKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
@@ -210,7 +210,7 @@ export default function FanClipResultScreen() {
       router.replace("/fan");
       return;
     }
-    router.replace({ pathname: "/fan/kit/[token]/filmare", params: { token } } as never);
+    router.replace({ pathname: FILMING_PATH, params: { token } } as never);
   }, [router, token]);
 
   const toggleConsent = useCallback(async () => {

@@ -10,7 +10,7 @@ import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Screen } from "@/components/Screen";
-import { CAPTURE_MODE, rememberKit } from "@/fan/kit-session";
+import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { theme } from "@/theme";
 
@@ -159,7 +159,7 @@ export default function FanKitInvitationScreen() {
             label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Ascultă și filmează"}
             onPress={() =>
               router.push({
-                pathname: "/fan/kit/[token]/filmare",
+                pathname: FILMING_PATH,
                 params: { token },
               } as never)
             }
