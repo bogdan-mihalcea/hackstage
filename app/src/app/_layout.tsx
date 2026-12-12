@@ -8,6 +8,7 @@ import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-gr
 
 import { getAccess } from "@/api/access";
 import { loadServer } from "@/api/server";
+import { hostColors } from "@/host/theme";
 import { theme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -52,6 +53,21 @@ export default function RootLayout() {
     <>
       <StatusBar style="light" />
       <Stack
+        UNSTABLE_router={(original) => ({
+          getStateForAction(state, action, options) {
+            // The fan completion flow resets to the former root screen name.
+            const payload = action.payload;
+            if (action.type === "RESET" && payload && "routes" in payload &&
+                Array.isArray(payload.routes) && payload.routes.length === 1 &&
+                payload.routes[0]?.name === "index") {
+              return original.getStateForAction(state, {
+                ...action,
+                payload: { ...state, index: 0, routes: [{ name: "(gazda)" }] },
+              }, options);
+            }
+            return original.getStateForAction(state, action, options);
+          },
+        })}
         screenOptions={{
           headerShown: true,
           headerTransparent: true,
@@ -63,7 +79,15 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Festival", headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen
+          name="(gazda)"
+          options={{
+            title: "Festival",
+            headerShown: false,
+            gestureEnabled: false,
+            contentStyle: { backgroundColor: hostColors.background },
+          }}
+        />
         <Stack.Screen name="acces" options={{ title: "Acces" }} />
         <Stack.Screen name="setari" options={{ title: "Setări demo" }} />
         <Stack.Screen name="artist/index" options={{ title: "Piesele tale", headerLargeTitle: true }} />
