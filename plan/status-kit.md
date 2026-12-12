@@ -15,7 +15,7 @@ Actualizat: sâm. 12 dec., 16:08
 - MW6 · invitația din browser `/k/{token}` (Sol ultrafast, ~4 min) — pe `main` la 16:06. Verificat: `/k/demoKit001` → 200, `/k/nope` → 404, fluxul complet în Chromium la 390 × 844 (raportul implementatorului). Neverificat: camera și „Save Video” pe un iPhone real.
 
 ## În lucru
-- Proba reală de login TikTok prin tunelul lui M. Aștept de la M: adresa `https://rewrite-hedge-pretender.ngrok-free.dev/tiktok/callback` adăugată la Redirect URI în sandbox-ul TikTok, apoi login cu un cont de test.
+- Proba `video.list` cu o postare publică reală. Login-ul real a mers la 16:12 prin tunelul lui M (contul lui M, permisiunile `user.info.basic` și `video.list` acordate, numele citit). `video/list` răspunde `ok`, dar cu listă goală; aștept ca M să posteze public un clip pe acel cont ca să vedem dacă apare cu vizualizări.
 
 ## Urmează (în ordine)
 1. Legătura cu W: `IssueKit` e chemat la aprobare (W, `6487e9e`); demo-ul cap-coadă pe serverul lui W.
