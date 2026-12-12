@@ -54,7 +54,7 @@ onMounted(() => {
         const backdrop = section.querySelector('.festival-backdrop');
         const backdropScrim = section.querySelector('.festival-backdrop-scrim');
         const headings = section.querySelectorAll(
-            '.festival-heading .festival-line',
+            '.festival-heading .festival-line, .festival-heading p',
         );
         const headlineShape = section.querySelector(
             '.festival-heading .pink-shape',
@@ -407,7 +407,7 @@ onBeforeUnmount(() => mm?.revert());
     flex-direction: column;
     gap: clamp(0.35rem, 1.3vw, 1.2rem);
 }
-.wall-column:nth-child(even) {
+.wall-column:nth-child(odd) {
     margin-top: 13svh;
 }
 .wall-phone {
@@ -560,9 +560,6 @@ onBeforeUnmount(() => mm?.revert());
     max-width: 62rem;
     margin-inline: auto;
     font-size: clamp(0.95rem, 1.4vw, 1.2rem);
-}
-.is-stage .festival-confetti {
-    visibility: visible;
 }
 @media (max-width: 1023px) {
     .phone-wall {

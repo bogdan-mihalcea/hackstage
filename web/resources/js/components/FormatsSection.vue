@@ -65,7 +65,6 @@ onMounted(() => {
         const titleBlock = root.querySelector('.headline-shape');
         const heroPhone = root.querySelector('.hero-phone');
         const list = root.querySelector('.format-list');
-        const track = root.querySelector('.format-track');
         const chapters = gsap.utils.toArray<HTMLElement>(
             '.format-chapter',
             root,
@@ -79,13 +78,16 @@ onMounted(() => {
         const blocks = chapters.map((item) =>
             item.querySelector('.highlight-shape'),
         );
+        const backdrops = chapters.map((item) =>
+            item.querySelector('.format-backdrop'),
+        );
         const progress = root.querySelectorAll('.progress-fill');
         const pointGroups = chapters.map((item) =>
             item.querySelectorAll('.format-points li'),
         );
         const counter = root.querySelector('.format-counter');
         const sticker = root.querySelector('.format-sticker');
-        if (!heading || !heroPhone || !list || !track) return;
+        if (!heading || !heroPhone || !list) return;
 
         const timeline = gsap.timeline({
             scrollTrigger: {
@@ -118,16 +120,32 @@ onMounted(() => {
         );
         timeline.fromTo(
             phones,
-            { x: '14vw', scale: 0.72, rotate: 8, autoAlpha: 0.55 },
             {
-                x: '14vw',
-                scale: 0.72,
-                rotate: 8,
-                autoAlpha: 0.55,
+                x: (index) =>
+                    index === 0
+                        ? 0
+                        : window.innerWidth * (index === 1 ? 0.35 : 0.55),
+                scale: (index) => (index === 0 ? 1 : 0.72),
+                rotate: (index) => (index === 0 ? 0 : 8),
+                autoAlpha: (index) => (index === 0 ? 1 : 0.55),
+            },
+            {
+                x: (index) =>
+                    index === 0
+                        ? 0
+                        : window.innerWidth * (index === 1 ? 0.35 : 0.55),
+                scale: (index) => (index === 0 ? 1 : 0.72),
+                rotate: (index) => (index === 0 ? 0 : 8),
+                autoAlpha: (index) => (index === 0 ? 1 : 0.55),
                 duration: 0.01,
             },
         );
         timeline.fromTo(progress, { scaleX: 0 }, { scaleX: 0, duration: 0.01 });
+        timeline.fromTo(
+            backdrops,
+            { xPercent: 12, autoAlpha: 0 },
+            { xPercent: 12, autoAlpha: 0, duration: 0.01 },
+        );
         timeline.fromTo(
             lines,
             { yPercent: 110 },
@@ -182,9 +200,10 @@ onMounted(() => {
             { x: 0, autoAlpha: 1, duration: 0.25, stagger: 0.08 },
             '<',
         );
-        timeline.to(
-            phones[0],
-            { x: 0, scale: 1, rotate: 0, autoAlpha: 1, duration: 0.55 },
+        timeline.fromTo(
+            backdrops[0],
+            { xPercent: 12, autoAlpha: 0 },
+            { xPercent: 0, autoAlpha: 0.4, duration: 0.5 },
             '<',
         );
         if (blocks[0])
@@ -207,7 +226,7 @@ onMounted(() => {
             timeline.to(
                 phones[index - 1],
                 {
-                    x: '-14vw',
+                    x: '-55vw',
                     scale: 0.72,
                     rotate: -8,
                     autoAlpha: 0.55,
@@ -216,8 +235,8 @@ onMounted(() => {
                 '<',
             );
             timeline.to(
-                track,
-                { xPercent: -(index * 100) / 3, duration: 0.65, ease: 'none' },
+                backdrops[index - 1],
+                { xPercent: -12, autoAlpha: 0, duration: 0.55 },
                 '<',
             );
             timeline.fromTo(
@@ -235,6 +254,12 @@ onMounted(() => {
             timeline.to(
                 phones[index],
                 { x: 0, scale: 1, rotate: 0, autoAlpha: 1, duration: 0.65 },
+                '<',
+            );
+            timeline.fromTo(
+                backdrops[index],
+                { xPercent: 12, autoAlpha: 0 },
+                { xPercent: 0, autoAlpha: 0.4, duration: 0.55 },
                 '<',
             );
             if (blocks[index])
@@ -520,17 +545,19 @@ onBeforeUnmount(() => mm?.revert());
     margin: 0;
 }
 .is-stage .format-track {
-    display: flex;
-    width: 300%;
+    position: relative;
+    display: block;
+    width: 100%;
     height: 100%;
 }
 .is-stage .format-chapter {
-    position: relative;
+    position: absolute;
+    inset: 0;
     display: grid;
-    flex: 0 0 33.333333%;
+    flex: none;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
-    width: 33.333333%;
+    width: 100%;
     height: 100%;
     min-height: 0;
     gap: clamp(1rem, 3vw, 3rem);
