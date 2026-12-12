@@ -10,3 +10,5 @@ Route::get('/ping', fn () => [
     'name' => config('app.name'),
     'time' => now()->toIso8601String(),
 ])->name('api.ping');
+
+require __DIR__.'/kits.php';
