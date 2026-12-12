@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrowserCamera from '@/components/kit/BrowserCamera.vue';
+import ReferenceClip from '@/components/kit/ReferenceClip.vue';
 import { browserCameraSupported } from '@/components/kit/browserCamera';
 import { Head, router } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
@@ -683,14 +684,9 @@ async function exportClip(action: 'save' | 'share') {
                 >
                     <h2 class="text-xl font-extrabold">Clipul de referință</h2>
                     <div class="mt-3 flex flex-wrap items-center gap-4">
-                        <video
+                        <ReferenceClip
                             :src="kit.clip.video_url"
-                            :poster="kit.clip.poster_url ?? undefined"
-                            aria-label="Clipul de referință"
-                            class="aspect-9/16 w-36 max-w-full rounded-xl bg-black object-contain"
-                            playsinline
-                            controls
-                            preload="metadata"
+                            :poster="kit.clip.poster_url"
                         />
                         <p
                             class="min-w-30 flex-1 text-sm leading-relaxed text-muted"
