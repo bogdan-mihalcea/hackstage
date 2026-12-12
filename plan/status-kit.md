@@ -20,7 +20,7 @@ Actualizat: sâm. 12 dec., 15:36
 2. Legătura cu W: `IssueKit` chemat la aprobare; demo-ul cap-coadă pe serverul lui W.
 
 ## Ce aștept de la oameni
-- De la M: „Apply changes” în sandbox-ul TikTok și conturile echipei la Target users; 1–2 postări publice de pe ele.
+- De la M: 1–2 postări publice de pe conturile de test TikTok. („Apply changes” și Target users: făcute, confirmat de M la ~16:30.)
 - De la W: aceleași trei linii `TIKTOK_…` în `.env`-ul lui; calea `/tiktok/` fără parolă în politica ngrok; limitele de upload PHP mărite; `IssueKit::run` chemat la aprobare.
 
 ## Buguri și riscuri cunoscute
