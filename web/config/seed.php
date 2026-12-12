@@ -37,7 +37,9 @@ return [
         'uvx' => env('SEED_UVX_BINARY', 'uvx'),
         'home' => env('SEED_WHISPER_HOME'),
         'timeout' => 150,
+        'video_timeout' => 420,
         'max_seconds' => 600,
+        'footage_clips' => 8,
     ],
 
     'ai' => [
