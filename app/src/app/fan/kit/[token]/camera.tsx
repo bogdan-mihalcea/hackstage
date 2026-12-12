@@ -40,6 +40,7 @@ interface ActiveCapture {
   audioOffsetMs: number;
   stopRequestedAt: number | null;
   discard: boolean;
+  startFeedbackSent: boolean;
 }
 
 const PREPARATION_ERROR = "Nu pot încărca piesa. Încearcă din nou.";
@@ -222,6 +223,8 @@ export default function FanKitCameraScreen() {
       return;
     }
 
+    if (foregroundRef.current) haptics.tap();
+
     const fileName = fileNameFromUri(result.uri);
     const extension = fileName.split(".").pop()?.toLowerCase();
     const mimeType = extension === "mov" ? "video/quicktime" : "video/mp4";
@@ -292,6 +295,7 @@ export default function FanKitCameraScreen() {
       audioOffsetMs: Math.max(0, Math.round(player.currentTime * 1_000)),
       stopRequestedAt: null,
       discard: false,
+      startFeedbackSent: false,
     };
     setElapsedMs(0);
     setLyricPosition(player.currentTime);
@@ -300,6 +304,16 @@ export default function FanKitCameraScreen() {
       .then((result) => finishCapture(sequence, result))
       .catch(() => finishCapture(sequence, undefined));
   }, [finishCapture, kit, player, transitionTo]);
+
+  const acknowledgeRecordingStart = useCallback(({ duration }: { duration: number }) => {
+    const capture = captureRef.current;
+    if (
+      !capture || capture.discard || capture.startFeedbackSent || capture.stopRequestedAt !== null ||
+      !foregroundRef.current || duration <= 0
+    ) return;
+    capture.startFeedbackSent = true;
+    haptics.selection();
+  }, []);
 
   const beginCountdown = useCallback(async () => {
     if (
@@ -354,7 +368,6 @@ export default function FanKitCameraScreen() {
 
   useEffect(() => {
     if (phase !== "numaratoare") return;
-    haptics.tap();
     const timer = setTimeout(() => {
       if (countdown > 1) setCountdown(countdown - 1);
       else startRecording();
@@ -511,6 +524,7 @@ export default function FanKitCameraScreen() {
             setCameraUnavailable(true);
             setCameraAvailableChecked(true);
           }}
+          onRecordingProgress={acknowledgeRecordingStart}
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           videoQuality="720p"

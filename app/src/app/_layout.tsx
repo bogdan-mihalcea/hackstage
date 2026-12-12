@@ -134,7 +134,20 @@ export default function RootLayout() {
           name="fan/clip/[id]"
           options={{ title: "Clipul tău", headerBackVisible: false, gestureEnabled: false }}
         />
-        <Stack.Screen name="fan/clip/[id]/concurs" options={{ title: "Concurs" }} />
+        <Stack.Screen
+          name="fan/clip/[id]/concurs"
+          options={{
+            title: "Concurs",
+            presentation: "formSheet",
+            sheetAllowedDetents: [0.5, 1],
+            sheetGrabberVisible: true,
+            sheetLargestUndimmedDetentIndex: "none",
+            gestureEnabled: true,
+            headerBackVisible: false,
+            headerTransparent: false,
+            headerStyle: { backgroundColor: theme.colors.background },
+          }}
+        />
         <Stack.Screen name="tiktok-conectat" options={{ headerShown: false }} />
       </Stack>
       {source === "fixtures" && (
