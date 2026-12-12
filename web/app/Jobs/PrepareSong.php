@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Lyrics\RowsFromTranscript;
+use App\Lyrics\WhisperTranscriber;
 use App\Models\Song;
 use App\Songs\LrcParser;
 use App\Songs\MediaDuration;
@@ -20,9 +22,14 @@ class PrepareSong implements ShouldQueue
 
     public bool $failOnTimeout = true;
 
-    public function __construct(public int $songId) {}
+    public function __construct(public int $songId)
+    {
+        if (config('seed.whisper.enabled')) {
+            $this->timeout = min(300, max($this->timeout, (int) config('seed.whisper.timeout') + 30));
+        }
+    }
 
-    public function handle(LrcParser $parser, MediaDuration $probe): void
+    public function handle(LrcParser $parser, MediaDuration $probe, WhisperTranscriber $whisper, RowsFromTranscript $transcript): void
     {
         $song = Song::query()->find($this->songId);
         if (! $song) {
@@ -42,21 +49,36 @@ class PrepareSong implements ShouldQueue
         try {
             $disk = Storage::disk('local');
             $lrcPath = "songs/{$song->id}/lyrics.lrc";
+            $hasLrc = $disk->fileExists($lrcPath);
 
-            if ($disk->fileMissing($lrcPath)) {
+            if (! $hasLrc && ! config('seed.whisper.enabled')) {
                 $this->markError('Încarcă și fișierul LRC al piesei. Transcrierea automată nu este disponibilă încă.');
 
                 return;
             }
 
+            $audioPath = $disk->path($song->audio_path);
             $message = 'Nu am putut citi fișierul audio. Verifică fișierul și încarcă piesa din nou.';
-            $duration = $probe->seconds($disk->path($song->audio_path));
+            $duration = $probe->seconds($audioPath);
 
-            $message = 'Nu am putut importa versurile. Verifică fișierul LRC și încarcă piesa din nou.';
-            $lrc = $disk->get($lrcPath);
-            $lyrics = $parser->parse(str_starts_with($lrc, "\u{FEFF}") ? substr($lrc, 3) : $lrc);
+            if ($hasLrc) {
+                $message = 'Nu am putut importa versurile. Verifică fișierul LRC și încarcă piesa din nou.';
+                $lrc = $disk->get($lrcPath);
+                $lyrics = $parser->parse(str_starts_with($lrc, "\u{FEFF}") ? substr($lrc, 3) : $lrc);
+                $source = 'lrc';
+                $message = 'Fișierul LRC nu conține versuri cu timpi pe rând.';
+            } else {
+                $message = 'Nu am putut transcrie piesa. Încarcă fișierul LRC sau încearcă din nou.';
+                Song::query()->whereKey($song->id)->where('status', 'pregatire')->update(['prep_step' => 'transcriere']);
+                $textPath = "songs/{$song->id}/lyrics.txt";
+                $knownLyrics = $disk->fileExists($textPath) ? $disk->get($textPath) : null;
+                $segments = $whisper->transcribe($audioPath, $knownLyrics);
+                $lyrics = $segments === null ? [] : $transcript->build($segments, $knownLyrics);
+                $source = 'transcriere';
+            }
+
             if ($lyrics === []) {
-                $this->markError('Fișierul LRC nu conține versuri cu timpi pe rând.');
+                $this->markError($message);
 
                 return;
             }
@@ -75,7 +97,7 @@ class PrepareSong implements ShouldQueue
             Song::query()->whereKey($song->id)->where('status', 'pregatire')->update([
                 'duration' => $duration,
                 'lyrics' => json_encode($lyrics, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                'lyrics_source' => 'lrc',
+                'lyrics_source' => $source,
                 'status' => 'versuri',
                 'prep_step' => 'refren',
                 'error' => null,

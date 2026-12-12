@@ -46,6 +46,7 @@ class HandleInertiaRequests extends Middleware
         ];
 
         if ($request->routeIs('studio')) {
+            $props['transcription_available'] = (bool) config('seed.whisper.enabled');
             $props['songs'] = fn () => Song::visibleTo(app(Viewer::class))
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')

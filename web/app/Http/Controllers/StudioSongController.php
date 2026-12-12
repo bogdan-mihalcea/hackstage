@@ -28,6 +28,7 @@ class StudioSongController extends Controller
             'artist' => 'required|string|max:255',
             'audio' => 'bail|required|file|extensions:mp3,wav,m4a,aac|mimetypes:audio/*|max:61440',
             'lrc' => 'bail|nullable|file|extensions:lrc,txt|max:1024',
+            'lyrics_text' => 'nullable|string|max:10000',
             'footage' => 'required|array|list|min:4|max:12',
             'footage.*' => 'bail|required|file|extensions:jpg,jpeg,png,webp,mp4,mov|mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/quicktime|max:102400',
             'labels' => 'nullable|array|list|max:12',
@@ -49,6 +50,8 @@ class StudioSongController extends Controller
             'lrc.uploaded' => 'Nu am putut primi fișierul LRC. Limita este de 1 MB.',
             'lrc.extensions' => 'Alege un fișier .lrc sau .txt.',
             'lrc.max' => 'Fișierul LRC poate avea cel mult 1 MB.',
+            'lyrics_text.string' => 'Versurile trebuie să fie text.',
+            'lyrics_text.max' => 'Versurile pot avea cel mult 10.000 de caractere.',
             'footage.required' => 'Adaugă cel puțin 4 imagini sau filmări.',
             'footage.array' => 'Trimite imaginile și filmările ca listă de fișiere.',
             'footage.list' => 'Trimite imaginile și filmările ca listă de fișiere.',
@@ -82,6 +85,8 @@ class StudioSongController extends Controller
 
                 if (isset($data['lrc'])) {
                     $this->storeFile($data['lrc'], $directory, 'lyrics', 'lrc');
+                } elseif (isset($data['lyrics_text']) && ! Storage::disk('local')->put($directory.'/lyrics.txt', $data['lyrics_text'])) {
+                    throw new RuntimeException('Nu s-au putut salva versurile piesei.');
                 }
 
                 foreach ($data['footage'] as $index => $file) {
@@ -133,7 +138,7 @@ class StudioSongController extends Controller
         $song->refresh();
 
         return Inertia::render('songs/Show', [
-            'song' => $song->only(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'prep_step', 'error']),
+            'song' => $song->only(['id', 'title', 'artist', 'status', 'duration', 'is_demo', 'prep_step', 'error', 'lyrics_source']),
             'lyrics' => fn () => $song->lyrics ?? [],
             'footages' => fn () => $song->footages()->orderBy('id')->get()->map(fn (Footage $footage) => [
                 'id' => $footage->id,

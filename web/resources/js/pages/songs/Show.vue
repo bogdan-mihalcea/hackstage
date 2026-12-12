@@ -24,6 +24,7 @@ const props = defineProps<{
         artist: string;
         status: 'nou' | 'pregatire' | 'versuri' | 'analiza' | 'gata' | 'eroare';
         prep_step: string | null;
+        lyrics_source: string | null;
         error: string | null;
     };
     lyrics: Lyric[];
@@ -77,6 +78,13 @@ const progress = computed(() => {
         return {
             title: 'AI-ul alege fragmentele',
             detail: 'Lotul se pregătește. Continuă în aplicația Seed.',
+        };
+    }
+
+    if (props.song.prep_step === 'transcriere') {
+        return {
+            title: 'Piesa se pregătește',
+            detail: 'Transcriu piesa… poate dura până la un minut.',
         };
     }
 
@@ -353,7 +361,13 @@ const tonedButton =
                     Verifică versurile
                 </h1>
                 <p class="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-                    Versuri importate din LRC. Verifică textul și timpii.
+                    <template v-if="song.lyrics_source === 'transcriere'">
+                        Versurile au fost transcrise din piesă.
+                    </template>
+                    <template v-else-if="song.lyrics_source === 'lrc'">
+                        Versuri importate din LRC.
+                    </template>
+                    Verifică textul și timpii.
                 </p>
                 <audio
                     ref="audio"

@@ -11,6 +11,15 @@ return [
     // Folders added to PATH so FFmpeg is found from web requests too.
     'extra_path' => env('SEED_EXTRA_PATH', '/opt/homebrew/bin:/usr/local/bin'),
 
+    'whisper' => [
+        'enabled' => env('SEED_WHISPER', false),
+        'uvx' => env('SEED_UVX_BINARY', 'uvx'),
+        'model' => 'mlx-community/whisper-large-v3-turbo',
+        'language' => 'ro',
+        'timeout' => 240,
+        'home' => env('SEED_WHISPER_HOME'),
+    ],
+
     'ai' => [
         'driver' => $aiDriver,
         'mode' => env('SEED_AI_MODE', $aiDriver === 'codex' ? 'codex' : 'claude'),

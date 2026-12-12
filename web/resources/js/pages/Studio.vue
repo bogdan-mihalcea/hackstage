@@ -12,6 +12,7 @@ type SongStatus =
     | 'eroare';
 
 defineProps<{
+    transcription_available: boolean;
     songs: {
         id: number;
         title: string;
@@ -36,9 +37,13 @@ const form = useForm({
     artist: '',
     audio: null as File | null,
     lrc: null as File | null,
+    lyrics_text: '',
     footage: [] as File[],
     labels: [] as string[],
-});
+}).transform((data) => ({
+    ...data,
+    lyrics_text: data.lrc ? '' : data.lyrics_text,
+}));
 const demo = useForm({});
 const previews = ref<(string | null)[]>([]);
 const materialLimitMessage = ref('');
@@ -51,6 +56,9 @@ function chooseFile(event: Event, field: 'audio' | 'lrc') {
     const input = event.target as HTMLInputElement;
     form[field] = input.files?.[0] ?? null;
     form.clearErrors(field);
+    if (field === 'lrc') {
+        form.clearErrors('lyrics_text');
+    }
 }
 
 function addMaterials(event: Event) {
@@ -319,8 +327,11 @@ onBeforeUnmount(() => {
                                     id="song-lrc-hint"
                                     class="mt-1 text-xs leading-relaxed text-muted"
                                 >
-                                    Fișier .lrc cu timpi pe rând; timpii pe
-                                    cuvânt sunt folosiți dacă există.
+                                    {{
+                                        transcription_available
+                                            ? 'Fișier .lrc cu timpi pe rând. Fără el, Seed transcrie piesa și tu verifici versurile.'
+                                            : 'Fișier .lrc cu timpi pe rând; timpii pe cuvânt sunt folosiți dacă există.'
+                                    }}
                                 </p>
                                 <p
                                     v-if="form.errors.lrc"
@@ -328,6 +339,38 @@ onBeforeUnmount(() => {
                                     role="alert"
                                 >
                                     {{ form.errors.lrc }}
+                                </p>
+                            </div>
+                            <div
+                                v-if="transcription_available && !form.lrc"
+                                class="min-w-0"
+                            >
+                                <label
+                                    for="song-lyrics-text"
+                                    class="mb-2 block text-sm font-semibold"
+                                    >Versurile piesei (opțional)</label
+                                >
+                                <textarea
+                                    id="song-lyrics-text"
+                                    v-model="form.lyrics_text"
+                                    :class="inputClass"
+                                    rows="4"
+                                    maxlength="10000"
+                                    aria-describedby="song-lyrics-text-hint"
+                                ></textarea>
+                                <p
+                                    id="song-lyrics-text-hint"
+                                    class="mt-1 text-xs text-muted"
+                                >
+                                    Ajută transcrierea să scrie corect
+                                    cuvintele.
+                                </p>
+                                <p
+                                    v-if="form.errors.lyrics_text"
+                                    class="mt-1 text-sm text-fan"
+                                    role="alert"
+                                >
+                                    {{ form.errors.lyrics_text }}
                                 </p>
                             </div>
                             <div class="min-w-0">
