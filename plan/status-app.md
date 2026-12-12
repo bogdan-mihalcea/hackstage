@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 13:32
+Actualizat: sâm. 12 dec., 13:45
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -23,10 +23,10 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T13 · fontul de titluri Bricolage Grotesque 600/800, ca pe web, încărcat la rulare (eca710b); eroarea de la „Aprobă” apare deasupra barei de jos; câmpul de corectură nu mai subliniază cuvintele. Verificat pe simulator: titlurile și diacriticele apar în fontul nou pe ecranul rolului și pe lot. După `git pull` e nevoie de `npm install` în `app/` (un pachet nou).
 - T12 · camera din aplicație, `/fan/kit/[token]/camera` (7ce09b9, 8c29058): pregătirea piesei în cache, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere. Proba de captură pe „Bogdan's iPhone” (iPhone 15 Pro Max), pe date de probă, ~13:10 (spus de M): numărătoarea merge, **nu apare cererea de microfon**, tonul de probă se aude în timpul filmării, **și pe silențios**. Confirmat tot de M, ~13:25: rândul de versuri se schimbă în timpul filmării; după oprire vin „Trimit filmarea…” și „Clipul tău e gata”; „Salvează în galerie” cere doar dreptul de adăugare și clipul apare în Poze. Clipul de probă are acum sunet (4b544a2) și, salvat în Poze, se aude (confirmat de M, ~13:35). Rămâne neverificat: lipsa pistei de sunet din fișierul filmat (se vede când îl primește serverul) și tot drumul pe serverul real. Telefoanele reale merg la cameră, simulatorul la selector (`CAPTURE_MODE` din `app/src/fan/kit-session.ts`).
 - T14 · reparațiile de design din revizuirea cu `apple-design` (a7eb4e5 pe ramură, pe `main` după rebase): text de minimum 11 pt pe cardurile lotului, „Generează alt lot” ca buton secundar, titluri de ecran 28/34, ecranul de filmare aliniat sus. Verificat pe simulator doar ecranul lotului: etichetele încap, nimic tăiat.
+- T16 · iconița Seed (sămânță lime cu triunghi de redare, desenată vectorial, în format Icon Composer), ecranul de pornire pe fundalul nostru și aspectul doar întunecat (68c05b9). Verificat: `expo prebuild` trece, `Info.plist` are `UIUserInterfaceStyle = Dark` și nicio cheie de microfon. Build-ul nou pe simulator e în curs; pe telefon urmează, o dată cu textele de permisiune de la copywriter.
 
 ## În lucru
 - T15 · bara nativă de navigare pe toate ecranele, simboluri SF în loc de caractere, piese comune (iconiță, vibrații, stări de încărcare/eroare) — Luna, worktree, pornit 13:30 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3A66f76840-b93a-4018-800f-9c707454417b`
-- T16 · iconița aplicației, ecranul de pornire și aspectul doar întunecat (`app.json` + imagini; cere build nativ nou după) — Luna, worktree, pornit 13:32 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3A5e48904f-84c2-4485-aa26-a4c01dc5e253`
 - Consult Astra (cerut de M): textele aplicației rescrise ca de un copywriter senior, ecran cu ecran, cu vocea, glosarul și termenii iOS în română; nu editează fișiere, întoarce lista „text actual → text nou” — pornit 13:38 — `taskId`: `node:delegated-task:command%3Amcp%3Ade374c4e-814e-4ab4-880d-bdad8b67c4d7%3Adelegate-task%3Ac349a90c-af3d-4e72-afc7-961c4a9a1afc`
 
 ## Urmează (în ordine)
@@ -57,6 +57,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 13:45 · Copywriterul poate propune și alte formulări pentru textele fixe (cererea lui M). Cele folosite și pe web, pe server sau în pitch („Ce am înțeles”, numele formatelor, „AI simulat”, etichetele de AI) vin marcate separat și nu se schimbă doar în aplicație; marcarea AI rămâne explicită și vizibilă.
 - 13:38 · Textele aplicației se rescriu după lista copywriterului (Astra), la cererea lui M. Rămân fixe: „Montaj asistat de AI”, „Conține imagini generate cu AI”, „Ce am înțeles”, numele formatelor, „AI simulat” / „Claude”, și faptele din nota pentru demo. Textele din `plan/02` și cele de pe web nu se schimbă fără W; diferențele i se spun.
 - 13:25 · **Trecerea „nativ iOS” (cererea lui M: „fă aplicația să se simtă cât mai nativ, cu skillul apple”; M a dat mână liberă).** Direcția, după `apple-design`: (1) bara nativă de navigare pe toate ecranele, cu butonul standard de înapoi și titlu scurt, titlu mare pe liste (`toolbars.md`); (2) simboluri SF în loc de caractere; (3) acțiunea principală într-o bară de jos plutitoare, una singură colorată pe ecran (`buttons.md`, `liquid-glass.md`); (4) corectura într-un panou nativ cu trepte (`sheets.md`); (5) lotul ca rânduri de carduri mari 9:16 care se derulează orizontal; (6) schelete la încărcare, vibrații de sistem la aprobare și salvare (`loading.md`, `playing-haptics.md`); (7) iconiță și ecran de pornire proprii. Fontul Bricolage rămâne doar pe titluri; sensul culorilor și eticheta de AI nu se schimbă.
 - 13:25 · Abateri de la `plan/02` acceptate de M pentru aplicație (de spus lui W; `plan/02` rămâne neschimbat până e de acord și W): cardurile lotului nu mai au butoanele „Aprobă” și „Corectează” (se ajunge la ele din ecranul clipului), iar cele trei carduri ale unui fragment se derulează orizontal în loc să stea toate pe un rând.
