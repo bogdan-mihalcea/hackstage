@@ -50,23 +50,25 @@ class TikTokConnectController
             return response()->json(['message' => 'Clipul nu există sau nu e al tău.'], 404);
         }
 
+        // Ask TikTok to revoke the token before the transaction, so a slow answer
+        // does not hold the database while other requests write.
+        $token = TikTokAccount::query()->where('key_hash', $clip->kitOpen->key_hash)->first()?->access_token;
+        if (is_string($token) && $token !== '' && $this->configured()) {
+            try {
+                Http::asForm()->timeout(5)->post('https://open.tiktokapis.com/v2/oauth/revoke/', [
+                    'client_key' => config('tiktok.client_key'),
+                    'client_secret' => config('tiktok.client_secret'),
+                    'token' => $token,
+                ]);
+            } catch (Throwable) {
+                // Revocation is best effort. Always clear the local connection.
+            }
+        }
+
         DB::transaction(function () use ($clip): void {
             $account = TikTokAccount::query()->where('key_hash', $clip->kitOpen->key_hash)->lockForUpdate()->first();
             if ($account === null) {
                 return;
-            }
-
-            try {
-                $token = $account->access_token;
-                if ($this->configured() && $token !== '') {
-                    Http::asForm()->timeout(5)->post('https://open.tiktokapis.com/v2/oauth/revoke/', [
-                        'client_key' => config('tiktok.client_key'),
-                        'client_secret' => config('tiktok.client_secret'),
-                        'token' => $token,
-                    ]);
-                }
-            } catch (Throwable) {
-                // Revocation is best effort. Always clear the local connection.
             }
 
             if (! $account->entries()->exists()) {
