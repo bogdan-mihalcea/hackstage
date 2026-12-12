@@ -79,16 +79,58 @@ onMounted(() => {
         const pieces = section.querySelectorAll('.festival-confetti');
         if (!hero || !closing || !centerScrim) return;
 
+        const phoneOffset = () =>
+            window.innerWidth >= 1024 ? window.innerWidth * 0.1 : 0;
+        gsap.set(hero, {
+            x: phoneOffset,
+            xPercent: -50,
+            yPercent: -50,
+        });
         const rings = [
             ...new Set(others.map((phone) => Number(phone.dataset.distance))),
         ].sort((a, b) => a - b);
         const phoneScale = () =>
-            Number(
-                (
-                    (window.innerHeight * 0.62) /
-                    hero.getBoundingClientRect().height
-                ).toFixed(2),
+            (window.innerHeight * (window.innerWidth >= 1024 ? 0.62 : 0.46)) /
+            hero.offsetHeight;
+        const intro = gsap.timeline({
+            scrollTrigger: {
+                trigger: section,
+                start: 'top 75%',
+                toggleActions: 'play none none reverse',
+                invalidateOnRefresh: true,
+            },
+        });
+        intro.fromTo(
+            headings,
+            { yPercent: 110 },
+            { yPercent: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' },
+        );
+        if (headlineShape)
+            intro.fromTo(
+                headlineShape,
+                { scaleX: 0 },
+                { scaleX: 1, transformOrigin: 'left center', duration: 0.35 },
+                '<+=0.18',
             );
+        intro.fromTo(
+            hero,
+            { scale: () => phoneScale() * 0.78, autoAlpha: 0, y: 24 },
+            {
+                scale: phoneScale,
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.75,
+                ease: 'power3.out',
+            },
+            '<',
+        );
+        gsap.set(others, {
+            scale: 0,
+            autoAlpha: 0,
+            rotate: (index) => (index % 2 ? 12 : -12),
+        });
+        gsap.set(closing, { y: 30, autoAlpha: 0 });
+        gsap.set(centerScrim, { autoAlpha: 0 });
         const timeline = gsap.timeline({
             scrollTrigger: {
                 trigger: section,
@@ -98,53 +140,9 @@ onMounted(() => {
                 scrub: 0.6,
                 anticipatePin: 1,
                 invalidateOnRefresh: true,
+                onRefresh: () => gsap.set(hero, { x: phoneOffset() }),
             },
         });
-        timeline.fromTo(
-            others,
-            {
-                scale: 0,
-                autoAlpha: 0,
-                rotate: (index) => (index % 2 ? 12 : -12),
-            },
-            {
-                scale: 0,
-                autoAlpha: 0,
-                rotate: (index) => (index % 2 ? 12 : -12),
-                duration: 0.01,
-            },
-        );
-        timeline.fromTo(
-            hero,
-            { scale: phoneScale, rotate: 0 },
-            { scale: phoneScale, rotate: 0, duration: 0.01 },
-            '<',
-        );
-        timeline.fromTo(
-            headings,
-            { yPercent: 110 },
-            { yPercent: 0, duration: 0.6, stagger: 0.12, ease: 'power3.out' },
-            '<',
-        );
-        if (headlineShape)
-            timeline.fromTo(
-                headlineShape,
-                { scaleX: 0 },
-                { scaleX: 1, transformOrigin: 'left center', duration: 0.35 },
-                '<+=0.18',
-            );
-        timeline.fromTo(
-            closing,
-            { y: 30, autoAlpha: 0 },
-            { y: 30, autoAlpha: 0, duration: 0.01 },
-            '<',
-        );
-        timeline.fromTo(
-            centerScrim,
-            { autoAlpha: 0 },
-            { autoAlpha: 0, duration: 0.01 },
-            '<',
-        );
         timeline.to({}, { duration: 0.3 });
         timeline.to(hero, { scale: 1, duration: 0.8, ease: 'power2.inOut' });
 
@@ -515,7 +513,6 @@ onBeforeUnmount(() => mm?.revert());
     z-index: 5;
     top: 50%;
     left: 50%;
-    translate: -50% -50%;
     transform-origin: center;
 }
 .is-stage .festival-scrim {
