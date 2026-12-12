@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 13:47.
+Actualizat: sâmbătă, 12 dec, 14:31.
 
 ## Blocul curent
 
@@ -22,13 +22,17 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 
 - Prima pagină refăcută după macheta din planul de ecrane și publicată pe `main` (12:00): deschidere cu colajul de trei telefoane, stickere, cuvinte evidențiate și bare de energie; secțiunile Formate · Cum merge (scenă fixată la derulare) · La festival · Dovada; final cu două rânduri de clipuri și sloganul. Verificată la 1440, 390 și 320 px, fără erori în consolă și fără derulare pe orizontală. Pagina provizorie `/lab` e ștearsă.
 
+- Prima pagină, varianta cu scene la derulare, publicată pe `main` (14:31). Fiecare secțiune are înălțimea unui viewport pe desktop și la 390×844:
+  - deschiderea (colaj de telefoane, stickere, bare de energie);
+  - „Formate”: titlu mare în stânga, telefon în dreapta, apoi carusel de telefoane cu explicații (fixată, GSAP);
+  - „Cum merge”: patru panouri pe orizontală, pas cu pas (fixată, GSAP);
+  - „La festival”: un telefon mare, apoi ecranul plin de telefoane și mesajul de final (fixată, GSAP);
+  - „Dovada” și finalul cu rândurile de clipuri, sloganul și subsolul.
+  Verificat de orchestrator: înălțimile secțiunilor la 1920×1080, 1440×900, 1366×768, 1280×720, 390×844, 360×640, 320×640; capturi la 1440×900, 1280×720 și 390×844; fără erori în consolă, fără derulare pe orizontală. La 360×640 și 320×640 deschiderea și „Dovada” sunt mai înalte decât ecranul (nu încape conținutul).
+
 ## În lucru
 
-Cele trei scene fixate la derulare există pe `main` local (nepublicate): „Formate” (carusel de telefoane), „Cum merge” (patru panouri pe orizontală), „La festival” (un telefon, apoi zid de telefoane). Verificate de orchestrator în capturi la 1440×900, 1366×768 și 390×844.
-
-- Corecturi după capturi (intrarea scenelor nu mai e legată de derulare, tranzițiile și telefoanele următoare la „Formate”, telefonul mare de start la „La festival”, panourile 2 și 4 din „Cum merge” pe telefon): taskId `…delegate-task:e7cbc56c-7dac-4453-b790-8a9f5975c493`.
-- Fiecare secțiune cât un viewport (cererea lui W): deschiderea, „Dovada” și finalul cu subsolul, fiecare exact 100svh pe desktop (`Welcome.vue`, `ProofSection.vue`, `ClosingBand.vue`): taskId `…delegate-task:133ea71f-63e6-475f-bbb7-a59d7f473060`.
-- După ei: verificare la cele șapte dimensiuni, verificările complete și push.
+- Nimic delegat acum.
 
 ## Urmează
 

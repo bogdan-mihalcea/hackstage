@@ -234,7 +234,7 @@ onBeforeUnmount(() => mm?.revert());
                 class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-night via-night/85 to-transparent"
             ></div>
             <div
-                class="relative z-30 mx-auto flex h-full w-full max-w-6xl items-end px-5 pb-[clamp(1.5rem,4svh,3.5rem)]"
+                class="relative z-30 mx-auto flex w-full max-w-6xl flex-1 items-end px-5 pb-[clamp(1.5rem,4svh,3.5rem)]"
             >
                 <h2
                     class="closing-title font-display text-[clamp(2rem,9vw,3rem)] leading-[0.95] font-extrabold tracking-[-0.06em] max-[375px]:text-[2.35rem] lg:text-[clamp(3rem,8svh,7rem)]"
