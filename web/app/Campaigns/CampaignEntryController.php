@@ -40,7 +40,7 @@ class CampaignEntryController
                 $this->verifyPost($entry);
             }
 
-            return response()->json(['entry' => $entry->fresh()->forApi()]);
+            return response()->json($entry->fresh()->forApi());
         }
 
         $campaign = Campaign::query()
@@ -65,7 +65,7 @@ class CampaignEntryController
 
         $this->verifyPost($entry);
 
-        return response()->json(['entry' => $entry->fresh()->forApi()]);
+        return response()->json($entry->fresh()->forApi());
     }
 
     public static function platformFor(string $postUrl): string

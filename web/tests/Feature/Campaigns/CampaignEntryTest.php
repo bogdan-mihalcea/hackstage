@@ -75,11 +75,11 @@ test('a valid TikTok oEmbed creates a verified entry with a readable code', func
             'post_url' => 'https://www.tiktok.com/@demo/video/7312345678901234567',
         ])
         ->assertOk()
-        ->assertJsonPath('entry.status', 'verificata')
-        ->assertJsonPath('entry.post.author', 'creator-demo')
-        ->assertJsonPath('entry.post.title', 'Postare demo #seedfest')
-        ->assertJsonPath('entry.post.thumbnail_url', 'https://p16-sign.tiktokcdn.example/thumb.jpg')
-        ->json('entry');
+        ->assertJsonPath('status', 'verificata')
+        ->assertJsonPath('post.author', 'creator-demo')
+        ->assertJsonPath('post.title', 'Postare demo #seedfest')
+        ->assertJsonPath('post.thumbnail_url', 'https://p16-sign.tiktokcdn.example/thumb.jpg')
+        ->json();
 
     expect($entry['code'])->toMatch('/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{3}-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{3}$/')
         ->and(CampaignEntry::query()->where('fan_clip_id', $clip->id)->value('video_id'))->toBe('7312345678901234567');
@@ -96,8 +96,8 @@ test('an oEmbed title without the campaign hashtag stays pending with a note', f
             'post_url' => 'https://www.tiktok.com/@demo/video/7312345678901234567',
         ])
         ->assertOk()
-        ->assertJsonPath('entry.status', 'trimisa')
-        ->assertJsonPath('entry.post.title', 'Postare demo');
+        ->assertJsonPath('status', 'trimisa')
+        ->assertJsonPath('post.title', 'Postare demo');
 
     expect(CampaignEntry::query()->where('fan_clip_id', $clip->id)->value('note'))
         ->toBe('Descrierea nu are hashtag-ul campaniei.');
@@ -114,7 +114,7 @@ test('an oEmbed failure leaves the entry pending and returns success', function 
             'post_url' => 'https://www.tiktok.com/@demo/video/7312345678901234567',
         ])
         ->assertOk()
-        ->assertJsonPath('entry.status', 'trimisa');
+        ->assertJsonPath('status', 'trimisa');
 
     expect(CampaignEntry::query()->where('fan_clip_id', $clip->id)->value('note'))
         ->toBe('Nu am putut verifica postarea acum.');
@@ -166,11 +166,11 @@ test('resubmitting a pending entry rechecks it and preserves the contest code', 
     $first = $this->withHeader('X-Fan-Key', 'resend-entry-key')
         ->postJson('/api/fan-clips/'.$clip->id.'/entry', $payload)
         ->assertOk()
-        ->json('entry');
+        ->json();
     $second = $this->withHeader('X-Fan-Key', 'resend-entry-key')
         ->postJson('/api/fan-clips/'.$clip->id.'/entry', $payload)
         ->assertOk()
-        ->json('entry');
+        ->json();
 
     expect($second['code'])->toBe($first['code'])
         ->and(CampaignEntry::query()->where('fan_clip_id', $clip->id)->count())->toBe(1);
@@ -198,7 +198,7 @@ test('platform and video ID helpers recognise supported links and one short-link
     $this->withHeader('X-Fan-Key', 'short-link-key')
         ->postJson('/api/fan-clips/'.$clip->id.'/entry', ['post_url' => 'https://vm.tiktok.com/ZM123/'])
         ->assertOk()
-        ->assertJsonPath('entry.status', 'verificata');
+        ->assertJsonPath('status', 'verificata');
 
     Http::assertSentCount(2);
     Http::assertSent(fn (ClientRequest $request): bool => $request->method() === 'GET'
