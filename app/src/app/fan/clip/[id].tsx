@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
@@ -13,11 +12,13 @@ import type { FanClipResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
+import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { fetchFanClipFile } from "@/fan/clip-file";
 import { FILMING_PATH, recallKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 type ReadyClip = FanClipResponse & { status: "gata" };
@@ -241,7 +242,7 @@ export default function FanClipResultScreen() {
       }
       await saveToLibraryAsync(localUri);
       setSaveState("saved");
-      void impactAsync(ImpactFeedbackStyle.Light).catch(() => undefined);
+      haptics.success();
     } catch {
       setSaveState("error");
     } finally {
@@ -266,7 +267,7 @@ export default function FanClipResultScreen() {
     return (
       <Screen contentStyle={styles.screen} headerInset>
         <DoneToolbar onPress={() => router.replace("/")} />
-        <StateView kind="loading" label="Verific codul de acces…" />
+        <StateView kind="loading" label="Verific codul de acces…" loadingColor={theme.colors.pink} />
       </Screen>
     );
   }
@@ -282,9 +283,9 @@ export default function FanClipResultScreen() {
         style={styles.scrollView}
       >
         {clipState.kind === "loading" ? (
-          <StateView kind="loading" label="Se încarcă clipul…" />
+          <StateView kind="loading" label="Se încarcă clipul…" loadingColor={theme.colors.pink} />
         ) : clipState.kind === "pending" ? (
-          <StateView kind="loading" label="Montez clipul…" />
+          <StateView kind="loading" label="Montez clipul…" loadingColor={theme.colors.pink} />
         ) : clipState.kind === "downloading" ? (
           <View style={styles.content}>
             <Heading />
@@ -311,7 +312,8 @@ export default function FanClipResultScreen() {
             <Button
               color="pink"
               disabled={saveState === "saving" || saveState === "saved"}
-              label={saveState === "saving" ? "Se salvează…" : saveState === "saved" ? "Salvat în galerie ✓" : "Salvează în galerie"}
+              icon={saveState === "saved" ? "checkmark" : undefined}
+              label={saveState === "saving" ? "Se salvează…" : saveState === "saved" ? "Salvat în galerie" : "Salvează în galerie"}
               onPress={() => void saveClip(clipState.localUri)}
               variant="filled"
             />
@@ -337,7 +339,7 @@ export default function FanClipResultScreen() {
               style={({ pressed }) => [styles.consentRow, pressed && styles.pressed]}
             >
               <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
-                {consent ? <Text style={styles.checkboxMark}>✓</Text> : null}
+                {consent ? <Icon name="checkmark" size={16} color={theme.colors.background} /> : null}
               </View>
               <Text style={styles.consentText}>Sunt de acord ca acest clip să apară pe ecranul demo.</Text>
             </Pressable>
@@ -443,11 +445,6 @@ const styles = StyleSheet.create({
   },
   checkboxChecked: {
     backgroundColor: theme.colors.pink,
-  },
-  checkboxMark: {
-    color: theme.colors.background,
-    fontSize: 16,
-    fontWeight: "900",
   },
   consentText: {
     flex: 1,

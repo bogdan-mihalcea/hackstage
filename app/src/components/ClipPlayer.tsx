@@ -6,6 +6,7 @@ import { VideoView, useVideoPlayer } from "expo-video";
 
 import { API_ORIGIN } from "@/config";
 import { mediaHeaders } from "@/api/http";
+import { Icon } from "@/components/Icon";
 import { theme } from "@/theme";
 
 interface ClipPlayerProps {
@@ -34,7 +35,7 @@ function isConfiguredMediaUrl(value: string | null): value is string {
 function Placeholder() {
   return (
     <View style={styles.placeholder}>
-      <Text style={styles.placeholderGlyph}>▶</Text>
+      <Icon name="play.fill" size={28} color={theme.colors.violet} />
       <Text style={styles.placeholderText}>Previzualizarea apare când clipul e pe server.</Text>
     </View>
   );
@@ -166,10 +167,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.lg,
     backgroundColor: theme.colors.surface,
-  },
-  placeholderGlyph: {
-    color: theme.colors.violet,
-    fontSize: 28,
   },
   placeholderText: {
     color: theme.colors.muted,

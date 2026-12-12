@@ -19,10 +19,12 @@ import { ApiRequestError, mediaHeaders } from "@/api/http";
 import type { Variant, Version } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { Icon, type IconName } from "@/components/Icon";
 import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatInterval, formatLabel, formatSeconds, kindLabel } from "@/lib/format";
+import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 const FORMAT_ORDER = ["pov", "mesaj", "tranzitie"] as const;
@@ -43,8 +45,31 @@ function currentVersion(variant: Variant): Version | null {
   );
 }
 
-function circledNumber(position: number): string {
-  return position >= 1 && position <= 20 ? String.fromCodePoint(0x2460 + position - 1) : `${position}.`;
+const fragmentNumberSymbols: Record<number, IconName> = {
+  1: "1.circle.fill",
+  2: "2.circle.fill",
+  3: "3.circle.fill",
+  4: "4.circle.fill",
+  5: "5.circle.fill",
+  6: "6.circle.fill",
+  7: "7.circle.fill",
+  8: "8.circle.fill",
+  9: "9.circle.fill",
+  10: "10.circle.fill",
+  11: "11.circle.fill",
+  12: "12.circle.fill",
+  13: "13.circle.fill",
+  14: "14.circle.fill",
+  15: "15.circle.fill",
+  16: "16.circle.fill",
+  17: "17.circle.fill",
+  18: "18.circle.fill",
+  19: "19.circle.fill",
+  20: "20.circle.fill",
+};
+
+function fragmentNumberSymbol(position: number): IconName | null {
+  return fragmentNumberSymbols[position] ?? null;
 }
 
 function lotDuration(startedAt: string, readyAt: string): string | null {
@@ -105,7 +130,7 @@ function Poster({ url, reduceMotion }: { url: string | null; reduceMotion: boole
 
   return (
     <View style={styles.posterPlaceholder}>
-      <Text style={styles.posterGlyph}>▶</Text>
+      <Icon name="play.fill" size={22} color={theme.colors.violet} />
       <Text style={styles.posterPlaceholderText}>Previzualizare clip</Text>
     </View>
   );
@@ -272,6 +297,7 @@ export default function ArtistSongLotScreen() {
     setBusyVariantId(variant.id);
     try {
       await api.approve(variant.id, version.id);
+      haptics.success();
       await refetch();
     } catch (approveError: unknown) {
       handleActionError(approveError);
@@ -333,10 +359,19 @@ export default function ArtistSongLotScreen() {
                   <Text style={styles.sectionEyebrow}>Sugestii AI</Text>
                   <View style={styles.suggestionChips}>
                     {[...lot.fragments].sort((a, b) => a.position - b.position).map((fragment) => (
-                      <View key={fragment.id} style={styles.suggestionChip}>
-                        <Text style={styles.suggestionText}>
-                          {circledNumber(fragment.position)} {kindLabel(fragment.kind)} {formatInterval(fragment.start, fragment.end)}
-                        </Text>
+                      <View
+                        accessible
+                        accessibilityLabel={`Fragmentul ${fragment.position}, ${kindLabel(fragment.kind)} ${formatInterval(fragment.start, fragment.end)}`}
+                        accessibilityRole="text"
+                        key={fragment.id}
+                        style={styles.suggestionChip}
+                      >
+                        {fragmentNumberSymbol(fragment.position) ? (
+                          <Icon name={fragmentNumberSymbol(fragment.position)!} size={16} color={theme.colors.violet} />
+                        ) : (
+                          <Text style={styles.suggestionText}>{fragment.position}.</Text>
+                        )}
+                        <Text style={styles.suggestionText}>{kindLabel(fragment.kind)} {formatInterval(fragment.start, fragment.end)}</Text>
                       </View>
                     ))}
                   </View>
@@ -422,8 +457,9 @@ export default function ArtistSongLotScreen() {
                               )}
 
                               {version?.checks?.passed === 13 && version.checks.total === 13 ? (
-                                <View style={styles.exportChip}>
-                                  <Text style={styles.exportChipText}>✓ Export 13/13</Text>
+                                <View accessibilityLabel="13 din 13 verificări tehnice trecute" style={styles.exportChip}>
+                                  <Icon name="checkmark" size={12} color={theme.colors.lime} />
+                                  <Text style={styles.exportChipText}>Export 13/13</Text>
                                 </View>
                               ) : null}
 
@@ -532,7 +568,10 @@ const styles = StyleSheet.create({
   },
   suggestionChip: {
     minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    gap: 4,
     borderRadius: theme.radii.pill,
     paddingHorizontal: 10,
     backgroundColor: "#B39DFF1A",
@@ -707,10 +746,6 @@ const styles = StyleSheet.create({
     padding: 4,
     backgroundColor: theme.colors.raised,
   },
-  posterGlyph: {
-    color: theme.colors.violet,
-    fontSize: 22,
-  },
   posterPlaceholderText: {
     color: theme.colors.muted,
     fontSize: 11,
@@ -761,8 +796,10 @@ const styles = StyleSheet.create({
   },
   exportChip: {
     minHeight: 24,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 4,
     borderRadius: theme.radii.pill,
     paddingHorizontal: 4,
     backgroundColor: "#C8F73A1A",

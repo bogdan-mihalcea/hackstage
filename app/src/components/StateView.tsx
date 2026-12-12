@@ -7,17 +7,18 @@ import { theme } from "@/theme";
 interface StateViewProps {
   kind: "loading" | "error" | "empty";
   label?: string;
+  loadingColor?: string;
   message?: string;
   onRetry?: () => void;
   retryLabel?: string;
 }
 
-export function StateView({ kind, label, message, onRetry, retryLabel = "Reîncearcă" }: StateViewProps) {
+export function StateView({ kind, label, loadingColor = theme.colors.violet, message, onRetry, retryLabel = "Reîncearcă" }: StateViewProps) {
   return (
     <View style={styles.container}>
       {kind === "loading" ? (
         <>
-          <ActivityIndicator color={theme.colors.violet} />
+          <ActivityIndicator color={loadingColor} />
           <Text accessibilityRole="progressbar" style={styles.text}>{label}</Text>
         </>
       ) : kind === "error" ? (

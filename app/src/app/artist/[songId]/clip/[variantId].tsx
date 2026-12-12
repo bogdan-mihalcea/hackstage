@@ -21,11 +21,13 @@ import { ApiRequestError } from "@/api/http";
 import type { CorrectRequest, PlanText, Variant, Version } from "@/api/types";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
+import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatInterval, formatLabel } from "@/lib/format";
+import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 const CORRECTION_POLL_INTERVAL_MS = 2_000;
@@ -229,6 +231,7 @@ export default function ArtistClipScreen() {
           setInstruction("");
           setSelectedVersionId(response.version_id);
           setRejection(null);
+          haptics.success();
           // The new version and "Ce am înțeles" sit at the top; the form is at the bottom.
           scrollRef.current?.scrollTo({ y: 0, animated: true });
           await refetch();
@@ -240,6 +243,7 @@ export default function ArtistClipScreen() {
           if (!mounted.current) return;
           setPendingCorrection(null);
           setRejection(response.rejected);
+          haptics.warning();
           return;
         }
 
@@ -303,6 +307,7 @@ export default function ArtistClipScreen() {
     setApprovalError(null);
     try {
       await api.approve(variant.id, selectedVersion.id);
+      haptics.success();
       if (mounted.current) setLocallyApprovedVersionId(selectedVersion.id);
       await refetch();
     } catch (approveError: unknown) {
@@ -377,7 +382,10 @@ export default function ArtistClipScreen() {
                           <VersionPill
                             aiMode={lot.batch.ai_mode}
                             key={version.id}
-                            onPress={() => setSelectedVersionId(version.id)}
+                            onPress={() => {
+                              if (selectedVersion?.id !== version.id) haptics.selection();
+                              setSelectedVersionId(version.id);
+                            }}
                             selected={selectedVersion?.id === version.id}
                             version={version}
                           />
@@ -410,7 +418,7 @@ export default function ArtistClipScreen() {
                           <View style={styles.changeList}>
                             {changes.changed.map((item, index) => (
                               <View accessibilityLabel={`Schimbare: ${item}`} key={`changed-${index}`} style={styles.changeRow}>
-                                <Text style={styles.checkmark}>✓</Text>
+                                <Icon name="checkmark" size={17} color={theme.colors.lime} />
                                 <Text style={styles.bodyText}>{item}</Text>
                               </View>
                             ))}
@@ -423,7 +431,7 @@ export default function ArtistClipScreen() {
                             style={({ pressed }) => [styles.expandButton, pressed && styles.pressed]}
                           >
                             <Text style={styles.expandText}>Am păstrat neschimbate {changes.kept.length} {changes.kept.length === 1 ? "element" : "elemente"}</Text>
-                            <Text style={styles.expandIcon}>{keptExpanded ? "−" : "+"}</Text>
+                            <Icon name={keptExpanded ? "chevron.up" : "chevron.down"} size={20} color={theme.colors.violet} />
                           </Pressable>
                           {keptExpanded ? changes.kept.map((item, index) => (
                             <Text key={`kept-${index}`} style={styles.keptItem}>· {item}</Text>
@@ -551,7 +559,8 @@ export default function ArtistClipScreen() {
                       />
                       {selectedVersion.checks?.passed === 13 && selectedVersion.checks.total === 13 ? (
                         <View accessibilityLabel="13 din 13 verificări tehnice trecute" style={styles.exportChip}>
-                          <Text style={styles.exportChipText}>✓ Export 13/13</Text>
+                          <Icon name="checkmark" size={14} color={theme.colors.lime} />
+                          <Text style={styles.exportChipText}>Export 13/13</Text>
                         </View>
                       ) : null}
                     </>
@@ -710,12 +719,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: theme.spacing.sm,
   },
-  checkmark: {
-    color: theme.colors.lime,
-    fontSize: 17,
-    fontWeight: "900",
-    lineHeight: 22,
-  },
   expandButton: {
     minHeight: 44,
     flexDirection: "row",
@@ -730,11 +733,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     flexShrink: 1,
-  },
-  expandIcon: {
-    color: theme.colors.violet,
-    fontSize: 22,
-    fontWeight: "600",
   },
   keptItem: {
     color: theme.colors.muted,
@@ -889,7 +887,10 @@ const styles = StyleSheet.create({
   },
   exportChip: {
     minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
     justifyContent: "center",
+    gap: 4,
     paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.pill,
     backgroundColor: "#C8F73A1A",

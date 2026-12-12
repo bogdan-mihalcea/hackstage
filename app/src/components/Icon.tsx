@@ -2,8 +2,10 @@ import { SymbolView } from "expo-symbols";
 
 import { theme } from "@/theme";
 
+export type IconName = Parameters<typeof SymbolView>[0]["name"];
+
 interface IconProps {
-  name: Parameters<typeof SymbolView>[0]["name"];
+  name: IconName;
   size?: number;
   color?: string;
   weight?: Parameters<typeof SymbolView>[0]["weight"];

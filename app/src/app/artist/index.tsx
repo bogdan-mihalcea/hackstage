@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { api } from "@/api";
 import { ApiRequestError } from "@/api/http";
 import type { SongSummary } from "@/api/types";
+import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { useRequireAccess } from "@/hooks/use-require-access";
@@ -118,7 +119,11 @@ export default function ArtistSongsScreen() {
                     </Text>
                   ) : null}
                 </View>
-                {isReady ? <Text style={styles.chevron}>›</Text> : null}
+                {isReady ? (
+                  <View style={styles.chevron}>
+                    <Icon name="chevron.right" size={20} color={theme.colors.background} />
+                  </View>
+                ) : null}
               </Pressable>
             );
           })
@@ -189,9 +194,6 @@ const styles = StyleSheet.create({
   },
   chevron: {
     marginLeft: theme.spacing.sm,
-    color: theme.colors.background,
-    fontFamily: theme.fonts.body,
-    fontSize: 28,
   },
   pressed: {
     opacity: 0.8,

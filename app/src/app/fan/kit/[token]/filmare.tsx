@@ -13,6 +13,7 @@ import { clearAccess } from "@/api/access";
 import { ApiRequestError, mediaHeaders } from "@/api/http";
 import type { FanClipSource } from "@/api/types";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { recallKit } from "@/fan/kit-session";
 import {
@@ -467,7 +468,7 @@ export default function FanFilmingScreen() {
               <Text style={styles.prompt}>{kit.fan_prompt}</Text>
               {audioPlayable ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? "Pauză fragmentul" : "Ascultă fragmentul"} onPress={playPause} style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}>
-                  <Text style={styles.audioIcon}>{isPlaying ? "Ⅱ" : "▶"}</Text>
+                  <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={20} color={theme.colors.pink} />
                   <Text style={styles.audioLabel}>{isPlaying ? "Pauză fragmentul" : "Ascultă fragmentul"}</Text>
                 </Pressable>
               ) : (
@@ -542,7 +543,6 @@ const styles = StyleSheet.create({
   cardLabel: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 12, fontWeight: "800", letterSpacing: 1 },
   prompt: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 21, lineHeight: 28 },
   audioControl: { minHeight: 48, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
-  audioIcon: { color: theme.colors.pink, fontSize: 20, fontWeight: "800" },
   audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
   helper: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
   instructions: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 23 },

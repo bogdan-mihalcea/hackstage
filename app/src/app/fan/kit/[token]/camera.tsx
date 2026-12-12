@@ -14,18 +14,19 @@ import * as Crypto from "expo-crypto";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import { File } from "expo-file-system";
-import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Circle, Svg } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { currentLyricLine } from "@/fan/lyrics";
 import { recallKit } from "@/fan/kit-session";
 import { savePendingClip } from "@/fan/pending-clip";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 type CameraPhase = "pregatire" | "gata" | "numaratoare" | "filmare" | "salvare";
@@ -350,7 +351,7 @@ export default function FanKitCameraScreen() {
 
   useEffect(() => {
     if (phase !== "numaratoare") return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    haptics.tap();
     const timer = setTimeout(() => {
       if (countdown > 1) setCountdown(countdown - 1);
       else startRecording();
@@ -456,7 +457,7 @@ export default function FanKitCameraScreen() {
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
           <Pressable accessibilityLabel="Înapoi la invitație" accessibilityRole="button" onPress={returnToInvitation} style={styles.permissionClose}>
-            <Text style={styles.closeText}>✕</Text>
+            <Icon name="xmark" size={23} color="white" />
           </Pressable>
           <Text style={styles.permissionMessage}>
             {permission.canAskAgain
@@ -525,7 +526,7 @@ export default function FanKitCameraScreen() {
           <>
             <View style={styles.topBar}>
               <Pressable accessibilityLabel="Înapoi la invitație" accessibilityRole="button" onPress={returnToInvitation} style={styles.roundControl}>
-                <Text style={styles.closeText}>✕</Text>
+                <Icon name="xmark" size={23} color="white" />
               </Pressable>
               <Text numberOfLines={1} style={styles.topCaption}>Piesa se aude în timp ce filmezi</Text>
               {phase === "gata" ? (
@@ -538,7 +539,7 @@ export default function FanKitCameraScreen() {
                   }}
                   style={styles.roundControl}
                 >
-                  <Text style={styles.flipText}>↻</Text>
+                  <Icon name="arrow.triangle.2.circlepath.camera" size={26} color="white" />
                 </Pressable>
               ) : <View style={styles.roundControl} />}
             </View>
@@ -684,16 +685,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.pill,
     backgroundColor: "rgba(19, 11, 38, 0.68)",
-  },
-  closeText: {
-    color: "white",
-    fontSize: 23,
-    fontWeight: "500",
-  },
-  flipText: {
-    color: "white",
-    fontSize: 26,
-    fontWeight: "700",
   },
   topCaption: {
     flex: 1,

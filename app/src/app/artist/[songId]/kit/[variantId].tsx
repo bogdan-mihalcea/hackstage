@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,7 +9,6 @@ import {
   useWindowDimensions,
 } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -23,6 +21,7 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { useLot } from "@/hooks/use-lot";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 const KEEP_AWAKE_TAG = "seed-fan-kit-qr";
@@ -95,7 +94,7 @@ export default function ArtistFanKitScreen() {
     setCopyError(null);
     try {
       await Clipboard.setStringAsync(link);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      haptics.tap();
       setIsCopied(true);
       AccessibilityInfo.announceForAccessibility("Link copiat");
       if (copiedTimeout.current !== null) clearTimeout(copiedTimeout.current);
@@ -250,8 +249,5 @@ const styles = StyleSheet.create({
     color: theme.colors.danger,
     fontSize: 14,
     textAlign: "center",
-  },
-  pressed: {
-    opacity: 0.75,
   },
 });

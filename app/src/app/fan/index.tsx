@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import * as Haptics from "expo-haptics";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 
 import { getSource, type DataSource } from "@/api/source";
@@ -16,6 +15,7 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { allowedKitOrigins, parseKitLink } from "@/fan/kit-link";
+import { haptics } from "@/lib/haptics";
 import { theme } from "@/theme";
 
 const INVALID_MESSAGE = "Codul acesta nu e un kit Seed.";
@@ -92,7 +92,7 @@ export default function FanScannerScreen() {
       setIsScanning(false);
       setScanError(null);
       if (errorTimeout.current !== null) clearTimeout(errorTimeout.current);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      haptics.tap();
       router.push({
         pathname: "/fan/kit/[token]",
         params: { token: kitLink.token, entry: kitLink.entry },
