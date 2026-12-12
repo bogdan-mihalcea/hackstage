@@ -21,7 +21,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## Ce aștept de la oameni
 - Linkul HTTPS stabil al serverului (de la W) și utilizatorul + parola de hosting (se tastează pe telefon, nu intră în repo).
-- iPhone-ul legat prin cablu, deblocat, „de încredere”, cu Developer Mode. Există un al doilea iPhone pentru rolul fanului?
+- Ambele iPhone-uri legate prin cablu măcar o dată, deblocate, „de încredere”, cu Developer Mode pornit (la 10:45 laptopul vedea doar unul).
 - W trebuie să afle că, fără Android, invitația din browser devine livrabilul de predare.
 - Forma rutei de probă de la W (calea și câmpurile), pentru T4.
 
@@ -30,6 +30,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - La 10:45: iPhone-ul e văzut („available (paired)”), Android-ul nu (`adb devices` gol). `security find-identity -p codesigning` arată 0 identități de semnare: de verificat Apple ID-ul în Xcode.
 
 ## Decizii (câte un rând)
+- 11:05 · **Două iPhone-uri** pentru demo (confirmat de M): unul artist, unul fan; rolurile se împart la 13:30, după probe. Pe amândouă merge build-ul nostru (dev client, apoi Release); Expo Go rămâne doar rezervă de dezvoltare dacă semnarea se blochează, fiindcă demo-ul nu poate rula pe el (cere Metro) și nu dovedește permisiunile fără microfon.
 - 10:58 · Adresa serverului e o singură constantă, `app/src/config.ts` (`API_ORIGIN`), provizoriu `https://seed.example`; cât e provizorie, aplicația pornește pe date de probă. De ce: W nu are încă hosting.
 - 10:50 · **Doar iOS** (decizia lui M). Nu construim și nu testăm Android. Urmări de hotărât de oameni: (1) fără APK, prototipul de predare e invitația din browser a lui W, care după `plan/07` devine obligatorie și prima în tura de noapte; (2) pentru demo-ul pe două telefoane trebuie un al doilea iPhone, altfel un singur telefon cu ambele roluri („Deschide kitul pe acest telefon”).
 - 10:25 · Șablonul `default` al `create-expo-app`, cu `src/app` (Expo Router). De ce: e șablonul public cerut de Art. 5.2 și are deja Router + TypeScript.
