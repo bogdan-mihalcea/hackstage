@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 17:32
+Actualizat: sâm. 12 dec., 17:38
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -45,6 +45,8 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - 17:27–17:30 · **Pe „Bogdan's iPhone”, din aplicație, pe serverul lui M** (văzut în jurnalul tunelului; ecranul telefonului l-a văzut doar M): QR-ul kitului `KMZLD75UZA` scanat de pe ecranul „Kit de fan” al simulatorului → invitația → fragmentul audio → filmare trimisă → `fan_clip_id` 11, `gata` (montat în 2,4 s) → „Conectează TikTok” → login real → `/tiktok/callback` 200 → întoarcerea în Seed → `tiktok: { display_name }` pe clip → `GET …/tiktok/videos` 200 cu `{"videos":[]}` de două ori (contul nu are postări vizibile; serverul nu filtrează lista). Neprobat încă: lista cu o postare reală, înscrierea, „Salvează în Poze” din aplicație pe telefon (nu apare `POST saved`), sunetul, camera din aplicație (nu se vede în jurnal dacă filmarea a venit din cameră sau din Poze).
 
 ## În lucru
+- A4 · aplicația-gazdă simulată (Sol, `high`, pornit 17:38): ecranul `/gazda` („Festival demo”, eticheta „Simulare · aplicația unui partener”), cu campaniile și butonul „Fă-ți clipul” care deschide invitația cu `entry: "buton"`, plus „Scanează un cod QR”. Pe date de probă până există ruta. `taskId`: `node:delegated-task:command%3Amcp%3A2fac3037-05d8-466b-800e-7653f8c91fbf%3Adelegate-task%3Ae5f71760-ebcb-48a2-8626-332721cdd7f0`.
+- **Așteaptă acordul lui M (schimbare de contract):** `GET /api/campaigns` → `{ campaigns: [{ id, partner_name, title, reward, hashtag, ends_at, entry_open, kit: { token, title, artist, poster_url } }] }`, doar campaniile vizibile contului. Fără ea, aplicația-gazdă arată pe server „Nicio campanie deschisă acum.” și rămâne doar QR-ul.
 - 16:40 · Verificat pe simulator, pe server real: eticheta „Montaj asistat de AI” sub clipul fanului (`fan_clip_id` 5) și foaia „Distribuie” cu MP4-ul (`fan-clip-5`, 171 KB); închisă fără partajare, deci fără `POST share`.
 - Proba concursului pe server real: pe telefon a ajuns la lista postărilor (goală). Rămâne: M postează clipul pe TikTok, public, cu `#seedfest`, apoi „Actualizează lista” → „Înscrie postarea”.
 - M: aplicația se mută curând pe serverul lui W („Principal” în ecranul de acces). Acolo trebuie probat din nou drumul fanului și TikTok.
@@ -83,6 +85,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 17:38 · **M: Seed e un demo de integrare.** Ecranele fanului stau, ca idee, în aplicația altcuiva (de exemplu a unui festival); în campanie se intră cu un buton din acea aplicație sau cu QR-ul. Aplicația arată asta printr-un ecran de aplicație-gazdă simulat, etichetat ca simulare; nu pretindem integrări reale și nu folosim branduri reale.
 - 15:52 · M: implementatorii aplicației rulează pe Sol (`gpt-6.2-sol`, `reasoningEffort: "high"`, `serviceTier: "ultrafast"`), nu pe Luna. A2 abia pornise pe Luna (15:44), așa că a fost oprită și repornită pe Sol; T21 era aproape gata și rămâne pe Luna.
 - 15:44 · Aplicația tratează `id`-ul postării TikTok ca text (`string`), fiindcă are 19 cifre și depășește întregii siguri din JavaScript. **Pentru MW5b:** `videos[].id` trebuie trimis ca șir JSON, nu ca număr; altfel aplicația citește alt ID și înscrie altă postare (sau niciuna).
 - 15:44 · Miniaturile postărilor (`cover_image_url`, `post.thumbnail_url`) vin de pe serverele TikTok: aplicația le încarcă fără antetul de acces și fără cheia de fan.
