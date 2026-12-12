@@ -508,7 +508,7 @@ Exemplul video își păstrează eticheta AI vizibilă. Nu aș ascunde informaț
 | Audio · VO pauză | Pauză fragmentul | Pune pe pauză redarea fragmentului. | |
 | Audio · indisponibil | Fragmentul se aude când kitul vine de pe server. | Fragmentul audio nu e disponibil. Poți alege filmarea. | Elimină detaliile despre sursa de date. |
 | Audio · eroare | Nu am putut pregăti redarea fragmentului. | Nu pot reda fragmentul. Redeschide invitația sau alege filmarea. | |
-| Indicații | Între {min} și {max} s, cu telefonul vertical. Fără persoane în cadru. | Alege o filmare verticală de {min}–{max} s.<br>Doar un obiect, fără oameni în cadru. | |
+| Indicații | Alege o filmare verticală de {min}–{max} s. | Alege o filmare verticală. Dacă are peste {max} s, alegi partea pe care o păstrezi.<br>Doar un obiect, fără oameni în cadru. | |
 | Buton principal | Alege din galerie | Alege din Poze | SHARED · Denumirea iOS. |
 | Buton principal · VO | Implicit | Alege o filmare din aplicația Poze. | |
 | Deschidere selector | Deschid galeria… | Deschid Poze… | |
@@ -517,6 +517,17 @@ Exemplul video își păstrează eticheta AI vizibilă. Nu aș ascunde informaț
 | Durată necunoscută | Nu am putut citi durata filmării. Alege alt fișier. | Nu pot verifica durata. Alege altă filmare. | |
 | Filmare prea scurtă | Filmarea are sub {min} s. Alege una de cel puțin {min} s. | Filmarea e prea scurtă. Alege una de cel puțin {min} s. | |
 | Filmare prea lungă | Filmarea e mai lungă de {max} s. Păstrăm primele {max} s. | Filmarea e mai lungă. Folosim primele {max} s. | Informare, nu eroare. |
+| Previzualizare · titlu | Lipsește | Potrivește filmarea cu piesa | |
+| Previzualizare · VO filmare | Lipsește | Filmarea aleasă | |
+| Previzualizare · VO încărcare | Lipsește | Pregătesc redarea… | |
+| Previzualizare · indicație | Lipsește | Așa se aude fragmentul peste filmarea ta. Sunetul filmării nu se folosește. | |
+| Previzualizare · audio indisponibil | Lipsește | Nu pot reda fragmentul acum. Poți trimite filmarea. | Înlocuiește indicația. |
+| Previzualizare · filmare indisponibilă | Lipsește | Nu pot reda filmarea. Poți alege alta. | |
+| Previzualizare · VO redare și pauză | Lipsesc | Redă filmarea · Pauză | |
+| Previzualizare · buton principal | Lipsește | Trimite filmarea | |
+| Previzualizare · VO trimitere | Lipsește | Trimite filmarea pentru montaj. | |
+| Previzualizare · buton secundar | Lipsește | Alege altă parte | |
+| Previzualizare · VO alegere | Lipsește | Alege din nou filmarea sau altă parte din ea. | |
 | Selector · eroare nativă | {error.message} | Nu pot deschide Poze. Încearcă din nou. | |
 | Camera sistemului · eroare nativă | {error.message} | Nu pot deschide camera. Alege o filmare din Poze. | |
 | Filmare · eroare de stocare | {error.message} | Nu pot pregăti filmarea. Alege-o din nou. | |

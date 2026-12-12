@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
-import { CameraType, launchCameraAsync, launchImageLibraryAsync } from "expo-image-picker";
+import { CameraType, launchCameraAsync, launchImageLibraryAsync, type ImagePickerAsset } from "expo-image-picker";
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { File } from "expo-file-system";
@@ -17,6 +17,7 @@ import type { FanClipSource } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
+import { FootagePreview } from "@/fan/FootagePreview";
 import { recallKit } from "@/fan/kit-session";
 import {
   clearPendingClip,
@@ -47,7 +48,14 @@ const PENDING_ERRORS: Record<string, string> = {
   "Trimiterea s-a oprit. Încearcă din nou.": "Trimiterea s-a oprit. Încearcă din nou.",
 };
 
-type ScreenState = "loading" | "alege" | "trimit" | "montez" | "retea" | "refuzata" | "randare-eroare";
+type ScreenState = "loading" | "alege" | "previzualizare" | "trimit" | "montez" | "retea" | "refuzata" | "randare-eroare";
+
+interface SelectedFootage {
+  asset: ImagePickerAsset;
+  durationMs: number;
+  source: FanClipSource;
+  sequence: number;
+}
 
 function secondsValue(seconds: number): string {
   const value = Number.isInteger(seconds) ? String(seconds) : String(seconds).replace(".", ",");
@@ -98,7 +106,7 @@ function CancelToolbar({ onCancel, screenState }: { onCancel: () => void; screen
   return (
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button
-        accessibilityLabel={screenState === "alege"
+        accessibilityLabel={screenState === "alege" || screenState === "previzualizare"
           ? "Renunță și revino la invitație"
           : "Renunță la clip și revino la invitație."}
         onPress={onCancel}
@@ -124,17 +132,20 @@ export default function FanFilmingScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [durationNote, setDurationNote] = useState<string | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
+  const [selectedFootage, setSelectedFootage] = useState<SelectedFootage | null>(null);
   const mountedRef = useRef(false);
   const accessRedirectedRef = useRef(false);
   const loadedTokenRef = useRef("");
   const flowRunningRef = useRef(false);
   const flowSequenceRef = useRef(0);
   const selectionSequenceRef = useRef(0);
+  const submittingRef = useRef(false);
   const uploadControllerRef = useRef<AbortController | null>(null);
   const pendingRef = useRef<PendingFanClip | null>(null);
   const foregroundRef = useRef(AppState.currentState === "active");
   const foregroundWaitersRef = useRef(new Set<() => void>());
   const audioPlayable = kit ? hasConfiguredOrigin(kit.audio_url) : false;
+  const isChoosing = screenState === "alege";
 
   const redirectForAccess = useCallback(() => {
     if (accessRedirectedRef.current) return;
@@ -173,7 +184,7 @@ export default function FanFilmingScreen() {
   }, []);
 
   useEffect(() => {
-    if (!hasAccess || !kit || !audioPlayable) return;
+    if (!hasAccess || !kit || !audioPlayable || !isChoosing) return;
     let active = true;
     void Promise.all([
       setAudioModeAsync({ playsInSilentMode: true }),
@@ -188,7 +199,7 @@ export default function FanFilmingScreen() {
       player.pause();
       setIsPlaying(false);
     };
-  }, [audioPlayable, hasAccess, kit, player]);
+  }, [audioPlayable, hasAccess, isChoosing, kit, player]);
 
   const waitForForeground = useCallback((sequence: number): Promise<void> => {
     if (!mountedRef.current || sequence !== flowSequenceRef.current || foregroundRef.current) {
@@ -338,12 +349,7 @@ export default function FanFilmingScreen() {
     }
   };
 
-  const submitAsset = async (asset: {
-    uri: string;
-    fileName?: string | null;
-    mimeType?: string | null;
-    duration?: number | null;
-  }, source: FanClipSource, selectionSequence: number) => {
+  const previewAsset = (asset: ImagePickerAsset, source: FanClipSource, sequence: number) => {
     const minMs = Math.round((kit?.limits.min_seconds ?? 3) * 1_000);
     const maxSeconds = kit?.limits.max_seconds ?? 8;
     const maxMs = Math.round(maxSeconds * 1_000);
@@ -359,13 +365,25 @@ export default function FanFilmingScreen() {
     const longNote = durationMs > maxMs
       ? `Filmarea e mai lungă. Folosim primele ${secondsLabel(maxSeconds)}.`
       : null;
+    setErrorMessage(null);
+    setDurationNote(longNote);
+    setSelectedFootage({ asset, durationMs, source, sequence });
+    setScreenState("previzualizare");
+  };
+
+  const submitAsset = async () => {
+    if (!selectedFootage || isSelecting || submittingRef.current || flowRunningRef.current) return;
+    const { asset, durationMs, source } = selectedFootage;
+    const selectionSequence = selectionSequenceRef.current;
     const extension = asset.fileName?.split(".").pop()?.toLowerCase() ?? asset.uri.split("?")[0]?.split(".").pop()?.toLowerCase();
     const mimeType = asset.mimeType || (extension === "mov" ? "video/quicktime" : "video/mp4");
     const requestId = Crypto.randomUUID();
     const sourceFileName = asset.fileName || `filmare.${extension === "mov" ? "mov" : "mp4"}`;
 
+    submittingRef.current = true;
     setErrorMessage(null);
-    setDurationNote(longNote);
+    setProgress(0);
+    setScreenState("trimit");
     try {
       const record = await savePendingClip({
         token,
@@ -382,17 +400,23 @@ export default function FanFilmingScreen() {
         return;
       }
       pendingRef.current = record;
+      setSelectedFootage(null);
       void runClipFlow(record);
     } catch (error: unknown) {
       if (selectionSequence === selectionSequenceRef.current && mountedRef.current) {
         setErrorMessage(errorText(error));
+        setScreenState("previzualizare");
       }
+    } finally {
+      submittingRef.current = false;
     }
   };
 
   const chooseFromGallery = async () => {
-    if (isSelecting || flowRunningRef.current || !kit) return;
+    if (isSelecting || submittingRef.current || flowRunningRef.current || !kit) return;
     const sequence = ++selectionSequenceRef.current;
+    player.pause();
+    setIsPlaying(false);
     setIsSelecting(true);
     setErrorMessage(null);
     try {
@@ -405,7 +429,7 @@ export default function FanFilmingScreen() {
       if (result.canceled || sequence !== selectionSequenceRef.current) return;
       const asset = result.assets[0];
       if (!asset) return;
-      await submitAsset(asset, "fisier", sequence);
+      previewAsset(asset, "fisier", sequence);
     } catch (error: unknown) {
       if (sequence === selectionSequenceRef.current) setErrorMessage("Nu pot deschide Poze. Încearcă din nou.");
     } finally {
@@ -416,6 +440,8 @@ export default function FanFilmingScreen() {
   const chooseWithCamera = async () => {
     if (!SYSTEM_CAMERA_BUTTON || isSelecting || flowRunningRef.current || !kit) return;
     const sequence = ++selectionSequenceRef.current;
+    player.pause();
+    setIsPlaying(false);
     setIsSelecting(true);
     setErrorMessage(null);
     try {
@@ -428,7 +454,7 @@ export default function FanFilmingScreen() {
       if (result.canceled || sequence !== selectionSequenceRef.current) return;
       const asset = result.assets[0];
       if (!asset) return;
-      await submitAsset(asset, "camera", sequence);
+      previewAsset(asset, "camera", sequence);
     } catch (error: unknown) {
       if (sequence === selectionSequenceRef.current) setErrorMessage("Nu pot deschide camera. Alege o filmare din Poze.");
     } finally {
@@ -471,6 +497,7 @@ export default function FanFilmingScreen() {
   const cancel = async () => {
     flowSequenceRef.current += 1;
     selectionSequenceRef.current += 1;
+    setSelectedFootage(null);
     uploadControllerRef.current?.abort();
     try {
       await clearPendingClip(token);
@@ -497,7 +524,7 @@ export default function FanFilmingScreen() {
       {(screenState === "trimit" || screenState === "montez") && <BusyKeepAwake />}
 
       <ScrollView
-        contentContainerStyle={[styles.content, screenState === "alege" && styles.contentTopAligned]}
+        contentContainerStyle={[styles.content, (isChoosing || screenState === "previzualizare") && styles.contentTopAligned]}
         contentInsetAdjustmentBehavior="automatic"
       >
         {screenState === "loading" ? (
@@ -537,10 +564,25 @@ export default function FanFilmingScreen() {
               <View style={styles.instructionRow}>
                 <Icon name="timer" size={20} color={theme.colors.pink} />
                 <Text style={styles.instructions}>
-                  Alege o filmare verticală de {secondsValue(kit.limits.min_seconds)}–{secondsValue(kit.limits.max_seconds)} s.
+                  Alege o filmare verticală. Dacă are peste {secondsLabel(kit.limits.max_seconds)}, alegi partea pe care o păstrezi.
                 </Text>
               </View>
             </View>
+            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+          </>
+        )}
+
+        {screenState === "previzualizare" && selectedFootage && (
+          <>
+            <Text accessibilityRole="header" style={styles.title}>Potrivește filmarea cu piesa</Text>
+            <FootagePreview
+              key={selectedFootage.sequence}
+              uri={selectedFootage.asset.uri}
+              token={token}
+              kit={kit}
+              exceedsDurationLimit={durationNote !== null}
+              isSelecting={isSelecting}
+            />
             {durationNote && <Text style={styles.note}>{durationNote}</Text>}
           </>
         )}
@@ -614,6 +656,26 @@ export default function FanFilmingScreen() {
           </View>
         </View>
       ) : null}
+      {screenState === "previzualizare" && selectedFootage && (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.md }]}>
+          {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
+          <Button
+            accessibilityLabel="Trimite filmarea pentru montaj."
+            label="Trimite filmarea"
+            onPress={() => void submitAsset()}
+            variant="filled"
+            color="pink"
+            disabled={isSelecting}
+          />
+          <Button
+            accessibilityLabel="Alege din nou filmarea sau altă parte din ea."
+            label="Alege altă parte"
+            onPress={() => void chooseFromGallery()}
+            color="pink"
+            disabled={isSelecting}
+          />
+        </View>
+      )}
       <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
     </Screen>
   );
