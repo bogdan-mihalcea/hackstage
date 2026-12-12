@@ -67,6 +67,11 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 
 - **Ștergerea pieselor și studioul web refăcut vizual, pe `main` (18:25).** `DELETE /songs/{song}` doar pentru echipă (altfel 404), cu confirmare în card și în pagina piesei; refuzat cât piesa e în lucru sau are kit emis; șterge rândurile și fișierele piesei. Studioul: antet comun cu fir de navigare, carduri cu copertă, stare, durată / lot / sursă și insigna „Piesă de scenă”, formular compact în trei pași („Link” implicit), pagina piesei cu pașii Pregătire · Versuri · Lot · Kit. Implementatorul a încărcat și șters o piesă de probă în browser și a verificat 390 px; orchestratorul a văzut capturile listei și lotului și a rulat verificările (317 teste). Corectura, aprobarea și QR-ul nu au fost reluate de mână pe interfața nouă.
 
+- **Refrenul ales greșit, reparat (18:36).** (1) Doar rândurile repetate cel mai des sunt marcate `refren` (înainte intra și pre-refrenul); (2) un rând comun între versul și refrenul alese de AI trece la refren, în loc să arunce tot răspunsul; (3) promptul cere ca refrenul să înceapă cu primul rând marcat. Piesa 1, lotul 5: `codex`, refren „Nu ai decât s-o arzi la greu…” (55,7–66,5 s).
+- **„database is locked” (500 la `POST /songs/3/generate`, 18:31):** tranzacțiile SQLite pornesc acum `IMMEDIATE`, cu așteptare de 15 s; înainte, o tranzacție care citea și apoi scria pica pe loc când scria un worker. De urmărit.
+- Importul doar cu link desparte „Artist - Titlu | Videoclip Oficial” în artist și titlu, ca versurile să fie găsite pe internet (piesa 3 a lui W ieșise cu titlul întreg al videoclipului și cu versuri doar din Whisper).
+- **Campania nu apare în aplicație cu contul `demo` (18:36):** campania 1 e pe kitul piesei 3, piesă de scenă; `/api/campaigns` întoarce lista goală pentru `demo` și campania pentru contul echipei. W vrea să meargă pe `demo`; scoaterea `is_stage` de pe piese a fost refuzată de sistemul de permisiuni și așteaptă acordul explicit al lui W.
+
 ## În lucru
 
 - Nimic delegat acum. Doar reparații până la traversarea de la 20:30, dacă W nu cere altceva.

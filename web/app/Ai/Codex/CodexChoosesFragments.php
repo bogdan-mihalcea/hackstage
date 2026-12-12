@@ -31,7 +31,9 @@ class CodexChoosesFragments implements ChoosesFragments
             Alege exact două fragmente fără suprapunere, fiecare din rânduri consecutive, în ordine, însumând 7–15 s:
             - vers: un vers pe care un fan l-ar trimite cuiva, ales pentru sens.
             - refren: intrarea refrenului, aleasă pentru momentul muzical. Pornește de la secțiunile marcate.
-            Codul poate include ultimul rând al strofei imediat dinaintea refrenului la intrarea refrenului. Lasă acel rând liber când alegi fragmentul vers.
+            Refrenul începe cu primul rând al unei secțiuni marcate [refren], nu cu rândurile care urcă spre ea.
+            Codul adaugă singur, la intrarea refrenului, rândul de strofă de dinaintea lui. De aceea fragmentul vers se alege din altă parte a piesei: nu folosi cele trei rânduri de dinaintea refrenului ales și niciun rând din refren.
+            Fiecare fragment trebuie să aibă singur cel puțin 7 s; dacă rândurile alese sunt mai scurte, codul adaugă rândurile următoare.
 
             Pentru fiecare fragment dă kind (vers sau refren) și line_ids (ID-urile rândurilor alese).
             - reason: o propoziție pentru artist care spune de ce ai ales fragmentul.
