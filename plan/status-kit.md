@@ -2,7 +2,7 @@
 
 Scris de orchestratorul din thread-ul „Produsul real și pitch-ul demo”. Aplicația are `plan/status-app.md`, iar W are `plan/status-web.md`. Contractul e în `plan/03` („Împărțirea serverului”, „Campaniile cu premii și vizualizările din TikTok”).
 
-Actualizat: sâm. 12 dec., 16:21
+Actualizat: sâm. 12 dec., 16:43
 
 ## Făcut
 - MW1 · nucleul kitului: `kits`, `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open`, audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`).
@@ -15,11 +15,15 @@ Actualizat: sâm. 12 dec., 16:21
 - MW6 · invitația din browser `/k/{token}` (Sol ultrafast, ~4 min) — pe `main` la 16:06. Verificat: `/k/demoKit001` → 200, `/k/nope` → 404, fluxul complet în Chromium la 390 × 844 (raportul implementatorului). Neverificat: camera și „Save Video” pe un iPhone real.
 - Proba reală TikTok, 16:12–16:17, prin tunelul lui M, cu contul lui M: login, `video.list` în sandbox (postarea nouă a apărut în listă cu vizualizări și aprecieri), înscriere cu `video_id` → `verificata`, autor și copertă citite, metrici măsurate, înscrierea vizibilă pe pagina organizatorului. Riscul „`video.list` nu merge în sandbox” e închis. Neprobat încă: sugestia automată (postarea de probă nu era un clip Seed) și fluxul pornit din aplicație.
 - Drumul complet pe serverul de pe Mac-ul lui M, prin tunel, cu curl (16:20): `seed:demo-song` → 6 clipuri gata → `approve` → kitul real `538E4W8F0G` (prin `IssueKit` chemat de W) → `open` → filmare trimisă → `gata` în ~1,4 s → clipul se descarcă doar cu cheia celui care l-a trimis (altă cheie → 404) → `/k/538E4W8F0G` → 200. Reparat: clipul fanului poartă mereu „Montaj asistat de AI” (prelua eticheta „Conține imagini generate cu AI” a clipului aprobat, contrar `plan/05`).
+- MW7 · pagina de proiector `/kits/{token}/live` (drumul prin kit, zidul cu clipurile cu acord, topul după vizualizări, reîmprospătare la 5 s) — pe `main` la 16:36. Verificat local: pagina 200, link nesemnat spre clip → 403, acord retras → 404. Nevăzută încă pe un proiector cu clipuri reale.
+- MW8 · materialele piesei „Jackpot” (The Motans) în `web/storage/app/private/demo-song/` (în afara Git): audio 210 s, 51 de rânduri de versuri cu timpi (decalaj de +0,03 s față de pista oficială, verificat), 10 cadre din videoclipul oficial, `SOURCES.md`.
+- 16:38 · „Jackpot” încărcată pe serverul lui M (piesa 2): 6 clipuri în ~35 s, pe reguli („AI simulat”). Aprobată varianta 12 (tranziție, refrenul 51,79–66,71 s) → kitul `KMZLD75UZA`, cu campania 2 („Festival demo”, `#seedfest`). Clip de probă al fanului: `gata` în ~1,8 s, cu sunet (−13,7 LUFS) și versurile refrenului; datele mele de probă șterse, numerele kitului pornesc de la 0.
+- Reparat 16:42: fragmentul audio al kitului ieșea **mut** pentru fragmente care încep mai târziu în piesă (`IssueKit`, căutarea după `-i` + fade pe ceasul piesei); test de regresie adăugat. **W trebuie să tragă `main`**: kiturile emise la el pentru astfel de fragmente dau clipuri de fan fără sunet și trebuie reemise.
+- Reparat 16:37: testele scriau în `storage/app` real (au stricat fișierele `demoKit001` și au șters fișierele clipului 1). Acum rulează pe un folder temporar (`web/tests/TestCase.php`). `demoKit001` a rămas stricat pe Mac-ul lui M; nu-l mai folosim.
 
 ## În lucru
-- Prima traversare în aplicație pe server real (tunelul lui M): cerută orchestratorului aplicației la 16:21, în thread-ul „Planificarea Aplicației Mobile”. Eu repar diferențele care țin de server.
-- MW7 · zidul live și pagina de rezultat pe o singură pagină de proiector, `/kits/{token}/live` (drumul prin kit, clipurile cu acord, topul după vizualizări) — Sol ultrafast, `xhigh` (acces la clipuri), worktree — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3A600df47b-ee30-4eea-bce2-874e79b8bff8`.
-- MW8 · materialele piesei reale (The Motans – „Jackpot”): audio, versuri cu timpi verificați pe fișierul nostru, cadre din videoclipul oficial, în `web/storage/app/private/demo-song/` (în afara Git) — Sol ultrafast, checkout-ul comun, pornit 16:33 — `taskId`: `node:delegated-task:command%3Amcp%3A1c5dcb66-8ed0-4291-9181-8bd0edfa7948%3Adelegate-task%3A3d76a9d8-75aa-4051-93b6-eac6e7611cae`. După ea: încarc piesa, generez lotul, M alege clipul, kit + campanie, M filmează și postează.
+- M filmează pe kitul `KMZLD75UZA`, postează pe TikTok cu `#seedfest` și se înscrie; apoi urmărim vizualizările până la demo.
+- Traversarea în aplicație pe server real (orchestratorul aplicației).
 
 ## Urmează (în ordine)
 1. Reparațiile de server scoase la iveală de traversare.
@@ -31,6 +35,9 @@ Actualizat: sâm. 12 dec., 16:21
 - De la W: aceleași trei linii `TIKTOK_…` în `.env`-ul lui; calea `/tiktok/` fără parolă în politica ngrok; limitele de upload PHP mărite; `IssueKit::run` chemat la aprobare.
 
 ## Buguri și riscuri cunoscute
+- Cadrele din videoclipul „Jackpot” sunt late (1920×800); motorul le taie pe centru la 9:16, deci unele cadre prind prost subiectul. De refăcut cadrele gata tăiate pe verticală, în jurul subiectului.
+- Pe serverul lui M textele POV și „Mesaj netrimis” vin din reguli („AI simulat”): repetă primul vers. AI-ul real e doar pe serverul lui W.
+- Postarea de probă a lui M de la 16:15 nu mai apare în contul TikTok (ștearsă sau privată): înscrierea `46W-S72` are nota „Postarea nu apare în contul TikTok conectat.”
 - Workerul cozii nu rulează singur pe Mac-ul lui M: pentru probe, `cd web && php artisan queue:work --queue=priority,default`. Pe serverul lui W trebuie un worker care ascultă `priority`.
 - Butonul Stop pe thread-ul orchestratorului oprește și sarcinile delegate (s-a întâmplat la 15:20 cu MW3 și MW4; reluate ca MW3b și MW4b).
 - Codex nu a putut controla Chrome-ul lui M pentru sandbox-ul TikTok („browser access host is unavailable”); M termină formularul de mână.
