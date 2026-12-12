@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 12:40
+Actualizat: sâm. 12 dec., 12:50
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -20,10 +20,10 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T9 · fanul: „Scanează un kit” și invitația (45a4766). Verificat pe simulator, pe date de probă: un link de pe altă adresă e refuzat („Codul acesta nu e un kit Seed.”); linkul kitului de probă deschide invitația; „Deschide kitul pe acest telefon” de pe ecranul artistului ajunge la aceeași invitație. Scanarea cu camera nu e verificată (simulatorul nu are cameră).
 - T10 · fanul: „Ascultă fragmentul, apoi filmează” cu selectorul de sistem, trimiterea multipart cu progres, cererea păstrată pe telefon, așteptarea randării (3f4e2a6). Verificat pe simulator, pe date de probă: galeria se deschide fără cerere de permisiune; un clip de 2 s e refuzat („Filmarea are sub 3 s…”); un clip de 5 s trece prin „Trimit filmarea… 83%” → „Montez clipul…” → navigare la `/fan/clip/501`. Neverificat: reluarea după închiderea aplicației, starea `eroare`, trimiterea reală spre server.
 - T11 · „Clipul tău e gata” (5e0c7a6). Verificat pe simulator, pe date de probă, tot drumul fanului: link → invitație → galerie → trimitere → „Montez clipul…” → clipul se redă; „Salvează în galerie” cere doar dreptul de adăugare („Allow Seed to add photos and videos…”) și ajunge la „Salvat în galerie ✓”; „Distribuie” deschide foaia nativă cu fișierul video; bifa de acord se pune prin `setConsent`. Neverificat: descărcarea clipului real de pe server cu cheia de fan.
+- T13 · fontul de titluri Bricolage Grotesque 600/800, ca pe web, încărcat la rulare (eca710b); eroarea de la „Aprobă” apare deasupra barei de jos; câmpul de corectură nu mai subliniază cuvintele. Verificat pe simulator: titlurile și diacriticele apar în fontul nou pe ecranul rolului și pe lot. După `git pull` e nevoie de `npm install` în `app/` (un pachet nou).
 
 ## În lucru
 - T12 · camera din aplicație (`/fan/kit/[token]/camera`): pregătirea piesei, numărătoarea 3, 2, 1, filmarea fără sunet cu piesa pornită, rândul de versuri, oprirea la limită, predarea către trimitere — Luna, worktree, pornit 12:40 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Ac8ed5308-c71e-4382-88aa-cdf4637627ec`
-- T13 · fontul de titluri Bricolage Grotesque (ca pe web, încărcat la rulare, fără build nou) și patru defecte mici de interfață — Luna, worktree, pornit 12:45 — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3Aaf5d9042-9a94-4574-b3a3-4c7383620c7b`
 
 ## Urmează (în ordine)
 1. Proba pe telefon: scanarea QR, camera din aplicație (piesa se aude și pe silențios, fără cerere de microfon, fișier fără pistă de sunet), galeria; apoi, cu serverul lui W: redarea unui MP4 cu antetul de acces, trimiterea pe date mobile.
@@ -42,7 +42,6 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Pe simulator, reîncărcarea automată (Fast Refresh) nu mai ajunge la aplicație („No apps connected” în jurnalul Metro): după o schimbare de cod repornesc aplicația. O rută nouă cere oricum repornire.
 - „Deschide camera” din selectorul de sistem e ascuns până la proba pe telefon: camera sistemului filmează cu sunet, iar build-ul nostru nu are permisiunea de microfon; se poate închide aplicația.
 - Pe datele de probă, kitul apare doar la varianta deja aprobată din fixture (POV); aprobarea altei variante arată „Aprobă o versiune ca să apară kitul de fan” pe ecranul kitului. Pe server, lotul recitit aduce kitul.
-- Ecranul clipului: eroarea de la „Aprobă” apare în cardul de corectură, jos; câmpul de corectură subliniază cu roșu cuvintele românești când tastatura e în engleză. De reparat la trecerea de design.
 - De spus lui W: `GET /api/songs` nu există încă (404), iar mesajul de eroare vine în engleză („The route api/songs could not be found.”); contractul cere `message` în română, gata de afișat, și pentru 404/500.
 - iOS oferă „Save Password?” la ieșirea de pe ecranul de acces, chiar cu `textContentType` schimbat. Se închide cu „Not Now”; de tastat accesul înainte de oglindire.
 - Fixture-urile au adrese media pe `seed.example`: în modul „date de probă” posterele și clipurile nu se pot încărca.
