@@ -1,4 +1,5 @@
 import { fetch } from "expo/fetch";
+import { File, UploadType } from "expo-file-system";
 
 import { API_ORIGIN, EXTRA_REQUEST_HEADERS } from "@/config";
 import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
@@ -26,6 +27,16 @@ export interface RequestOptions {
   body?: unknown;
   access?: DemoAccess;
   fanKey?: string;
+}
+
+export interface UploadFanClipOptions {
+  fileUri: string;
+  fileName: string;
+  mimeType: string;
+  fields: Record<string, string>;
+  fanKey: string;
+  onProgress?: (progress: number) => void;
+  signal?: AbortSignal;
 }
 
 function resolveApiUrl(path: string): string {
@@ -117,6 +128,72 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return JSON.parse(body) as T;
   } catch {
     throw new ApiRequestError("Răspunsul serverului nu este valid.", "server", response.status);
+  }
+}
+
+function fileNameFromUri(uri: string): string {
+  const path = new URL(uri).pathname;
+  const encodedName = path.slice(path.lastIndexOf("/") + 1);
+  return decodeURIComponent(encodedName);
+}
+
+export async function uploadFanClipFile<T>(
+  path: string,
+  options: UploadFanClipOptions,
+): Promise<T> {
+  const url = resolveApiUrl(path);
+  const access = await getAccess();
+  if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
+
+  if (fileNameFromUri(options.fileUri) !== options.fileName) {
+    throw new TypeError("The upload file name must match its local file name.");
+  }
+
+  const file = new File(options.fileUri);
+  if (!file.exists) throw new ApiRequestError("Filmarea nu mai este pe telefon.", "network");
+
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    Authorization: basicAuthHeader(access),
+    ...EXTRA_REQUEST_HEADERS,
+    "X-Fan-Key": options.fanKey,
+  };
+  options.onProgress?.(0);
+
+  try {
+    const result = await file.createUploadTask(url, {
+      httpMethod: "POST",
+      uploadType: UploadType.MULTIPART,
+      fieldName: "video",
+      mimeType: options.mimeType,
+      parameters: options.fields,
+      headers,
+      signal: options.signal,
+      sessionType: "foreground",
+      onProgress: ({ bytesSent, totalBytes }) => {
+        if (totalBytes > 0) {
+          options.onProgress?.(Math.max(0, Math.min(1, bytesSent / totalBytes)));
+        }
+      },
+    }).uploadAsync();
+
+    if (result.status === 401) {
+      throw new ApiRequestError(ACCESS_ERROR, "access", result.status);
+    }
+    if (result.status < 200 || result.status >= 300) {
+      const message = messageFromJson(result.body) ?? `Serverul a răspuns cu o eroare (${result.status}).`;
+      throw new ApiRequestError(message, "server", result.status);
+    }
+
+    options.onProgress?.(1);
+    try {
+      return JSON.parse(result.body) as T;
+    } catch {
+      throw new ApiRequestError("Răspunsul serverului nu este valid.", "server", result.status);
+    }
+  } catch (error: unknown) {
+    if (error instanceof ApiRequestError) throw error;
+    throw new ApiRequestError(NETWORK_ERROR, "network");
   }
 }
 

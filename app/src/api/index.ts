@@ -3,6 +3,7 @@ import {
   correctAcceptedFixture,
   correctRejectedFixture,
   fanClipConsentFixture,
+  fanClipCreateFixture,
   fanClipInProgressFixture,
   fanClipReadyFixture,
   generateFixture,
@@ -16,6 +17,8 @@ import type {
   ApproveResponse,
   CorrectRequest,
   CorrectResponse,
+  FanClipCreateRequest,
+  FanClipCreateResponse,
   FanClipConsentResponse,
   FanClipResponse,
   GenerateResponse,
@@ -25,7 +28,7 @@ import type {
   PingResponse,
   SongsResponse,
 } from "@/api/types";
-import { ApiRequestError, request } from "@/api/http";
+import { ApiRequestError, request, uploadFanClipFile } from "@/api/http";
 import { getSource } from "@/api/source";
 import type { DemoAccess } from "@/api/access";
 
@@ -36,6 +39,24 @@ let fanClipCalls = 0;
 async function fixture<T>(value: T): Promise<T> {
   await new Promise<void>((resolve) => setTimeout(resolve, fixtureDelayMs));
   return value;
+}
+
+function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error("Upload cancelled."));
+      return;
+    }
+    const timeout = setTimeout(() => {
+      signal?.removeEventListener("abort", cancel);
+      resolve();
+    }, milliseconds);
+    const cancel = () => {
+      clearTimeout(timeout);
+      reject(new Error("Upload cancelled."));
+    };
+    signal?.addEventListener("abort", cancel, { once: true });
+  });
 }
 
 export const api = {
@@ -107,6 +128,42 @@ export const api = {
       body: { entry },
       fanKey,
     });
+  },
+
+  async createFanClip(
+    token: string,
+    body: FanClipCreateRequest,
+    fanKey: string,
+    onProgress?: (progress: number) => void,
+    signal?: AbortSignal,
+  ): Promise<FanClipCreateResponse> {
+    if ((await getSource()) === "fixtures") {
+      onProgress?.(0);
+      for (let step = 1; step <= 6; step += 1) {
+        await delay(250, signal);
+        onProgress?.(step / 6);
+      }
+      fanClipCalls = 0;
+      return fixture(fanClipCreateFixture);
+    }
+
+    return uploadFanClipFile<FanClipCreateResponse>(
+      `/api/k/${encodeURIComponent(token)}/fan-clips`,
+      {
+        fileUri: body.video.uri,
+        fileName: body.video.name,
+        mimeType: body.video.type,
+        fields: {
+          duration_ms: String(body.duration_ms),
+          audio_offset_ms: String(body.audio_offset_ms),
+          source: body.source,
+          request_id: body.request_id,
+        },
+        fanKey,
+        onProgress,
+        signal,
+      },
+    );
   },
 
   async fanClip(id: number, fanKey: string): Promise<FanClipResponse> {
