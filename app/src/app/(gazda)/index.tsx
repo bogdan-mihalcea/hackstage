@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { festival } from "@/host/brand";
+import { HomeContestBanner } from "@/host/contest-banner";
 import { HeroArt } from "@/host/home-art";
 import { HomeFeed } from "@/host/home-feed";
 import { HomeTicker } from "@/host/home-ticker";
@@ -74,7 +75,12 @@ export default function HomeScreen() {
   return (
     <HostScreen
       contentStyle={styles.content}
-      fixedHeader={<HomeTicker reduceMotion={reduceMotion} />}
+      fixedHeader={(
+        <>
+          <HomeTicker reduceMotion={reduceMotion} />
+          {focused && <HomeContestBanner reduceMotion={reduceMotion} />}
+        </>
+      )}
       safeAreaColor={colors.green}
       refreshable
     >
