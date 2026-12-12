@@ -30,6 +30,40 @@ class CampaignEntry extends Model
         return $this->belongsTo(FanClip::class);
     }
 
+    /** @return array{code: string, status: string} */
+    public function forApi(): array
+    {
+        return [
+            'code' => $this->code,
+            'status' => $this->status,
+        ];
+    }
+
+    public static function generateCode(): string
+    {
+        $alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+        do {
+            $first = self::randomPart($alphabet);
+            $second = self::randomPart($alphabet);
+            $code = $first.'-'.$second;
+        } while (self::query()->where('code', $code)->exists());
+
+        return $code;
+    }
+
+    private static function randomPart(string $alphabet): string
+    {
+        $part = '';
+        $lastIndex = strlen($alphabet) - 1;
+
+        for ($position = 0; $position < 3; $position++) {
+            $part .= $alphabet[random_int(0, $lastIndex)];
+        }
+
+        return $part;
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
