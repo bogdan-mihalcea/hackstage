@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 16:49.
+Actualizat: sâmbătă, 12 dec, 17:00.
 
 ## Blocul curent
 
@@ -13,6 +13,9 @@ Actualizat: sâmbătă, 12 dec, 16:49.
 - Legătura: la aprobare, W generează tokenul și cheamă `App\Kits\IssueKit::run(...)` cu `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path`, `fragment_start`, `fragment_end`, `lyrics`, `clip_video_path`, `clip_poster_path`, `ai_label`.
 
 ## Făcut
+
+- **Protecția înregistrării de scenă și stările de eșec** (17:00, pe `main`, după consultul Astra „publicați după remedieri”): `App\Access\Viewer` + `SEED_TEAM_USERS` (pus în `web/.env` local), `php artisan seed:demo-song --stage`, `App\Songs\ExpireStaleWork` + `seed:expire-stale`. Verificat de orchestrator prin tunel: contul echipei vede și redă copia de scenă (piesa 2); contul `demo` primește 404 pe listă, lot, MP4, poster, corectură, aprobare, generare și pagina piesei; piesa obișnuită merge pentru ambele. Remedii aplicate: clipurile se servesc cu `Cache-Control: private, no-store`; fereastra de expirare se numără de la pornirea jobului; verificarea la polling rulează cel mult o dată la 20 s pe piesă; alegerea AI respinsă se scrie în jurnal.
+- **Transcrierea cu MLX Whisper** (17:00, pe `main`, pornită local cu `SEED_WHISPER=true`): o piesă fără LRC ajunge la „Verifică versurile” cu timpi pe cuvânt și refren marcat automat; opțional, versurile scrise ajută transcrierea. Probat de orchestrator prin clasele noi pe 7 s de voce sintetică: 4,3 s. **Neprobat pe o piesă cântată și prin formularul din studio.** 206 teste trec cu setările implicite.
 
 - **AI real prin Codex CLI local** (16:18, pe `main`; pornit în `web/.env` cu `SEED_AI_DRIVER=codex`, `SEED_CODEX_BINARY`, `SEED_CODEX_HOME`, `SEED_CODEX_MODEL=gpt-6-luna`). Verificat de orchestrator prin tunel: lot cu fragmente, motive, texte POV și mesaje alese de model în 33 s (`ai_mode` = `codex`); corectură liberă („pune steagul la început și scrie sus ceva despre vara care nu se termină”) → răspuns în 8 s, v2 cu `changes.mode` = `codex`; „schimbă piesa” → respingere cu explicație în 6 s. 148 de teste trec (testele țin driverul oprit).
 
@@ -51,8 +54,7 @@ Actualizat: sâmbătă, 12 dec, 16:49.
 
 ## În lucru
 
-- [delegat ~16:25, gpt-6.2-sol ultrafast, `taskId` …f2207749-ef1b-40aa-a9f1-46e42be739e0] Protecția înregistrării de scenă (doi utilizatori de hosting, `is_stage`, `SEED_TEAM_USERS`) și stările finale la eșec (nimic nu rămâne „în lucru”).
-- [delegat 16:49, gpt-6.2-sol ultrafast, `taskId` …b1c4bea4-ff6a-41f1-8918-a2d43f432965] Transcrierea cu MLX Whisper local când piesa nu are LRC (`web/app/Lyrics/`, `SEED_WHISPER=1`), cu regulile de rânduri din `plan/04` și refrenul automat.
+- Nimic delegat acum. Așteaptă răspunsul lui W: importul piesei din link (YouTube / Spotify / Apple Music) și două rânduri în `web/phpunit.xml`.
 
 ## Urmează
 
@@ -62,6 +64,10 @@ Actualizat: sâmbătă, 12 dec, 16:49.
 4. Cei doi utilizatori de hosting și `is_stage`; `exclude` / `restore`; hostingul stabil.
 
 ## Bug-uri cunoscute
+
+- **Testele citesc `web/.env`:** cu `SEED_TEAM_USERS` setat local, `VersionMediaTest` pică (cere fără cont un fișier fără versiune → 404). Trec cu `SEED_TEAM_USERS= SEED_WHISPER=false php artisan test`. Remediul (două rânduri `<env>` în `web/phpunit.xml`) a fost refuzat de sistemul de permisiuni; așteaptă acordul lui W.
+- De spus lui M (din consult): un kit emis pentru o versiune a piesei de scenă se poate deschide de oricine are tokenul, inclusiv de evaluatori (`/api/k/{token}/open`, `/k/{token}`); tokenul nu apare în listele evaluatorilor.
+- `http://seed.test` fără tunel nu trimite cont, deci copia de scenă nu se vede local; se lucrează pe ea prin tunel, cu contul echipei.
 
 - **Codex răspunde uneori cu 429 (limită de trafic), pe model.** La 16:10 `gpt-6.2-sol` era limitat (apelurile expirau la 20 s, răspundeau regulile), iar `gpt-6-luna` mergea în 6–10 s; de aceea AI-ul produsului e pe Luna. Apelul se oprește acum la primul eveniment de eroare (~4 s) și răspunde „AI simulat”. Agenții de cod pe același cont consumă aceeași limită: **fără agenți Codex porniți în timpul demo-ului.** Nivelul `ultrafast` nu a ajutat.
 
