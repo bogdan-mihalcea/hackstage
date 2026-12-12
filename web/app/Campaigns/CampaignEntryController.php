@@ -98,6 +98,8 @@ class CampaignEntryController
         }
 
         $shareUrl = is_array($video) ? $this->httpsUrl($video['share_url'] ?? null) : null;
+        // TikTok appends tracking parameters that carry our client key; keep the bare post link.
+        $shareUrl = $shareUrl === null ? null : strtok($shareUrl, '?');
         $postUrl ??= $shareUrl ?? 'https://www.tiktok.com/@post/video/'.$videoId;
         $postUrl = $shareUrl ?? $postUrl;
         $metadata = $this->oEmbed($postUrl);

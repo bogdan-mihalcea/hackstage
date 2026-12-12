@@ -91,7 +91,7 @@ class TikTokConnectController
                 'id' => (string) ($video['id'] ?? ''),
                 'title' => (string) ($video['title'] ?? $video['video_description'] ?? ''),
                 'cover_image_url' => $this->safeHttpsUrl($video['cover_image_url'] ?? null),
-                'share_url' => $this->safeHttpsUrl($video['share_url'] ?? null),
+                'share_url' => ($shareUrl = $this->safeHttpsUrl($video['share_url'] ?? null)) === null ? null : strtok($shareUrl, '?'),
                 'created_at' => $createdAt,
                 'duration' => is_numeric($video['duration'] ?? null) ? (float) $video['duration'] : null,
                 'views' => self::count($video['view_count'] ?? null),
