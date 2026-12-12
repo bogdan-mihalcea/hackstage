@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -9,6 +10,7 @@ import type { KitEntry, KitOpenResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
+import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { CAPTURE_MODE, FILMING_PATH, rememberKit } from "@/fan/kit-session";
@@ -52,6 +54,7 @@ export default function FanKitInvitationScreen() {
   const token = firstParam(tokenParam) ?? "";
   const entry = resolveEntry(firstParam(entryParam));
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const [kitState, setKitState] = useState<KitState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -116,7 +119,7 @@ export default function FanKitInvitationScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
@@ -137,7 +140,7 @@ export default function FanKitInvitationScreen() {
         )}
       </ScrollView>
       {kitState.kind === "ready" ? (
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.sm }]}>
           <Button
             accessibilityLabel={CAPTURE_MODE === "camera"
               ? "Deschide camera și filmează în timp ce asculți piesa."
@@ -159,10 +162,13 @@ export default function FanKitInvitationScreen() {
 }
 
 function InvitationContent({ kit }: { kit: KitOpenResponse }) {
-  const instruction =
-    CAPTURE_MODE === "camera"
-      ? `Ține telefonul vertical. Filmează între ${formatSeconds(kit.limits.min_seconds)} și ${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea ta.\n\nCât filmezi, auzi piesa și vezi versurile. În clip se aude înregistrarea din studio.`
-      : `Alege o filmare verticală de ${formatSeconds(kit.limits.min_seconds)}–${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea, cel mult ${formatSeconds(kit.limits.max_seconds)} s.\n\nAscultă fragmentul, apoi alege filmarea. În clip se aude înregistrarea din studio.`;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const durationInstruction = CAPTURE_MODE === "camera"
+    ? `Ține telefonul vertical. Filmează între ${formatSeconds(kit.limits.min_seconds)} și ${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea ta.`
+    : `Alege o filmare verticală de ${formatSeconds(kit.limits.min_seconds)}–${formatSeconds(kit.limits.max_seconds)} s. Clipul ține cât filmarea, cel mult ${formatSeconds(kit.limits.max_seconds)} s.`;
+  const audioInstruction = CAPTURE_MODE === "camera"
+    ? "Cât filmezi, auzi piesa și vezi versurile. În clip se aude înregistrarea din studio."
+    : "Ascultă fragmentul, apoi alege filmarea. În clip se aude înregistrarea din studio.";
 
   return (
     <View style={styles.invitationContent}>
@@ -183,34 +189,56 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
             ) : null}
           </View>
         ) : null}
-        <Text style={styles.instruction}>Doar un obiect. Fără oameni în cadru.</Text>
       </View>
 
-      <Text style={styles.instruction}>{instruction}</Text>
+      <View style={styles.previewBlock}>
+        <ClipPlayer
+          videoUrl={kit.clip.video_url}
+          posterUrl={kit.clip.poster_url}
+        />
+        <View style={styles.aiTag}>
+          <Text style={styles.aiTagText}>{kit.ai_label}</Text>
+        </View>
+        <Text style={styles.previewNote}>
+          Ascultă fragmentul.{"\n"}În clipul tău, versurile apar peste filmarea ta.
+        </Text>
+      </View>
+
+      <View style={styles.instructionList}>
+        <InstructionRow icon="shippingbox">Doar un obiect. Fără oameni în cadru.</InstructionRow>
+        <InstructionRow icon="timer">{durationInstruction}</InstructionRow>
+        <InstructionRow icon="waveform">{audioInstruction}</InstructionRow>
+      </View>
 
       <View style={styles.demoNote}>
         <Text style={styles.demoNoteTitle}>Ce se întâmplă cu filmarea</Text>
         <Text style={styles.demoNoteText}>Filmarea rămâne pe serverul echipei. Nu o trimitem la AI.</Text>
-        <Text style={styles.demoNoteText}>La finalul evenimentului, ștergem de pe server filmarea și clipul de test.</Text>
-        <Text style={styles.demoNoteText}>Pentru salvare, Seed cere doar permisiunea de a adăuga clipul în Poze.</Text>
-        <Text style={styles.demoNoteText}>Acordul privește doar afișarea clipului pe ecranul demo. E opțional, iar căsuța e debifată la început.</Text>
-      </View>
-
-      <View style={styles.previewRow}>
-        <ClipPlayer
-          compact
-          videoUrl={kit.clip.video_url}
-          posterUrl={kit.clip.poster_url}
-        />
-        <View style={styles.previewDetails}>
-          <View style={styles.aiTag}>
-            <Text style={styles.aiTagText}>{kit.ai_label}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: moreOpen }}
+          onPress={() => setMoreOpen((value) => !value)}
+          style={({ pressed }) => [styles.disclosure, pressed && styles.pressed]}
+        >
+          <Text style={styles.disclosureText}>{moreOpen ? "Mai puține" : "Mai multe"}</Text>
+          <Icon name={moreOpen ? "chevron.up" : "chevron.down"} size={18} color={theme.colors.pink} />
+        </Pressable>
+        {moreOpen ? (
+          <View style={styles.expandedNote}>
+            <Text style={styles.demoNoteText}>La finalul evenimentului, ștergem de pe server filmarea și clipul de test.</Text>
+            <Text style={styles.demoNoteText}>Pentru salvare, Seed cere doar permisiunea de a adăuga clipul în Poze.</Text>
+            <Text style={styles.demoNoteText}>Acordul privește doar afișarea clipului pe ecranul demo. E opțional, iar căsuța e debifată la început.</Text>
           </View>
-          <Text style={styles.previewNote}>
-            Ascultă fragmentul.{"\n"}În clipul tău, versurile apar peste filmarea ta.
-          </Text>
-        </View>
+        ) : null}
       </View>
+    </View>
+  );
+}
+
+function InstructionRow({ icon, children }: { icon: "shippingbox" | "timer" | "waveform"; children: string }) {
+  return (
+    <View style={styles.instructionRow}>
+      <Icon name={icon} size={20} color={theme.colors.pink} />
+      <Text style={styles.instruction}>{children}</Text>
     </View>
   );
 }
@@ -218,21 +246,22 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
 const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 0,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
+    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,
-    gap: theme.spacing.md,
+    gap: theme.spacing.lg,
   },
   invitationContent: {
-    gap: theme.spacing.md,
+    gap: theme.spacing.lg,
   },
   headingBlock: {
-    gap: theme.spacing.xs,
+    gap: theme.spacing.md,
   },
   prompt: {
     color: theme.colors.text,
@@ -283,13 +312,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
+  previewBlock: {
+    alignItems: "center",
+    gap: theme.spacing.sm,
+  },
+  instructionList: {
+    gap: theme.spacing.md,
+  },
+  instructionRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.md,
+  },
   instruction: {
+    flex: 1,
     color: theme.colors.text,
     fontFamily: theme.fonts.body,
     fontSize: 15,
     lineHeight: 22,
   },
   demoNote: {
+    gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -308,18 +351,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
   },
-  previewRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.md,
-  },
-  previewDetails: {
-    flex: 1,
-    alignItems: "flex-start",
-    gap: theme.spacing.sm,
-  },
   aiTag: {
-    alignSelf: "flex-start",
+    alignSelf: "center",
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
     borderWidth: 1,
@@ -338,10 +371,28 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
+    textAlign: "center",
+  },
+  disclosure: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: theme.spacing.sm,
+  },
+  disclosureText: {
+    color: theme.colors.pink,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  expandedNote: {
+    gap: theme.spacing.sm,
   },
   bottomBar: {
+    paddingHorizontal: 0,
     paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.xs,
+    paddingBottom: theme.spacing.sm,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.background,

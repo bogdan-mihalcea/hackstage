@@ -12,6 +12,7 @@ import {
 import { Image } from "expo-image";
 import * as Crypto from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -315,6 +316,7 @@ export default function ArtistSongLotScreen() {
   const { songId: songIdParam } = useLocalSearchParams<{ songId: string }>();
   const songId = Number(songIdParam);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = Math.round(windowWidth * 0.62);
   const hasAccess = useRequireAccess();
@@ -413,11 +415,15 @@ export default function ArtistSongLotScreen() {
       : headlineStatus;
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
       {!hasAccess ? (
         <StateView kind="loading" label="Verific codul de acces…" />
       ) : isLoading && !lot ? (
-        <ScrollView contentInsetAdjustmentBehavior="automatic" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + theme.spacing.xl }}
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+        >
           <SkeletonLayout cardWidth={cardWidth} />
         </ScrollView>
       ) : error && !lot ? (
@@ -434,7 +440,7 @@ export default function ArtistSongLotScreen() {
         </View>
       ) : lot ? (
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + theme.spacing.xl }]}
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
         >

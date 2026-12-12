@@ -4,6 +4,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
@@ -72,6 +73,7 @@ export default function FanClipResultScreen() {
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -329,7 +331,7 @@ export default function FanClipResultScreen() {
   const campaign = token ? recallKit(token)?.kit.campaign ?? null : null;
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
@@ -375,43 +377,6 @@ export default function FanClipResultScreen() {
             {clipState.response.warning ? (
               <Text style={styles.warning}>{clipState.response.warning}</Text>
             ) : null}
-
-            <Button
-              accessibilityLabel={saveState === "saved"
-                ? "Clipul a fost salvat în Poze."
-                : saveState === "saving"
-                  ? undefined
-                  : "Salvează clipul în aplicația Poze."}
-              color="pink"
-              disabled={saveState === "saving" || saveState === "saved"}
-              icon={saveState === "saved" ? "checkmark" : undefined}
-              label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
-              onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
-              variant="filled"
-            />
-            {saveState === "denied" ? (
-              <View style={styles.messageBlock}>
-                <Text style={styles.quietError}>Seed nu poate salva clipul în Poze. Permite adăugarea în Configurări.</Text>
-                <Button
-                  accessibilityLabel="Deschide Configurări pentru a permite adăugarea clipului în Poze."
-                  color="neutral"
-                  label="Deschide Configurări"
-                  onPress={() => void Linking.openSettings().catch(() => undefined)}
-                />
-              </View>
-            ) : saveState === "error" ? (
-              <Text accessibilityRole="alert" style={styles.quietError}>Nu am putut salva clipul. Încearcă din nou.</Text>
-            ) : null}
-
-            <Button
-              accessibilityLabel="Deschide opțiunile de partajare a clipului."
-              color="pink"
-              label="Distribuie"
-              onPress={() => void shareClip(clipState.localUri, token)}
-            />
-            {shareUnavailable ? (
-              <Text accessibilityRole="alert" style={styles.quietError}>Nu pot deschide opțiunile de partajare. Încearcă din nou.</Text>
-            ) : null}
             {clipState.response.entry ? (
               <View style={styles.campaignCard}>
                 <Text style={styles.campaignTitle}>Ești în concurs</Text>
@@ -444,37 +409,88 @@ export default function FanClipResultScreen() {
                   />
                 </View>
               ) : (
-                <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
+                <View style={styles.campaignCard}>
+                  <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
+                </View>
               )
             ) : null}
-            <Button
+            <View style={styles.consentBlock}>
+              <Text style={styles.consentLabel}>Opțional</Text>
+              <Pressable
+                accessibilityLabel="Acord opțional pentru afișarea acestui clip doar pe ecranul demo."
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: consent }}
+                onPress={() => void toggleConsent()}
+                style={({ pressed }) => [styles.consentRow, pressed && styles.pressed]}
+              >
+                <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
+                  {consent ? <Icon name="checkmark" size={16} color={theme.colors.background} /> : null}
+                </View>
+                <Text style={styles.consentText}>Sunt de acord ca acest clip să fie afișat doar pe ecranul demo.</Text>
+              </Pressable>
+              {consentError ? (
+                <Text accessibilityRole="alert" style={styles.quietError}>Nu am putut salva alegerea ta. Încearcă din nou.</Text>
+              ) : null}
+            </View>
+            <Pressable
               accessibilityLabel={CAPTURE_MODE === "camera"
                 ? "Filmează din nou pe aceeași piesă."
                 : "Alege o altă filmare pentru aceeași piesă."}
-              color="neutral"
-              label={CAPTURE_MODE === "camera" ? "Filmează din nou" : "Alege altă filmare"}
+              accessibilityRole="button"
               onPress={refilm}
-            />
-
-            <Text style={styles.consentLabel}>Opțional</Text>
-            <Pressable
-              accessibilityLabel="Acord opțional pentru afișarea acestui clip doar pe ecranul demo."
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: consent }}
-              onPress={() => void toggleConsent()}
-              style={({ pressed }) => [styles.consentRow, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.refilmButton, pressed && styles.pressed]}
             >
-              <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
-                {consent ? <Icon name="checkmark" size={16} color={theme.colors.background} /> : null}
-              </View>
-              <Text style={styles.consentText}>Sunt de acord ca acest clip să fie afișat doar pe ecranul demo.</Text>
+              <Text style={styles.refilmText}>{CAPTURE_MODE === "camera" ? "Filmează din nou" : "Alege altă filmare"}</Text>
             </Pressable>
-            {consentError ? (
-              <Text accessibilityRole="alert" style={styles.quietError}>Nu am putut salva alegerea ta. Încearcă din nou.</Text>
-            ) : null}
           </View>
         )}
       </ScrollView>
+      {clipState.kind === "ready" ? (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.md }]}>
+          <View style={styles.bottomBarActions}>
+            <View style={styles.bottomButton}>
+              <Button
+                accessibilityLabel={saveState === "saved"
+                  ? "Clipul a fost salvat în Poze."
+                  : saveState === "saving"
+                    ? undefined
+                    : "Salvează clipul în aplicația Poze."}
+                color="pink"
+                disabled={saveState === "saving" || saveState === "saved"}
+                icon={saveState === "saved" ? "checkmark" : undefined}
+                label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
+                onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
+                variant="filled"
+              />
+            </View>
+            <View style={styles.bottomButton}>
+              <Button
+                accessibilityLabel="Deschide opțiunile de partajare a clipului."
+                color="pink"
+                label="Distribuie"
+                onPress={() => void shareClip(clipState.localUri, token)}
+                variant="toned"
+              />
+            </View>
+          </View>
+          {saveState === "denied" ? (
+            <View style={styles.messageBlock}>
+              <Text style={styles.quietError}>Seed nu poate salva clipul în Poze. Permite adăugarea în Configurări.</Text>
+              <Button
+                accessibilityLabel="Deschide Configurări pentru a permite adăugarea clipului în Poze."
+                color="neutral"
+                label="Deschide Configurări"
+                onPress={() => void Linking.openSettings().catch(() => undefined)}
+              />
+            </View>
+          ) : saveState === "error" ? (
+            <Text accessibilityRole="alert" style={styles.quietError}>Nu am putut salva clipul. Încearcă din nou.</Text>
+          ) : null}
+          {shareUnavailable ? (
+            <Text accessibilityRole="alert" style={styles.quietError}>Nu pot deschide opțiunile de partajare. Încearcă din nou.</Text>
+          ) : null}
+        </View>
+      ) : null}
       <DoneToolbar onPress={handleDone} />
     </Screen>
   );
@@ -484,7 +500,6 @@ function Heading() {
   return (
     <View style={styles.headingBlock}>
       <Text style={styles.title}>Clipul tău e gata</Text>
-      <Text style={styles.readyLabel}>MP4</Text>
     </View>
   );
 }
@@ -492,13 +507,14 @@ function Heading() {
 const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 0,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
+    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
   },
@@ -513,11 +529,6 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.title,
     fontSize: 28,
     lineHeight: 34,
-  },
-  readyLabel: {
-    color: theme.colors.lime,
-    fontSize: 16,
-    fontWeight: "800",
   },
   aiTag: {
     alignSelf: "center",
@@ -551,6 +562,20 @@ const styles = StyleSheet.create({
   },
   messageBlock: {
     gap: theme.spacing.sm,
+  },
+  bottomBar: {
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+  },
+  bottomBarActions: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  bottomButton: {
+    flex: 1,
   },
   campaignCard: {
     gap: theme.spacing.sm,
@@ -591,6 +616,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     paddingVertical: theme.spacing.xs,
   },
+  consentBlock: {
+    gap: theme.spacing.sm,
+  },
   consentLabel: {
     color: theme.colors.muted,
     fontSize: 13,
@@ -616,6 +644,18 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 14,
     lineHeight: 20,
+  },
+  refilmButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  refilmText: {
+    color: theme.colors.muted,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    fontWeight: "700",
+    textAlign: "center",
   },
   pressed: {
     opacity: 0.78,

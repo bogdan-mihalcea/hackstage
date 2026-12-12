@@ -6,6 +6,7 @@ import { CameraType, launchCameraAsync, launchImageLibraryAsync } from "expo-ima
 import { useKeepAwake } from "expo-keep-awake";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { File } from "expo-file-system";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { API_ORIGIN } from "@/config";
@@ -112,6 +113,7 @@ export default function FanFilmingScreen() {
   const { token: tokenParam } = useLocalSearchParams<{ token?: string | string[] }>();
   const token = Array.isArray(tokenParam) ? tokenParam[0] ?? "" : tokenParam ?? "";
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const openedKit = token ? recallKit(token) : null;
   const kit = openedKit?.kit ?? null;
@@ -481,7 +483,7 @@ export default function FanFilmingScreen() {
   if (!hasAccess || !kit) {
     return (
       <Screen headerInset>
-        <Stack.Screen options={{ title: screenState === "alege" ? "Filmare" : "Clipul tău" }} />
+        <Stack.Screen options={{ title: "Filmare" }} />
         <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
         <View style={styles.center}><ActivityIndicator color={theme.colors.pink} /></View>
       </Screen>
@@ -489,8 +491,8 @@ export default function FanFilmingScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen}>
-      <Stack.Screen options={{ title: screenState === "alege" ? "Filmare" : "Clipul tău" }} />
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
+      <Stack.Screen options={{ title: "Filmare" }} />
       {(screenState === "trimit" || screenState === "montez") && <BusyKeepAwake />}
 
       <ScrollView
@@ -526,37 +528,25 @@ export default function FanFilmingScreen() {
                 <Text style={styles.helper}>Fragmentul audio nu e disponibil. Poți alege filmarea.</Text>
               )}
             </View>
-            <Text style={styles.instructions}>
-              Alege o filmare verticală de {secondsValue(kit.limits.min_seconds)}–{secondsValue(kit.limits.max_seconds)} s.{"\n"}
-              Doar un obiect, fără oameni în cadru.
-            </Text>
-            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
-            {errorMessage && <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>}
-            <View style={styles.actions}>
-              <Button
-                accessibilityLabel="Alege o filmare din aplicația Poze."
-                label={isSelecting ? "Deschid Poze…" : "Alege din Poze"}
-                onPress={() => void chooseFromGallery()}
-                variant="filled"
-                color="pink"
-                disabled={isSelecting}
-              />
-              {SYSTEM_CAMERA_BUTTON && (
-                <Button
-                  accessibilityLabel="Deschide camera telefonului ca să filmezi un obiect."
-                  label="Deschide camera"
-                  onPress={() => void chooseWithCamera()}
-                  color="pink"
-                  disabled={isSelecting}
-                />
-              )}
+            <View style={styles.instructionList}>
+              <View style={styles.instructionRow}>
+                <Icon name="shippingbox" size={20} color={theme.colors.pink} />
+                <Text style={styles.instructions}>Doar un obiect, fără oameni în cadru.</Text>
+              </View>
+              <View style={styles.instructionRow}>
+                <Icon name="timer" size={20} color={theme.colors.pink} />
+                <Text style={styles.instructions}>
+                  Alege o filmare verticală de {secondsValue(kit.limits.min_seconds)}–{secondsValue(kit.limits.max_seconds)} s.
+                </Text>
+              </View>
             </View>
+            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
           </>
         )}
 
         {screenState === "trimit" && (
-          <View style={styles.statusBlock}>
-            <Text style={styles.title}>Trimit filmarea…</Text>
+          <View style={[styles.statusBlock, styles.busyStatusBlock]}>
+            <Text style={[styles.title, styles.statusTitle]}>Trimit filmarea…</Text>
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
             </View>
@@ -568,9 +558,9 @@ export default function FanFilmingScreen() {
         )}
 
         {screenState === "montez" && (
-          <View style={styles.statusBlock}>
+          <View style={[styles.statusBlock, styles.busyStatusBlock]}>
             <ActivityIndicator size="large" color={theme.colors.pink} />
-            <Text style={styles.title}>Montez clipul…</Text>
+            <Text style={[styles.title, styles.statusTitle]}>Montez clipul…</Text>
             {durationNote && <Text style={styles.note}>{durationNote}</Text>}
           </View>
         )}
@@ -599,14 +589,38 @@ export default function FanFilmingScreen() {
           </View>
         )}
       </ScrollView>
+      {screenState === "alege" ? (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + theme.spacing.md }]}>
+          {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
+          <View style={styles.actions}>
+            <Button
+              accessibilityLabel="Alege o filmare din aplicația Poze."
+              label={isSelecting ? "Deschid Poze…" : "Alege din Poze"}
+              onPress={() => void chooseFromGallery()}
+              variant="filled"
+              color="pink"
+              disabled={isSelecting}
+            />
+            {SYSTEM_CAMERA_BUTTON && (
+              <Button
+                accessibilityLabel="Deschide camera telefonului ca să filmezi un obiect."
+                label="Deschide camera"
+                onPress={() => void chooseWithCamera()}
+                color="pink"
+                disabled={isSelecting}
+              />
+            )}
+          </View>
+        </View>
+      ) : null}
       <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingBottom: theme.spacing.sm },
-  content: { flexGrow: 1, justifyContent: "center", paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
+  screen: { paddingHorizontal: 0, paddingVertical: 0 },
+  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
   contentTopAligned: { justifyContent: "flex-start", paddingTop: theme.spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   title: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 28, lineHeight: 34 },
@@ -615,12 +629,17 @@ const styles = StyleSheet.create({
   audioControl: { minHeight: 48, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
   audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
   helper: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
-  instructions: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 23 },
+  instructionList: { gap: theme.spacing.md },
+  instructionRow: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.md },
+  instructions: { flex: 1, color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 23 },
   note: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
   error: { color: theme.colors.danger, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 22, textAlign: "center" },
-  actions: { gap: theme.spacing.md, marginTop: theme.spacing.sm },
+  actions: { gap: theme.spacing.sm },
   statusBlock: { flexGrow: 1, justifyContent: "center", alignItems: "stretch", gap: theme.spacing.lg },
-  progressTrack: { height: 12, overflow: "hidden", borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
+  busyStatusBlock: { alignItems: "center" },
+  statusTitle: { textAlign: "center" },
+  bottomBar: { gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md, borderTopWidth: 1, borderTopColor: theme.colors.border, backgroundColor: theme.colors.background },
+  progressTrack: { alignSelf: "stretch", height: 12, overflow: "hidden", borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
   progressFill: { height: "100%", borderRadius: theme.radii.pill, backgroundColor: theme.colors.pink },
   progressLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700", textAlign: "center" },
   pressed: { opacity: 0.75 },

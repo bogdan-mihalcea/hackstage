@@ -779,6 +779,7 @@ export default function ArtistClipScreen() {
                     : "Aplică această corectură."}
                   label={isCorrecting ? "Citesc cererea…" : "Aplică corectura"}
                   color="violet"
+                  filled
                   disabled={isCorrecting || pendingCorrection !== null || !instruction.trim() || !selectedVersion}
                   onPress={() => void applyCorrection()}
                 />

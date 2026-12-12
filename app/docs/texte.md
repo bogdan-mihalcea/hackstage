@@ -448,6 +448,7 @@ Acesta este ecranul unde merită cea mai mare intervenție editorială. Aș pune
 | Exemplu · etichetă imagini AI | Conține imagini generate cu AI | keep | SHARED · Spune explicit ce a fost generat. |
 | Nota despre date · titlu | Lipsește | Ce se întâmplă cu filmarea | Separă informația de indicațiile camerei. |
 | Nota · server și AI | Filmarea rămâne pe serverul echipei; nu ajunge la AI. | Filmarea rămâne pe serverul echipei. Nu o trimitem la AI. | SHARED · Păstrează ambele angajamente. |
+| Nota · dezvăluire | Lipsește | Mai multe / Mai puține | Starea extinsă este anunțată de VoiceOver. |
 | Nota · ștergere | Ștergem filmarea și exportul de test de pe server la finalul evenimentului. | La finalul evenimentului, ștergem de pe server filmarea și clipul de test. | SHARED · „Clipul de test” este exportul. |
 | Nota · salvare | Lipsește înainte de filmare | Pentru salvare, Seed cere doar permisiunea de a adăuga clipul în Poze. | Explică accesul limitat înaintea filmării. |
 | Nota · acord | Lipsește înainte de filmare | Acordul privește doar afișarea clipului pe ecranul demo. E opțional, iar căsuța e debifată la început. | Nu condiționează filmarea sau salvarea. |
@@ -622,8 +623,7 @@ Aici contează mai ales să distingem între o conexiune întreruptă, un montaj
 | Montaj în curs | Montez clipul… | keep | |
 | Descărcare MP4 | Se încarcă clipul… | Descarc clipul… | Distinct de salvarea în Poze. |
 | `Heading` · titlu | Clipul tău e gata | keep | SHARED · Numai după ce fișierul este disponibil. |
-| `Heading` · subtext | MP4 gata. | MP4 | Elimină repetarea lui „gata”. |
-| `Heading` · în timpul descărcării | Clipul tău e gata / MP4 gata. | Descarc clipul… | Nu anunța succesul înaintea fișierului local. |
+| `Heading` · în timpul descărcării | Clipul tău e gata. | Descarc clipul… | Nu anunța succesul înaintea fișierului local. |
 | `ClipPlayer` · VO | Previzualizarea clipului | Clipul tău pe piesa „{titlu}”, în format MP4. | Fără titlu disponibil, „Clipul tău în format MP4.” |
 | Etichetă montaj | Montaj asistat de AI | keep | SHARED · Vizibilă și pe clipul fanului. |
 | Etichetă imagini generate | Conține imagini generate cu AI | keep | SHARED · Numai pentru conținutul corespunzător. |
@@ -662,7 +662,6 @@ Apelul actual `requestPermissionsAsync(true)` corespunde intenției de acces doa
 **Ordinea recomandată pe ecranul final**
 
 > **Clipul tău e gata**  
-> MP4
 >
 > [Clipul]
 >
