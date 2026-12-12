@@ -1,17 +1,16 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 10:45
+Actualizat: sâm. 12 dec., 10:50
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
 Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și arată `/api/ping`, trecând de parolă) · **12:30** (un MP4 de pe server se redă în aplicație) · **13:30** (decizia de cameră și rolurile).
 
 ## Făcut
-- `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript.
+- `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript. `node_modules` instalat, `package-lock.json` în Git (10:45).
 
 ## În lucru
-- `npm install` în `app/` (rulează; rețea lentă). Când se termină: commit `package-lock.json`, apoi pornește T1.
-- T1 · module native + configurare permisiuni + build-urile locale (iOS, Android) — încă nedelegat, așteaptă `npm install`.
+- T1 · module native + configurare permisiuni + build-urile locale (iOS, Android) — Luna, checkout comun, pornit 10:48, comite local pe `main` fără push — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3Ab094dbd8-5653-4718-823f-e83015891b7f`
 - T2 · tipurile TypeScript + cele 5 fixture-uri din `plan/03` — Luna, worktree, pornit 10:41 — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3A8d446edc-d930-45b0-ba84-af3d78222697`
 
 ## Urmează (în ordine)
@@ -27,12 +26,14 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## Buguri și riscuri cunoscute
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
-- La 10:22 niciun telefon nu era văzut de laptop (`adb devices` gol, iPhone „offline”).
+- La 10:45: iPhone-ul e văzut („available (paired)”), Android-ul nu (`adb devices` gol). `security find-identity -p codesigning` arată 0 identități de semnare: de verificat Apple ID-ul în Xcode.
 
 ## Decizii (câte un rând)
 - 10:25 · Șablonul `default` al `create-expo-app`, cu `src/app` (Expo Router). De ce: e șablonul public cerut de Art. 5.2 și are deja Router + TypeScript.
 - 10:25 · Dosarele native `ios/` și `android/` rămân generate (`expo prebuild`), în afara Git. De ce: așa vine șablonul; configurarea stă în `app.json`.
 - 10:40 · T1 lucrează în checkout-ul comun, T2 într-un worktree. De ce: build-urile native și `node_modules` trebuie să rămână în checkout-ul din care rulăm Metro.
+- 10:48 · Identificatorul aplicației: `com.seedhackstage.app` (iOS și Android), nume „Seed”, schemă `seed`. De ce: trebuie unul unic pentru echipa Apple gratuită.
+- 10:48 · Module native în plus față de `plan/10`: `expo-crypto` (cheia de fan, `request_id`), `expo-clipboard` („Copiază linkul”), `expo-haptics`, `expo-keep-awake`, `expo-dev-client`. De ce: un modul nativ adăugat mai târziu cere build nou.
 - 10:40 · Fixture-urile sunt fișiere JSON în `app/src/fixtures/`, ca W să le poată folosi direct ca model de răspuns. Numele de câmpuri pe care `plan/03` nu le fixează sunt listate în `app/src/fixtures/README.md`, de confirmat cu W la înghețare.
 
 ## Adresa demo
