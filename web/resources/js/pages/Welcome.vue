@@ -3,8 +3,9 @@ import { Head, Link } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import EnergyBars from '@/components/EnergyBars.vue';
+import ClosingBand from '@/components/ClosingBand.vue';
 import PhoneMock from '@/components/PhoneMock.vue';
+import StoryScene from '@/components/StoryScene.vue';
 
 const subtitle =
     'Seed găsește cele mai bune 7–15 secunde din piesă și montează clipuri verticale, iar fanii își fac propria versiune dintr-un cod QR. Tu doar aprobi.';
@@ -20,6 +21,21 @@ onMounted(() => {
         if (!root) return;
 
         const timeline = gsap.timeline();
+        timeline.from(
+            root.querySelector('.hero-bg'),
+            { scale: 1.12, duration: 1.6, ease: 'power2.out' },
+            0,
+        );
+        gsap.to(root.querySelector('.hero-bg'), {
+            yPercent: 10,
+            ease: 'none',
+            scrollTrigger: {
+                trigger: root,
+                start: 'top top',
+                end: 'bottom top',
+                scrub: true,
+            },
+        });
         timeline.from(root.querySelectorAll('.hero-line'), {
             yPercent: 105,
             duration: 0.7,
@@ -38,33 +54,33 @@ onMounted(() => {
             0.2,
         );
 
+        const clips = root.querySelector('.hero-clips');
         const phones = root.querySelectorAll<HTMLElement>('.hero-phone');
-        timeline.from(
-            phones,
-            {
-                y: 60,
-                autoAlpha: 0,
-                rotation: (_index, target) =>
-                    Number(gsap.getProperty(target, 'rotation')) + 4,
-                duration: 0.7,
-                stagger: 0.08,
-                ease: 'power3.out',
-            },
-            0.15,
-        );
-        timeline.from(
+        const reveal = gsap.timeline({
+            scrollTrigger: { trigger: clips, start: 'top 85%' },
+        });
+        reveal.from(phones, {
+            y: 80,
+            autoAlpha: 0,
+            rotation: (_index, target) =>
+                Number(gsap.getProperty(target, 'rotation')) + 4,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'power3.out',
+        });
+        reveal.from(
             root.querySelector('.hero-badge'),
             { y: 12, autoAlpha: 0, duration: 0.35, ease: 'power3.out' },
-            '>-0.05',
+            '>-0.3',
         );
 
         const parallaxPhones = root.querySelectorAll('.hero-phone-parallax');
         gsap.to(parallaxPhones, {
-            y: (index) => [-40, -80, -24][index],
+            y: (index) => [-30, -70, -16][index],
             ease: 'none',
             scrollTrigger: {
-                trigger: root,
-                start: 'top top',
+                trigger: clips,
+                start: 'top bottom',
                 end: 'bottom top',
                 scrub: true,
             },
@@ -80,31 +96,42 @@ onBeforeUnmount(() => mm?.revert());
         <meta name="description" :content="subtitle" />
     </Head>
 
-    <div class="mx-auto max-w-6xl px-5">
-        <header
-            class="flex min-h-20 items-center justify-between border-b border-line"
-        >
-            <a
-                href="/"
-                class="inline-flex min-h-11 items-center font-display text-2xl font-extrabold tracking-tight"
-                >Seed</a
-            >
-            <Link
-                href="/studio"
-                class="inline-flex min-h-11 items-center rounded-full px-5 text-muted hover:bg-surface hover:text-ink"
-            >
-                Studio
-            </Link>
-        </header>
+    <div ref="hero">
+        <section class="relative isolate overflow-hidden">
+            <img
+                src="/images/landing/hero-festival.webp"
+                alt=""
+                decoding="async"
+                fetchpriority="high"
+                class="hero-bg absolute inset-0 -z-20 h-full w-full object-cover object-[64%_center]"
+            />
+            <div
+                class="absolute inset-0 -z-10 bg-linear-to-t from-night via-night/75 to-night/15 lg:bg-linear-to-r lg:from-night lg:via-night/60 lg:to-transparent"
+            ></div>
+            <div
+                class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-night to-transparent"
+            ></div>
 
-        <main>
-            <section
-                ref="hero"
-                class="grid gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-8 lg:py-24"
+            <div
+                class="mx-auto flex min-h-svh max-w-6xl flex-col px-5 lg:min-h-[52rem]"
             >
-                <div>
+                <header class="flex min-h-20 items-center justify-between">
+                    <a
+                        href="/"
+                        class="inline-flex min-h-11 items-center font-display text-2xl font-extrabold tracking-tight"
+                        >Seed</a
+                    >
+                    <Link
+                        href="/studio"
+                        class="inline-flex min-h-11 items-center rounded-full border border-line bg-night/60 px-5 font-semibold text-ink hover:bg-surface"
+                    >
+                        Studio
+                    </Link>
+                </header>
+
+                <main class="flex grow flex-col justify-end pb-24 lg:pb-32">
                     <h1
-                        class="max-w-3xl text-[clamp(2.5rem,10vw,4.75rem)] leading-[0.95] font-extrabold tracking-tight"
+                        class="max-w-3xl text-[clamp(2.5rem,10vw,5.5rem)] leading-[0.95] font-extrabold tracking-tight"
                     >
                         <span
                             class="-mb-[0.14em] block overflow-hidden pt-[0.08em] pb-[0.14em]"
@@ -128,126 +155,80 @@ onBeforeUnmount(() => mm?.revert());
                         >
                     </h1>
                     <p
-                        class="hero-subtitle mt-6 max-w-xl text-lg leading-relaxed text-muted"
+                        class="hero-subtitle mt-6 max-w-xl text-lg leading-relaxed text-ink/90"
                     >
                         {{ subtitle }}
                     </p>
                     <div class="hero-actions mt-8 flex flex-wrap gap-3">
                         <Link
                             href="/studio"
-                            class="inline-flex min-h-11 items-center justify-center rounded-full bg-artist px-6 font-semibold text-on-artist"
+                            class="inline-flex min-h-12 items-center justify-center rounded-full bg-artist px-7 text-lg font-semibold text-on-artist"
                         >
                             Încearcă piesa demo
                         </Link>
                         <a
                             href="#ce-iese"
-                            class="inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface px-6 font-semibold text-ink"
+                            class="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-night/60 px-7 text-lg font-semibold text-ink"
                         >
                             Vezi ce iese
                         </a>
                     </div>
-                    <p class="hero-note mt-4 text-sm text-muted">
+                    <p class="hero-note mt-4 text-sm text-ink/80">
                         Fără cont · Fiecare clip e marcat «Montaj asistat de AI»
                     </p>
-                </div>
-                <figure class="min-w-0 text-center">
-                    <span
-                        class="hero-badge inline-flex min-h-11 items-center rounded-full border border-ai/30 bg-ai/15 px-4 text-sm font-semibold text-ai"
-                    >
-                        6 clipuri dintr-o piesă
-                    </span>
-                    <div
-                        class="mt-5 flex items-center justify-center -space-x-4"
-                    >
-                        <div
-                            class="hero-phone-parallax w-[clamp(5rem,27vw,11.5rem)] flex-none"
-                        >
-                            <PhoneMock
-                                variant="pov"
-                                class="hero-phone relative z-0 w-[clamp(5rem,27vw,11.5rem)] -rotate-6"
-                            />
-                        </div>
-                        <div
-                            class="hero-phone-parallax w-[clamp(5rem,27vw,11.5rem)] flex-none"
-                        >
-                            <PhoneMock
-                                variant="mesaj"
-                                class="hero-phone relative z-10 w-[clamp(5rem,27vw,11.5rem)] -rotate-1"
-                            />
-                        </div>
-                        <div
-                            class="hero-phone-parallax w-[clamp(5rem,27vw,11.5rem)] flex-none"
-                        >
-                            <PhoneMock
-                                variant="tranzitie"
-                                class="hero-phone relative z-0 w-[clamp(5rem,27vw,11.5rem)] rotate-6"
-                            />
-                        </div>
-                    </div>
-                    <figcaption class="mt-5 text-sm leading-relaxed text-muted">
-                        Ilustrație a celor trei formate: Scenă POV · Mesaj
-                        netrimis · Tranziție pe accent. Imagini generate cu AI.
-                    </figcaption>
-                </figure>
-            </section>
-
-            <section
-                id="ce-iese"
-                class="scroll-mt-8 border-t border-line py-14 sm:py-16"
-            >
-                <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">
-                    Ce iese dintr-o piesă
-                </h2>
-                <ol class="mt-7 flex flex-wrap gap-3">
-                    <li
-                        class="rounded-full border border-artist/30 bg-artist/15 px-4 py-3 text-sm font-medium text-artist"
-                    >
-                        1 Tu încarci piesa
-                    </li>
-                    <li
-                        class="rounded-full border border-ai/30 bg-ai/15 px-4 py-3 text-sm font-medium text-ai"
-                    >
-                        2 AI-ul alege și montează
-                    </li>
-                    <li
-                        class="rounded-full border border-artist/30 bg-artist/15 px-4 py-3 text-sm font-medium text-artist"
-                    >
-                        3 Tu corectezi și aprobi
-                    </li>
-                    <li
-                        class="rounded-full border border-fan/30 bg-fan/15 px-4 py-3 text-sm font-medium text-fan"
-                    >
-                        4 Fanii își fac versiunea
-                    </li>
-                </ol>
-                <div
-                    class="mt-8 rounded-2xl border border-line bg-surface p-6 sm:p-8"
-                >
-                    <p class="text-xl font-semibold">
-                        2 fragmente × 3 formate = 6 clipuri
-                    </p>
-                    <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-muted">
-                        <li>Scenă POV</li>
-                        <li>Mesaj netrimis</li>
-                        <li>Tranziție pe accent</li>
-                    </ul>
-                </div>
-            </section>
-
-            <div class="border-y border-line py-8" aria-hidden="true">
-                <EnergyBars />
+                </main>
             </div>
+            <p class="absolute right-5 bottom-4 text-xs text-ink/70">
+                Imagine generată cu AI
+            </p>
+        </section>
 
-            <section class="border-t border-line py-16 sm:py-20">
-                <p
-                    class="font-display text-5xl leading-[0.95] font-extrabold tracking-tight sm:text-6xl lg:text-7xl"
+        <section class="hero-clips relative px-5 pt-10 pb-20 sm:pb-28">
+            <figure class="mx-auto max-w-6xl text-center">
+                <span
+                    class="hero-badge inline-flex min-h-11 items-center rounded-full border border-ai/30 bg-ai/15 px-5 font-semibold text-ai"
                 >
-                    Seed‑ul nostru,<br />feed‑ul vostru.
-                </p>
-            </section>
-        </main>
+                    6 clipuri dintr-o piesă
+                </span>
+                <div class="mt-8 flex items-center justify-center -space-x-4">
+                    <div
+                        class="hero-phone-parallax w-[clamp(6rem,29vw,15rem)] flex-none"
+                    >
+                        <PhoneMock
+                            variant="pov"
+                            class="hero-phone relative z-0 -rotate-6"
+                        />
+                    </div>
+                    <div
+                        class="hero-phone-parallax w-[clamp(6rem,29vw,15rem)] flex-none"
+                    >
+                        <PhoneMock
+                            variant="mesaj"
+                            class="hero-phone relative z-10 -rotate-1"
+                        />
+                    </div>
+                    <div
+                        class="hero-phone-parallax w-[clamp(6rem,29vw,15rem)] flex-none"
+                    >
+                        <PhoneMock
+                            variant="tranzitie"
+                            class="hero-phone relative z-0 rotate-6"
+                        />
+                    </div>
+                </div>
+                <figcaption class="mt-8 text-sm leading-relaxed text-muted">
+                    Ilustrație a celor trei formate: Scenă POV · Mesaj netrimis
+                    · Tranziție pe accent. Imagini generate cu AI.
+                </figcaption>
+            </figure>
+        </section>
 
-        <footer class="border-t border-line py-6 text-sm text-muted">
+        <StoryScene />
+        <ClosingBand />
+
+        <footer
+            class="mx-auto max-w-6xl border-t border-line px-5 py-6 text-sm text-muted"
+        >
             Seed · construit la HackStage 2026
         </footer>
     </div>
