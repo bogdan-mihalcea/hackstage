@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 10:58.
+Actualizat: sâmbătă, 12 dec, 10:56.
 
 ## Blocul curent
 
@@ -14,6 +14,7 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Tema Seed (culorile cu sens fix, în `web/resources/css/app.css`) și fontul Bricolage Grotesque pentru titluri, cu subsetul Latin Extended.
 - Prima pagină (ecranul 1 din `plan/02`) și pagina provizorie `/studio`. Verificate la 1440, 390 și 320 px.
 - Tunelul ngrok spre `seed.test`, cu HTTP Basic; serverul are încredere în antetele proxy-ului.
+- `GET /api/ping` → `{"ok": true, "name": "Seed", "time": "<ISO 8601, UTC>"}`, fără cookie-uri. Verificată prin tunel: 401 fără parolă, 200 JSON cu parolă.
 
 ## În lucru
 
@@ -21,10 +22,9 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 
 ## Urmează
 
-1. `GET /api/ping`: scrisă și testată, **necomisă**, așteaptă acordul lui W. Peticul e în afara repo-ului. Întoarce `{"ok": true, "name": "Seed", "time": "<ISO 8601>"}`.
-2. Motorul video: un plan scris de mână → MP4 1080x1920 (controlul de la 12:30).
-3. Baza de date: MySQL în loc de SQLite, înainte de cei doi workeri ai cozii.
-4. Piesa, LRC-ul și imaginile autorizate urcate pe server; fișierul fontului Bricolage Grotesque cu licența OFL în repo (pentru GD).
+1. Motorul video: un plan scris de mână → MP4 1080x1920 (controlul de la 12:30).
+2. Baza de date: MySQL în loc de SQLite, înainte de cei doi workeri ai cozii.
+3. Piesa, LRC-ul și imaginile autorizate urcate pe server; fișierul fontului Bricolage Grotesque cu licența OFL în repo (pentru GD).
 
 ## Bug-uri cunoscute
 
@@ -40,6 +40,7 @@ Controlul de la 10:45: linkul HTTPS cu parolă **există** (tunel ngrok, vezi �
 - Fără Laravel Boost: ar fi scris fișiere de agent în `web/`, peste regulile din `AGENTS.md`.
 - Prima pagină completă e de nivelul 2 în `plan/02`; făcută acum la cererea lui W.
 - **ngrok pentru server (decizia lui W, 10:44)**, ca W și M să lucreze pe același server. `plan/03` și `plan/09` acceptă un tunel doar ca ajutor de construcție și cer un hosting stabil la predare: rămâne de hotărât de oameni înainte de predare.
+- Lucrăm doar pe `main`, fără ramuri (decizia lui W): `git pull --rebase` înainte de fiecare push.
 - Parola e pusă de ngrok (politică de trafic), nu de Laravel: un singur utilizator deocamdată. Cei doi utilizatori (echipă / evaluatori) și `is_stage` vin în tura de noapte.
 
 ## Biblioteci și licențe de declarat la predare (`plan/09`) — de verificat cu `composer licenses` și `package.json`
