@@ -7,6 +7,8 @@ Actualizat: sâm. 12 dec., 14:20
 Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și arată `/api/ping`, trecând de parolă) · **12:30** (un MP4 de pe server se redă în aplicație) · **13:30** (decizia de cameră și rolurile).
 
 ## Făcut
+- MW1 · nucleul kitului pe server (b02bb1a, pe `main`): `kits` (copia fixă, cu fragmentul tăiat și normalizat, plus clipul și posterul aprobate copiate în kit), `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open` (cheile din fixture + `campaign`), audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`). Verificat de mine: 11 teste trec; open prin https://seed.test are cheile fixture-ului; `Range` → 206.
+- Site local pe Mac-ul lui M: https://seed.test (Yerd, din checkout-ul comun, SQLite), 15:20.
 - `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript. `node_modules` instalat, `package-lock.json` în Git (10:45).
 - T2 · `app/src/api/types.ts` + 15 fixture-uri JSON în `app/src/fixtures/` (cele 5 scenarii din `plan/10`), pe `main` (61c646b). Verificat: JSON valid, `tsc` trece. Numele nefixate de `plan/03` sunt în `app/src/fixtures/README.md`, de confirmat cu W.
 - T1 · module native, permisiuni fără microfon (verificat în `Info.plist`), build de dezvoltare pe simulatorul „iPhone 18 Pro” (b0574c4, 55dd8d9). Build-ul pe telefonul fizic: nefăcut, lipsește certificatul de semnare.
@@ -29,7 +31,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T17 · patru variante de iconiță generate cu unealta de imagini din Codex, pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nepuse pe `main`: `app/assets/brand/candidates/ai-{a,b,c,d}.png`, planșa `contact-sheet.png`, `README.md` cu prompturile. Iconița actuală e neschimbată. M a lăsat alegerea la orchestrator: rămâne iconița vectorială (vezi deciziile); variantele generate rămân doar pe ramură.
 
 ## În lucru
-- MW1 · nucleul kitului pe server: `kits` (copia fixă), `kit_opens`, schema `fan_clips`, `IssueKit`, `POST /api/k/{token}/open`, fișierele kitului cu `Range`, comanda `seed:demo-kit` — Luna, checkout-ul comun (`web/`), pornit 14:55 — `taskId`: `node:delegated-task:command%3Amcp%3Ae5b17a3a-25aa-4bfd-9217-99bc691cfb3b%3Adelegate-task%3A05517173-e022-4382-911c-b197e4422243`
+- MW4 · campaniile cu premii și pagina organizatorului (`/campaigns`, `/campaigns/{id}`), `campaign` în `open`, `POST /api/fan-clips/{id}/entry`, comanda `seed:demo-campaign` — Luna, checkout-ul comun, pornit 15:30 — `taskId`: `node:delegated-task:command%3Amcp%3A0eedc069-7f1a-45ca-abee-d4eb442bb074%3Adelegate-task%3A049a011a-5dab-4612-ab27-3695d41eeb94`
 - MW2 · randarea clipului fanului (FFmpeg: rotație, HDR → SDR, 30 fps, 1080x1920, fragmentul, versurile pe rând, eticheta AI, poster) și fontul Bricolage cu OFL în `web/resources/fonts/` — Luna, worktree, pornit 14:55 — `taskId`: `node:delegated-task:command%3Amcp%3Ae5b17a3a-25aa-4bfd-9217-99bc691cfb3b%3Adelegate-task%3A46c850df-936c-4ac5-a8eb-6e9ede55a2b3`
 - Două sarcini pe aplicație, pornite înainte de 14:20, încă active la 14:55: textele copywriterului (worktree `t3/apply-app-copy-deck`) și ecranele artistului refăcute nativ (worktree `t3/rebuild-artist-screens-native`).
 - T17 · variantele de iconiță sunt gata pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nemutate pe `main`; așteaptă alegerea lui M.
