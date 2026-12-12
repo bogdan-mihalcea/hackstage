@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 01:37
+Actualizat: dum. 13 dec., 01:56
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -121,8 +121,11 @@ Actualizat: dum. 13 dec., 01:37
 - A30 · README în engleză la rădăcină și ghid scurt în app (b216614, 7d7662e). Am verificat 92 de legături interne în cele două documente, 22 de rute, comenzile proiectului și sintaxa celor 6 blocuri shell din ghidul principal. Am regenerat tipurile locale Expo Router în copia de documentare și am repetat verificarea TypeScript cu succes. Nicio modificare în web.
 - 01:37 · Probă integrată pe iPhone 17e simulat cu Release 41c5e2f și date de probă. Din istoric la clip pe pauză → foaie de concurs la jumătate → extindere prin gest → închidere → salvare în Poze → revenire prin gest. Din festival am parcurs piesa, invitația, alegerea unei filmări de 4 s, previzualizarea cu versuri, redarea automată o singură dată, premiul vizibil, salvarea, Gata și revenirea. Am comutat Principal → Rezervă → Principal pe date de probă, fără trimiterea vreunui formular. Metro de test oprit. De verificat pe iPhone fizic cu serverul Principal, inclusiv haptica în timpul capturii și tastatura în concurs.
 
+- A31 · Galerie cu 5 capturi Release din simulatorul iPhone 17e, declarații de utilizare AI, date și componente, inventar de dependențe și ghid de predare în engleză (b3e6bf8). Verificare independentă a regulamentului actualizat de pe hackstage.ai/rules (Astra, taskId …c1a03b55-7648-4b0d-8045-912cd7fdb17c). Art. 5.2 cere declarația în descrierea proiectului. Am verificat 145 de referințe interne, 1.183 de intrări de inventar, 22 de rute, fișierele originale ale capturilor și TypeScript.
+- De urmărit la demo. În ecranele iOS de rezervă pentru artist, eticheta „Claude” apare la orice rezultat nesimulat, inclusiv pentru răspunsul Codex. La prezentare se folosește studioul web. Pentru înregistrarea păstrată, folosiți materiale autorizate pentru publicare. Acordul pentru eveniment nu clarifică publicarea pe YouTube.
+
 ## În lucru
-- Nicio implementare delegată activă. Funcțiile iOS și documentația cerute sunt pe main.
+- Nicio implementare delegată activă. Variantele vizuale pentru pagina piesei și rezultat sunt propuneri. Linkul înregistrării se adaugă la marcajul PRESENTATION_VIDEO după publicare. Formularul și accesul juriului se verifică separat.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -158,6 +161,7 @@ Actualizat: dum. 13 dec., 01:37
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 01:56 · Separăm declarația pentru descrierea depusă de inventarul detaliat. Capturile din README folosesc materialul sintetic al proiectului. Ghidul de predare indică termenul și accesul necesar timp de 12 luni.
 - 01:37 · README-ul de la rădăcină descrie ambele proiecte. Ghidul scurt din app trimite la aceleași instrucțiuni, pentru a evita pașii generici de resetare din șablonul Expo.
 - 01:31 · Glisarea oferă deschidere și refilmare prin invitație. La schimbarea serverului golim inclusiv formularele de acces aflate în fundal. README-ul proiectului va fi în engleză, cu textele interfeței păstrate în română.
 - 01:21 · Păstrăm playerul și poziția la intrarea pe tot ecranul. Concursul se deschide la jumătate pentru ca fanul să vadă clipul în spate.
