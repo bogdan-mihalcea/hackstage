@@ -325,6 +325,17 @@ final class FanClipRenderer implements FanClipRendererInterface
             $lines = [$text];
         }
 
+        if (count($lines) > 3) {
+            $overflow = implode(' ', array_slice($lines, 2));
+            $characters = preg_split('//u', $overflow, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+            while ($characters !== [] && $this->textWidth(implode('', $characters).'…', $fontSize, $fontPath) > $maxWidth) {
+                array_pop($characters);
+            }
+
+            $lines = [$lines[0], $lines[1], rtrim(implode('', $characters)).'…'];
+        }
+
         $lineHeight = (int) round($fontSize * 1.18);
         $blockHeight = count($lines) * $lineHeight;
         $centerY = (int) round(self::HEIGHT * 0.66);
