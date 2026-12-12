@@ -26,9 +26,14 @@ class KitController
             return response()->json(['message' => 'Alege o cale validă pentru deschiderea kitului.'], 422);
         }
 
+        $source = $request->input('source', 'aplicatie');
+        if (! is_string($source) || ! in_array($source, ['aplicatie', 'browser'], true)) {
+            return response()->json(['message' => 'Alege o sursă validă pentru deschiderea kitului.'], 422);
+        }
+
         KitOpen::query()->firstOrCreate(
             ['kit_id' => $kit->id, 'key_hash' => hash('sha256', $fanKey)],
-            ['version_id' => $kit->version_id, 'source' => 'aplicatie', 'entry' => $entry],
+            ['version_id' => $kit->version_id, 'source' => $source, 'entry' => $entry],
         );
 
         $campaign = Campaign::query()
