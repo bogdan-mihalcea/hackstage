@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 10:55
+Actualizat: sâm. 12 dec., 11:00
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -12,9 +12,9 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 
 ## În lucru
 - T1 · module native + configurare permisiuni + build-ul local de iOS (Android scos la 10:52) — Luna, checkout comun, pornit 10:48, comite local pe `main` fără push — `taskId`: `node:delegated-task:command%3Amcp%3A3e2be976-6b63-40fe-b8ca-2ed9ae3393b6%3Adelegate-task%3Ab094dbd8-5653-4718-823f-e83015891b7f`
+- T3 · accesul la demo (HTTP Basic în secure store), clientul API cu comutatorul „date de probă / server”, ecranul rolului cu `/api/ping`, lista pieselor — Luna, worktree, pornit 10:58 — `taskId`: `node:delegated-task:command%3Amcp%3A7a57a560-c846-4063-9538-db7ffeaa33f4%3Adelegate-task%3A3d53bd40-0633-4e9e-bd32-a8a38e408f3c`. Înainte de merge: consult Astra pe partea de acces/parolă (zonă riscantă, AGENTS.md).
 
 ## Urmează (în ordine)
-1. T3 · Accesul la demo (HTTP Basic în secure store), clientul API cu comutatorul „date de probă / server”, ecranul cu `/api/ping` (controlul 12:00).
 2. T4 · Ecranul de probă: captura locală fără sunet + piesa, trimiterea prin ruta de probă a lui W, salvarea în galerie, selectorul de sistem (decizia 13:30).
 3. T5 · Redarea unui MP4 de pe server cu antetul de acces și derulare (controlul 12:30); rezerva: descărcare în cache.
 4. T6 · Ecranul lotului pe fixture-uri.
@@ -30,6 +30,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - La 10:45: iPhone-ul e văzut („available (paired)”), Android-ul nu (`adb devices` gol). `security find-identity -p codesigning` arată 0 identități de semnare: de verificat Apple ID-ul în Xcode.
 
 ## Decizii (câte un rând)
+- 10:58 · Adresa serverului e o singură constantă, `app/src/config.ts` (`API_ORIGIN`), provizoriu `https://seed.example`; cât e provizorie, aplicația pornește pe date de probă. De ce: W nu are încă hosting.
 - 10:50 · **Doar iOS** (decizia lui M). Nu construim și nu testăm Android. Urmări de hotărât de oameni: (1) fără APK, prototipul de predare e invitația din browser a lui W, care după `plan/07` devine obligatorie și prima în tura de noapte; (2) pentru demo-ul pe două telefoane trebuie un al doilea iPhone, altfel un singur telefon cu ambele roluri („Deschide kitul pe acest telefon”).
 - 10:25 · Șablonul `default` al `create-expo-app`, cu `src/app` (Expo Router). De ce: e șablonul public cerut de Art. 5.2 și are deja Router + TypeScript.
 - 10:25 · Dosarele native `ios/` și `android/` rămân generate (`expo prebuild`), în afara Git. De ce: așa vine șablonul; configurarea stă în `app.json`.
