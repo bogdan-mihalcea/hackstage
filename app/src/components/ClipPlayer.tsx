@@ -13,6 +13,8 @@ interface ClipPlayerProps {
   posterUrl: string | null;
   /** A cached file to play without authenticated network requests. */
   localUri?: string;
+  /** Show a loading frame when the media is being prepared outside the player. */
+  loadingLabel?: string;
   /** A fan's private clip: its media is served only to the key that made it. */
   fanKey?: string;
   /** A smaller frame, for a clip shown as an example next to other content. */
@@ -38,7 +40,7 @@ function Placeholder() {
   );
 }
 
-export function ClipPlayer({ videoUrl, posterUrl, localUri, fanKey, compact = false }: ClipPlayerProps) {
+export function ClipPlayer({ videoUrl, posterUrl, localUri, loadingLabel, fanKey, compact = false }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const frameHeight = Math.round(Math.min(windowHeight * (compact ? 0.3 : 0.52), ((windowWidth - 2 * theme.spacing.md) * 16) / 9));
@@ -90,7 +92,18 @@ export function ClipPlayer({ videoUrl, posterUrl, localUri, fanKey, compact = fa
     return () => { active = false; };
   }, [fanKey, localUri, player, posterUrl, retry, validVideoUrl, videoUrl]);
 
-  if (!localUri && !validVideoUrl) return <View style={frameStyle}><Placeholder /></View>;
+  if (!localUri && !validVideoUrl) {
+    return (
+      <View style={frameStyle}>
+        {loadingLabel ? (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator color={theme.colors.violet} />
+            <Text style={styles.stateText}>{loadingLabel}</Text>
+          </View>
+        ) : <Placeholder />}
+      </View>
+    );
+  }
 
   const errorMessage = requestError ?? (status === "error" ? playerError?.message ?? "Clipul nu s-a putut încărca." : null);
   if (errorMessage) {
