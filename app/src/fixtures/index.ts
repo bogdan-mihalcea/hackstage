@@ -15,6 +15,7 @@ import lotCorrectedV2Json from "./lot-corrected-v2.json";
 import lotHalfRenderedJson from "./lot-half-rendered.json";
 import pingJson from "./ping.json";
 import songsJson from "./songs.json";
+import tiktokVideosJson from "./tiktok-videos.json";
 import type {
   ApproveResponse,
   CorrectResponse,
@@ -27,6 +28,7 @@ import type {
   LotResponse,
   PingResponse,
   SongsResponse,
+  TikTokVideosResponse,
 } from "@/api/types";
 
 export const approveFixture = approveJson as ApproveResponse;
@@ -48,3 +50,4 @@ export const lotCorrectedV2Fixture = lotCorrectedV2Json as LotResponse;
 export const lotHalfRenderedFixture = lotHalfRenderedJson as LotResponse;
 export const pingFixture = pingJson as PingResponse;
 export const songsFixture = songsJson as SongsResponse;
+export const tiktokVideosFixture = tiktokVideosJson satisfies TikTokVideosResponse;

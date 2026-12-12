@@ -259,8 +259,30 @@ export interface CampaignEntry {
   tiktok_connected: boolean;
 }
 
+export type CampaignEntryRequest = { video_id: string } | { post_url: string };
+
+export interface FanClipTikTokAccount {
+  display_name: string;
+}
+
 export interface TikTokConnectResponse {
   url: string | null;
+}
+
+export interface TikTokVideo {
+  id: string;
+  title: string | null;
+  cover_image_url: string | null;
+  share_url: string | null;
+  created_at?: string | number | null;
+  duration?: number | null;
+  views?: number | null;
+  likes?: number | null;
+  suggested: boolean;
+}
+
+export interface TikTokVideosResponse {
+  videos: TikTokVideo[];
 }
 
 export interface KitOpenResponse {
@@ -315,6 +337,7 @@ interface FanClipResponseDetails {
   poster_url: string | null;
   render_ms: number | null;
   display_consent: boolean;
+  tiktok?: FanClipTikTokAccount | null;
   entry?: CampaignEntry | null;
 }
 

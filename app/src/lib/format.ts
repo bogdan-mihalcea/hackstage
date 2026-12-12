@@ -1,4 +1,4 @@
-import type { FragmentKind, VariantFormat } from "@/api/types";
+import type { FragmentKind, TikTokVideo, VariantFormat } from "@/api/types";
 
 export function formatSeconds(seconds: number): string {
   const value = Math.max(0, Math.floor(seconds));
@@ -39,23 +39,25 @@ export function formatElementCount(count: number): string {
 }
 
 export function formatCampaignEndDate(value: string): string {
-  const date = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short" }).format(new Date(value));
-  const time = new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
-  return `${date}, ${time}`;
+  return formatDayAndTime(new Date(value));
 }
 
-export function formatTikTokMetrics(metrics: {
-  views: number;
-  likes: number;
-  comments: number;
-  shares: number;
-}): string[] {
+export function formatReadTime(date: Date): string {
+  return new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+function formatDayAndTime(date: Date): string {
+  const day = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short" }).format(date);
+  return `${day}, ${formatReadTime(date)}`;
+}
+
+export function formatTikTokVideoMeta({ created_at, duration, views }: TikTokVideo): string {
+  const date = created_at == null ? null : new Date(typeof created_at === "number" ? created_at * 1000 : created_at);
   return [
-    numericNoun(metrics.views, "vizualizare", "vizualizări"),
-    numericNoun(metrics.likes, "like", "like-uri"),
-    numericNoun(metrics.comments, "comentariu", "comentarii"),
-    numericNoun(metrics.shares, "distribuire", "distribuiri"),
-  ];
+    date && Number.isFinite(date.getTime()) ? formatDayAndTime(date) : null,
+    typeof duration === "number" && Number.isFinite(duration) ? `${duration} s` : null,
+    typeof views === "number" && Number.isFinite(views) ? numericNoun(views, "vizualizare", "vizualizări") : null,
+  ].filter(Boolean).join(" · ");
 }
 
 export function formatSpokenSeconds(seconds: number): string {

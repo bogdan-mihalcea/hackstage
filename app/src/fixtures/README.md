@@ -11,8 +11,9 @@
 | POST /api/k/{token}/open | kit-open.json |
 | POST /api/k/{token}/fan-clips | fan-clip-create.json |
 | GET /api/fan-clips/{id} | fan-clip-in-progress.json, fan-clip-ready.json, fan-clip-error.json, fan-entry-created.json, fan-entry-measured.json |
-| POST /api/fan-clips/{id}/entry | fan-entry-created.json |
-| POST /api/fan-clips/{id}/tiktok/connect | fan-entry-measured.json (fixture transition; no browser URL) |
+| POST /api/fan-clips/{id}/tiktok/connect | connects `@fan.de.proba` after a short delay, without opening a browser |
+| GET /api/fan-clips/{id}/tiktok/videos | tiktok-videos.json |
+| POST /api/fan-clips/{id}/entry | fan-entry-measured.json for `video_id`, fan-entry-created.json for `post_url` |
 | POST /api/fan-clips/{id}/saved | no response body |
 | POST /api/k/{token}/share | no response body |
 | PUT /api/fan-clips/{id}/consent | fan-clip-consent.json |
@@ -35,4 +36,6 @@ The following nesting and field names follow the proposed shapes supplied with t
 
 ## Invented campaign fixture values
 
-The campaign and entry field names follow plan/03. All fixture content is invented for the demo: campaign ID `71`, partner `Festival demo`, the prize and rules, the hashtag and date, entry code `7KQ-4P2`, TikTok URL and measured counts/time. The fictional account is `@fan.de.proba`; it is not a real person's account or personal data. The measured counts are shown only in the fixture flow and are labelled `Date de probă` in the app.
+The campaign, account, video list and entry fields follow plan/03. The fictional account `@fan.de.proba` has three invented posts with 19-digit string IDs and one suggested post. Choosing a post returns a verified entry with the selected post's title, views and likes. Pasting a link returns a submitted entry with no metrics. Both use the invented entry code `7KQ-4P2`. The app labels fixture figures in the list and entry card `Date de probă`.
+
+The fixture fan-clip response returns the connected account and entry for the current session. Starting a new fan clip resets both.

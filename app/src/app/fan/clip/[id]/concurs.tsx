@@ -4,6 +4,7 @@ import {
   AppState,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,11 +15,13 @@ import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
-import type { CampaignEntry, FanClipResponse } from "@/api/types";
+import { getSource, type DataSource } from "@/api/source";
+import type { CampaignEntry, CampaignEntryRequest, FanClipTikTokAccount, TikTokVideo } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -26,15 +29,24 @@ import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { recallKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
-import { formatCampaignEndDate, formatTikTokMetrics } from "@/lib/format";
+import { formatCampaignEndDate, formatReadTime, formatTikTokVideoMeta } from "@/lib/format";
 import { haptics } from "@/lib/haptics";
-import { getSource } from "@/api/source";
 import { theme } from "@/theme";
 
-type ContestState =
+type ReadyContest = {
+  kind: "ready";
+  tiktok: FanClipTikTokAccount | null;
+  entry: CampaignEntry | null;
+};
+
+type ContestState = { kind: "loading" } | { kind: "error"; message: string } | ReadyContest;
+
+type VideoList =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; entry: CampaignEntry | null };
+  | { kind: "ready"; videos: TikTokVideo[] };
+
+type EntryMethod = "video_id" | "post_url";
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -50,15 +62,25 @@ function displayError(error: unknown): string {
 }
 
 function isHttpsUrl(value: string): boolean {
+  const cleanUrl = value.trim();
+  if (!/^https:\/\//i.test(cleanUrl)) return false;
   try {
-    return new URL(value.trim()).protocol === "https:";
+    return Boolean(new URL(cleanUrl).hostname);
   } catch {
     return false;
   }
 }
 
-function formatReadTime(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+function videoListError(error: unknown): string {
+  if (
+    error instanceof ApiRequestError &&
+    error.kind === "server" &&
+    (error.status ?? 0) >= 400 &&
+    error.message !== "Serverul nu a putut răspunde. Încearcă din nou."
+  ) {
+    return error.message;
+  }
+  return "Nu pot citi postările acum. Încearcă din nou.";
 }
 
 function statusLabel(status: CampaignEntry["status"]): string {
@@ -79,11 +101,12 @@ function StepCard({ number, title, done, children }: {
   return (
     <View style={styles.stepCard}>
       <View style={styles.stepHeading}>
-        <View style={styles.stepNumber}>
-          <Text style={styles.stepNumberText}>{number}</Text>
+        <View style={[styles.stepMarker, !done && styles.stepNumber]}>
+          {done ? <Icon name="checkmark" size={18} color={theme.colors.lime} /> : (
+            <Text style={styles.stepNumberText}>{number}</Text>
+          )}
         </View>
-        <Text style={styles.stepTitle}>{title}</Text>
-        {done ? <Icon name="checkmark" size={20} color={theme.colors.lime} /> : null}
+        <Text accessibilityRole="header" style={styles.stepTitle}>{title}</Text>
       </View>
       {children}
     </View>
@@ -95,24 +118,33 @@ export default function FanContestScreen() {
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam) ?? "";
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const hasAccess = useRequireAccess();
   const [contestState, setContestState] = useState<ContestState>({ kind: "loading" });
+  const [videoList, setVideoList] = useState<VideoList>({ kind: "loading" });
+  const [listVersion, setListVersion] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showFallback, setShowFallback] = useState(false);
   const [postUrl, setPostUrl] = useState("");
-  const [postError, setPostError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<{ method: EntryMethod; message: string } | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState<EntryMethod | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [source, setSource] = useState<string | null>(null);
+  const [source, setSource] = useState<DataSource | null>(null);
   const focused = useRef(false);
   const mounted = useRef(false);
-  const loadInFlight = useRef(false);
+  const clipRequest = useRef(0);
   const submitInFlight = useRef(false);
   const connectInFlight = useRef(false);
   const accessRedirected = useRef(false);
-  const currentEntry = useRef<CampaignEntry | null>(null);
+  const previousContest = useRef<ReadyContest | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openedKit = token ? recallKit(token) : null;
   const campaign = openedKit?.kit.campaign ?? null;
+  const accountName = contestState.kind === "ready" && !contestState.entry
+    ? contestState.tiktok?.display_name
+    : undefined;
 
   useEffect(() => {
     mounted.current = true;
@@ -123,6 +155,23 @@ export default function FanContestScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    if (contestState.kind !== "ready") return;
+    const previous = previousContest.current;
+    previousContest.current = contestState;
+    if (!previous) return;
+
+    const { entry, tiktok } = contestState;
+    if (tiktok && previous.tiktok?.display_name !== tiktok.display_name) {
+      AccessibilityInfo.announceForAccessibility("Cont TikTok conectat.");
+    }
+    if (entry && previous.entry?.status !== entry.status) {
+      AccessibilityInfo.announceForAccessibility(statusLabel(entry.status));
+    } else if (entry?.metrics && previous.entry?.metrics?.measured_at !== entry.metrics.measured_at) {
+      AccessibilityInfo.announceForAccessibility("Cifrele înscrierii au fost actualizate.");
+    }
+  }, [contestState]);
+
   const redirectForAccess = useCallback(() => {
     if (accessRedirected.current) return;
     accessRedirected.current = true;
@@ -131,132 +180,160 @@ export default function FanContestScreen() {
       .then(() => router.replace({ pathname: "/acces", params: { motiv: "respins" } }));
   }, [router]);
 
-  const refreshEntry = useCallback(async (showLoading = false): Promise<CampaignEntry | null> => {
-    if (loadInFlight.current || !mounted.current) return currentEntry.current;
+  const refreshClip = useCallback(async ({ showLoading = false, disconnected = false } = {}) => {
+    if (!mounted.current) return;
     if (!Number.isSafeInteger(clipId) || clipId < 1) {
       setContestState({ kind: "error", message: "Nu pot deschide înscrierea. Încearcă din nou." });
-      return null;
+      return;
     }
-    loadInFlight.current = true;
-    if (showLoading && currentEntry.current === null) setContestState({ kind: "loading" });
+
+    const requestId = ++clipRequest.current;
+    if (showLoading) setContestState((state) => state.kind === "ready" ? state : { kind: "loading" });
     try {
       const fanKey = await getFanKey();
-      const response: FanClipResponse = await api.fanClip(clipId, fanKey);
-      if (!mounted.current) return null;
-      if (response.status === "eroare") {
-        setContestState({ kind: "error", message: response.message });
-        return null;
+      const response = await api.fanClip(clipId, fanKey);
+      if (!mounted.current || requestId !== clipRequest.current) return;
+      if (response.status === "gata") {
+        const tiktok = disconnected ? null : response.tiktok ?? null;
+        setContestState({ kind: "ready", tiktok, entry: response.entry ?? null });
+        if (tiktok) setConnectionError(null);
+      } else if (!disconnected) {
+        setContestState({
+          kind: "error",
+          message: response.status === "eroare" ? response.message : "Clipul nu e încă gata. Încearcă din nou.",
+        });
       }
-      if (response.status !== "gata") {
-        setContestState({ kind: "error", message: "Clipul nu e încă gata. Încearcă din nou." });
-        return null;
-      }
-      const entry = response.entry ?? null;
-      const previous = currentEntry.current;
-      currentEntry.current = entry;
-      setContestState({ kind: "ready", entry });
-      if (previous && entry) {
-        if (previous.status !== entry.status) {
-          AccessibilityInfo.announceForAccessibility(statusLabel(entry.status));
-        } else if (previous.tiktok_connected !== entry.tiktok_connected) {
-          AccessibilityInfo.announceForAccessibility("Cont TikTok conectat.");
-        } else if (previous.metrics?.measured_at !== entry.metrics?.measured_at) {
-          AccessibilityInfo.announceForAccessibility("Cifrele înscrierii au fost actualizate.");
-        }
-      }
-      return entry;
     } catch (error: unknown) {
-      if (!mounted.current) return null;
-      if (isAccessError(error)) {
-        redirectForAccess();
-        return null;
-      }
-      setContestState({ kind: "error", message: displayError(error) });
-      return null;
-    } finally {
-      loadInFlight.current = false;
+      if (!mounted.current || requestId !== clipRequest.current) return;
+      if (isAccessError(error)) redirectForAccess();
+      else if (!disconnected) setContestState({ kind: "error", message: displayError(error) });
     }
   }, [clipId, redirectForAccess]);
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasAccess) return;
       focused.current = true;
-      void refreshEntry(true);
+      if (!connectInFlight.current) void refreshClip({ showLoading: true });
       return () => { focused.current = false; };
-    }, [refreshEntry]),
+    }, [hasAccess, refreshClip]),
   );
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
-      if (focused.current && nextState === "active") void refreshEntry();
+      if (focused.current && nextState === "active" && !connectInFlight.current) void refreshClip();
     });
     return () => subscription.remove();
-  }, [refreshEntry]);
+  }, [refreshClip]);
 
-  const copyHashtag = useCallback(async () => {
+  const handleMissingAccount = useCallback((error: ApiRequestError) => {
+    setConnectionError(error.message);
+    setSubmissionError(null);
+    setContestState((state) => state.kind === "ready" ? { ...state, tiktok: null } : state);
+    void refreshClip({ disconnected: true });
+  }, [refreshClip]);
+
+  useEffect(() => {
+    if (accountName === undefined) {
+      setVideoList({ kind: "loading" });
+      setSelectedId(null);
+      setShowFallback(false);
+      setPostUrl("");
+      return;
+    }
+
+    let active = true;
+    setVideoList({ kind: "loading" });
+    void (async () => {
+      try {
+        const fanKey = await getFanKey();
+        const { videos } = await api.tiktokVideos(clipId, fanKey);
+        if (!active) return;
+        setSelectedId((id) => {
+          if (videos.some((video) => video.id === id)) return id;
+          return videos.find((video) => video.suggested)?.id ?? null;
+        });
+        setVideoList({ kind: "ready", videos });
+      } catch (error: unknown) {
+        if (!active) return;
+        if (error instanceof ApiRequestError && error.status === 409) handleMissingAccount(error);
+        else if (isAccessError(error)) redirectForAccess();
+        else setVideoList({ kind: "error", message: videoListError(error) });
+      }
+    })();
+    return () => { active = false; };
+  }, [accountName, clipId, handleMissingAccount, listVersion, redirectForAccess]);
+
+  const reloadVideos = () => {
+    setSubmissionError(null);
+    setListVersion((version) => version + 1);
+  };
+
+  const copyHashtag = async () => {
     if (!campaign) return;
     await Clipboard.setStringAsync(campaign.hashtag);
+    if (!mounted.current) return;
     setCopied(true);
     AccessibilityInfo.announceForAccessibility(`${campaign.hashtag} a fost copiat.`);
     haptics.tap();
     if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(false), 2_000);
-  }, [campaign]);
+  };
 
-  const submitEntry = useCallback(async () => {
-    if (submitInFlight.current || isSubmitting) return;
-    const cleanUrl = postUrl.trim();
-    if (!isHttpsUrl(cleanUrl)) {
-      setPostError("Lipește linkul complet al postării.");
-      return;
-    }
-    setPostError(null);
+  const submitEntry = async (body: CampaignEntryRequest) => {
+    if (submitInFlight.current || contestState.kind !== "ready" || !contestState.tiktok) return;
+    const { tiktok } = contestState;
+    const method = "video_id" in body ? "video_id" : "post_url";
+    setSubmissionError(null);
     submitInFlight.current = true;
-    setIsSubmitting(true);
+    setSubmitting(method);
     try {
       const fanKey = await getFanKey();
-      const entry = await api.submitEntry(clipId, fanKey, cleanUrl);
+      const entry = await api.submitEntry(clipId, fanKey, body);
       if (!mounted.current) return;
-      currentEntry.current = entry;
-      setContestState({ kind: "ready", entry });
-      setPostError(null);
-      AccessibilityInfo.announceForAccessibility(statusLabel(entry.status));
+      clipRequest.current += 1;
+      setContestState((state) => ({ kind: "ready", tiktok: state.kind === "ready" ? state.tiktok : tiktok, entry }));
       haptics.success();
     } catch (error: unknown) {
       if (!mounted.current) return;
-      if (isAccessError(error)) redirectForAccess();
-      else setPostError(displayError(error));
+      if (error instanceof ApiRequestError && error.status === 409) handleMissingAccount(error);
+      else if (isAccessError(error)) redirectForAccess();
+      else setSubmissionError({ method, message: displayError(error) });
     } finally {
       submitInFlight.current = false;
-      if (mounted.current) setIsSubmitting(false);
+      if (mounted.current) setSubmitting(null);
     }
-  }, [clipId, isSubmitting, postUrl, redirectForAccess]);
+  };
 
-  const connectTikTok = useCallback(async () => {
-    if (connectInFlight.current || isConnecting || !currentEntry.current) return;
+  const submitFallback = () => {
+    if (submitInFlight.current) return;
+    if (isHttpsUrl(postUrl)) {
+      void submitEntry({ post_url: postUrl.trim() });
+    } else {
+      setSubmissionError({ method: "post_url", message: "Lipește linkul complet al postării." });
+    }
+  };
+
+  const connectTikTok = async () => {
+    if (connectInFlight.current) return;
     connectInFlight.current = true;
     setIsConnecting(true);
-    setPostError(null);
+    setConnectionError(null);
     try {
       const fanKey = await getFanKey();
-      const response = await api.tiktokConnect(clipId, fanKey);
-      if (response.url) {
-        try {
-          await WebBrowser.openAuthSessionAsync(response.url, "seed://tiktok-conectat");
-        } catch (error: unknown) {
-          setPostError(displayError(error));
-        }
-      }
-      await refreshEntry();
+      const { url } = await api.tiktokConnect(clipId, fanKey);
+      if (url) await WebBrowser.openAuthSessionAsync(url, "seed://tiktok-conectat");
     } catch (error: unknown) {
-      if (isAccessError(error)) redirectForAccess();
-      else setPostError(displayError(error));
-      await refreshEntry();
+      if (mounted.current) {
+        if (isAccessError(error)) redirectForAccess();
+        else setConnectionError(displayError(error));
+      }
     } finally {
+      if (!accessRedirected.current) await refreshClip();
       connectInFlight.current = false;
       if (mounted.current) setIsConnecting(false);
     }
-  }, [clipId, isConnecting, redirectForAccess, refreshEntry]);
+  };
 
   if (!hasAccess) {
     return (
@@ -267,11 +344,11 @@ export default function FanContestScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={styles.screen} edges={["right", "left"]}>
       <KeyboardAvoidingView style={styles.keyboardAvoidingView} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + theme.spacing.lg }]}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -291,7 +368,7 @@ export default function FanContestScreen() {
             <StateView
               kind="error"
               message={contestState.message}
-              onRetry={() => void refreshEntry(true)}
+              onRetry={() => void refreshClip({ showLoading: true })}
               retryAccessibilityLabel="Încearcă din nou încărcarea înscrierii și a cifrelor TikTok."
             />
           ) : (
@@ -311,68 +388,192 @@ export default function FanContestScreen() {
                 ) : null}
               </StepCard>
 
-              <StepCard number={2} title="Înscrie postarea" done={contestState.entry !== null}>
-                {contestState.entry ? (
-                  <EntryDetails entry={contestState.entry} />
+              <StepCard number={2} title="Conectează TikTok" done={contestState.tiktok !== null}>
+                <Text style={styles.bodyText}>Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri).</Text>
+                <Text style={styles.bodyText}>La finalul evenimentului ștergem contul conectat și înscrierea.</Text>
+                {contestState.tiktok ? (
+                  <Text style={styles.connectedText}>Cont conectat: {contestState.tiktok.display_name}</Text>
                 ) : (
                   <>
-                    <TextInput
-                      accessibilityLabel="Linkul postării tale de pe TikTok."
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="off"
-                      keyboardType="url"
-                      onBlur={() => {
-                        if (postUrl.trim() && !isHttpsUrl(postUrl)) setPostError("Lipește linkul complet al postării.");
-                      }}
-                      onChangeText={(value) => {
-                        setPostUrl(value);
-                        if (postError) setPostError(null);
-                      }}
-                      onSubmitEditing={() => void submitEntry()}
-                      placeholder="Lipește linkul postării"
-                      placeholderTextColor={theme.colors.muted}
-                      returnKeyType="done"
-                      style={styles.input}
-                      value={postUrl}
-                    />
-                    <Text style={styles.bodyText}>Linkul postării tale, cu numele contului, ajunge la organizatorul concursului.</Text>
-                    {postError ? <Text accessibilityRole="alert" style={styles.errorText}>{postError}</Text> : null}
+                    {connectionError ? <Text accessibilityRole="alert" style={styles.errorText}>{connectionError}</Text> : null}
                     <Button
-                      accessibilityLabel={isSubmitting ? "Înscriu postarea ta de pe TikTok." : "Înscrie postarea ta de pe TikTok la concurs."}
+                      accessibilityLabel={isConnecting ? "Deschid TikTok ca să conectezi contul tău." : "Conectează contul tău TikTok pentru a înscrie o postare la concurs."}
                       color="pink"
-                      disabled={!isHttpsUrl(postUrl) || isSubmitting}
-                      label={isSubmitting ? "Înscriu postarea…" : "Înscrie postarea"}
-                      onPress={() => void submitEntry()}
+                      disabled={isConnecting}
+                      label={isConnecting ? "Deschid TikTok…" : "Conectează TikTok"}
+                      onPress={() => void connectTikTok()}
                       variant="filled"
                     />
                   </>
                 )}
               </StepCard>
 
-              <StepCard number={3} title="Conectează TikTok" done={contestState.entry?.tiktok_connected ?? false}>
-                <Text style={styles.bodyText}>Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri).</Text>
-                <Text style={styles.bodyText}>La finalul evenimentului ștergem contul conectat și înscrierea.</Text>
-                {contestState.entry?.tiktok_connected ? (
-                  <Text style={styles.connectedText}>Cont TikTok conectat</Text>
+              <StepCard number={3} title="Alege postarea" done={contestState.entry !== null}>
+                {contestState.entry ? (
+                  <>
+                    <EntryDetails entry={contestState.entry} />
+                    <MetricsBlock entry={contestState.entry} source={source} onRefresh={() => void refreshClip()} />
+                  </>
+                ) : !contestState.tiktok ? (
+                  <Text style={styles.bodyText}>Conectează întâi contul TikTok.</Text>
                 ) : (
-                  <Button
-                    accessibilityLabel={isConnecting ? "Conectez contul tău TikTok." : "Conectează contul tău TikTok pentru a citi cifrele postării înscrise."}
-                    color="pink"
-                    disabled={!contestState.entry || isConnecting}
-                    label={isConnecting ? "Conectez TikTok…" : "Conectează TikTok"}
-                    onPress={() => void connectTikTok()}
-                    variant="filled"
-                  />
+                  <>
+                    {videoList.kind === "loading" ? (
+                      <StateView kind="loading" label="Caut postările tale…" loadingColor={theme.colors.pink} />
+                    ) : videoList.kind === "error" ? (
+                      <StateView
+                        kind="error"
+                        message={videoList.message}
+                        onRetry={reloadVideos}
+                        retryAccessibilityLabel="Încearcă din nou să încarci postările tale de pe TikTok."
+                      />
+                    ) : (
+                      <>
+                        {videoList.videos.length > 0 ? (
+                          <>
+                            {videoList.videos.map((video) => (
+                              <VideoRow
+                                key={video.id}
+                                video={video}
+                                selected={selectedId === video.id}
+                                showFixtureTag={source === "fixtures" && typeof video.views === "number" && Number.isFinite(video.views)}
+                                disabled={submitting !== null}
+                                onPress={() => {
+                                  setSelectedId(video.id);
+                                  setSubmissionError(null);
+                                }}
+                              />
+                            ))}
+                            <EntryButton
+                              disabled={selectedId === null || submitting !== null}
+                              sending={submitting === "video_id"}
+                              error={submissionError?.method === "video_id" ? submissionError.message : null}
+                              onPress={() => {
+                                if (selectedId !== null) void submitEntry({ video_id: selectedId });
+                              }}
+                            />
+                            <Text style={styles.bodyText}>Postarea ta, cu numele contului, ajunge la organizatorul concursului.</Text>
+                          </>
+                        ) : (
+                          <Text style={styles.bodyText}>Nu găsesc postări pe contul tău. Postează clipul pe TikTok, apoi actualizează lista.</Text>
+                        )}
+                        <Button
+                          accessibilityLabel="Actualizează lista postărilor tale de pe TikTok."
+                          disabled={submitting !== null}
+                          label="Actualizează lista"
+                          onPress={reloadVideos}
+                        />
+                        {!showFallback ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Lipește linkul postării de pe TikTok dacă nu apare în listă."
+                            accessibilityState={{ disabled: submitting !== null }}
+                            disabled={submitting !== null}
+                            onPress={() => setShowFallback(true)}
+                            style={styles.fallbackToggle}
+                          >
+                            <Text style={styles.fallbackToggleText}>Postarea nu apare? Lipește linkul</Text>
+                          </Pressable>
+                        ) : null}
+                      </>
+                    )}
+                    {showFallback ? (
+                      <View style={styles.fallbackForm}>
+                        <TextInput
+                          accessibilityLabel="Linkul postării tale de pe TikTok."
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          autoComplete="off"
+                          editable={submitting === null}
+                          keyboardType="url"
+                          onChangeText={(value) => {
+                            setPostUrl(value);
+                            if (submissionError?.method === "post_url") setSubmissionError(null);
+                          }}
+                          onSubmitEditing={submitFallback}
+                          placeholder="Lipește linkul postării"
+                          placeholderTextColor={theme.colors.muted}
+                          returnKeyType="done"
+                          style={styles.input}
+                          value={postUrl}
+                        />
+                        <Text style={styles.bodyText}>Postarea trebuie să fie de pe contul conectat.</Text>
+                        <EntryButton
+                          disabled={!isHttpsUrl(postUrl) || submitting !== null}
+                          sending={submitting === "post_url"}
+                          error={submissionError?.method === "post_url" ? submissionError.message : null}
+                          onPress={submitFallback}
+                        />
+                      </View>
+                    ) : null}
+                  </>
                 )}
-                {postError && contestState.entry ? <Text accessibilityRole="alert" style={styles.errorText}>{postError}</Text> : null}
-                {contestState.entry ? <MetricsBlock entry={contestState.entry} source={source} onRefresh={() => void refreshEntry()} /> : null}
               </StepCard>
             </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
+  );
+}
+
+function VideoRow({ video, selected, showFixtureTag, disabled, onPress }: {
+  video: TikTokVideo;
+  selected: boolean;
+  showFixtureTag: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const title = video.title?.trim() || "Fără descriere";
+  const meta = formatTikTokVideoMeta(video);
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.videoRow, selected && styles.selectedVideo, pressed && styles.pressed]}
+    >
+      {video.cover_image_url ? (
+        <Image accessible={false} contentFit="cover" source={{ uri: video.cover_image_url }} style={styles.videoCover} />
+      ) : (
+        <View style={styles.videoCover}>
+          <Icon name="play.rectangle" color={theme.colors.violet} />
+        </View>
+      )}
+      <View style={styles.videoText}>
+        <Text numberOfLines={2} style={styles.videoTitle}>{title}</Text>
+        {meta ? <Text style={styles.videoMeta}>{meta}</Text> : null}
+        {video.suggested || showFixtureTag ? (
+          <View style={styles.videoTags}>
+            {video.suggested ? <Text style={styles.tag}>Probabil clipul tău</Text> : null}
+            {showFixtureTag ? <Text style={styles.tag}>Date de probă</Text> : null}
+          </View>
+        ) : null}
+      </View>
+      <Icon name={selected ? "largecircle.fill.circle" : "circle"} color={selected ? theme.colors.pink : theme.colors.muted} />
+    </Pressable>
+  );
+}
+
+function EntryButton({ disabled, sending, error, onPress }: {
+  disabled: boolean;
+  sending: boolean;
+  error: string | null;
+  onPress: () => void;
+}) {
+  return (
+    <>
+      {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+      <Button
+        accessibilityLabel={sending ? "Înscriu postarea ta de pe TikTok." : "Înscrie postarea ta de pe TikTok la concurs."}
+        color="pink"
+        disabled={disabled}
+        label={sending ? "Înscriu postarea…" : "Înscrie postarea"}
+        onPress={onPress}
+        variant="filled"
+      />
+    </>
   );
 }
 
@@ -398,30 +599,45 @@ function EntryDetails({ entry }: { entry: CampaignEntry }) {
 
 function MetricsBlock({ entry, source, onRefresh }: {
   entry: CampaignEntry;
-  source: string | null;
+  source: DataSource | null;
   onRefresh: () => void;
 }) {
+  const { metrics } = entry;
   return (
     <View style={styles.metricsBlock}>
-      {entry.metrics ? (
+      {metrics ? (
         <>
           <View style={styles.metricsHeading}>
             <Text style={styles.metricsTitle}>Cifre din TikTok</Text>
-            {source === "fixtures" ? <Text style={styles.fixtureTag}>Date de probă</Text> : null}
+            {source === "fixtures" ? <Text style={styles.tag}>Date de probă</Text> : null}
           </View>
-          {formatTikTokMetrics(entry.metrics).map((metric) => <Text key={metric} style={styles.metricValue}>{metric}</Text>)}
-          <Text style={styles.readTime}>Citite din TikTok la {formatReadTime(entry.metrics.measured_at)}</Text>
+          <View style={styles.metricsRow}>
+            <MetricTile value={metrics.views} label="Vizualizări" featured />
+            <MetricTile value={metrics.likes} label="Like-uri" />
+          </View>
+          <View style={styles.metricsRow}>
+            <MetricTile value={metrics.comments} label="Comentarii" />
+            <MetricTile value={metrics.shares} label="Distribuiri" />
+          </View>
+          <Text style={styles.readTime}>Citite din TikTok la {formatReadTime(new Date(metrics.measured_at))}</Text>
         </>
       ) : (
         <Text style={styles.bodyText}>Vizualizări: nemăsurate</Text>
       )}
       <Button
         accessibilityLabel="Actualizează cifrele postării înscrise de pe TikTok."
-        color="neutral"
         label="Actualizează cifrele"
         onPress={onRefresh}
-        variant="toned"
       />
+    </View>
+  );
+}
+
+function MetricTile({ value, label, featured = false }: { value: number; label: string; featured?: boolean }) {
+  return (
+    <View style={[styles.metricTile, featured && styles.featuredTile]}>
+      <Text style={[styles.metricValue, featured && styles.featuredValue]}>{value.toLocaleString("ro-RO")}</Text>
+      <Text style={styles.metricLabel}>{label}</Text>
     </View>
   );
 }
@@ -433,7 +649,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
     gap: theme.spacing.md,
   },
   campaignHeader: {
@@ -455,11 +670,13 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
   },
   stepHeading: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
-  stepNumber: {
+  stepMarker: {
     width: 32,
     height: 32,
     alignItems: "center",
     justifyContent: "center",
+  },
+  stepNumber: {
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.colors.pink,
@@ -467,6 +684,33 @@ const styles = StyleSheet.create({
   stepNumberText: { color: theme.colors.pink, fontFamily: theme.fonts.titleSemi, fontSize: 16 },
   stepTitle: { flex: 1, color: theme.colors.text, fontFamily: theme.fonts.titleSemi, fontSize: 18, lineHeight: 24 },
   bodyText: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
+  videoRow: {
+    minHeight: 88,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.md,
+  },
+  selectedVideo: { borderColor: theme.colors.pink, backgroundColor: theme.colors.raised },
+  pressed: { opacity: 0.78 },
+  videoCover: {
+    width: 45,
+    aspectRatio: 9 / 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radii.sm,
+    backgroundColor: theme.colors.background,
+  },
+  videoText: { flex: 1, gap: theme.spacing.xs },
+  videoTitle: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
+  videoMeta: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 12, lineHeight: 17 },
+  videoTags: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs },
+  fallbackToggle: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  fallbackToggleText: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 14, textAlign: "center" },
+  fallbackForm: { gap: theme.spacing.sm },
   input: {
     minHeight: 52,
     borderWidth: 1,
@@ -482,17 +726,38 @@ const styles = StyleSheet.create({
   entryDetails: { gap: theme.spacing.sm },
   codeLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14 },
   entryCode: { color: theme.colors.pink, fontFamily: theme.fonts.title, fontSize: 34, lineHeight: 42 },
-  entryStatus: { color: theme.colors.pink, fontFamily: theme.fonts.body, fontSize: 14, fontWeight: "700" },
+  entryStatus: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 14, fontWeight: "700" },
   postPreview: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md, marginTop: theme.spacing.sm },
   thumbnail: { width: 72, height: 72, borderRadius: theme.radii.sm, backgroundColor: theme.colors.raised },
   postText: { flex: 1, gap: theme.spacing.xs },
   postAuthor: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 13, fontWeight: "700" },
   postTitle: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13, lineHeight: 18 },
-  connectedText: { minHeight: 44, color: theme.colors.lime, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700", textAlignVertical: "center" },
+  connectedText: { color: theme.colors.lime, fontFamily: theme.fonts.body, fontSize: 15, fontWeight: "700" },
   metricsBlock: { gap: theme.spacing.sm, marginTop: theme.spacing.sm, paddingTop: theme.spacing.md, borderTopWidth: 1, borderTopColor: theme.colors.border },
   metricsHeading: { minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm },
   metricsTitle: { color: theme.colors.text, fontFamily: theme.fonts.titleSemi, fontSize: 16 },
-  fixtureTag: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 11, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radii.pill, paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xs },
-  metricValue: { color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 21 },
+  tag: {
+    color: theme.colors.violet,
+    fontFamily: theme.fonts.body,
+    fontSize: 11,
+    borderWidth: 1,
+    borderColor: theme.colors.violet,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+  },
+  metricsRow: { flexDirection: "row", gap: theme.spacing.sm },
+  metricTile: {
+    flex: 1,
+    justifyContent: "center",
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.sm,
+    backgroundColor: theme.colors.raised,
+  },
+  featuredTile: { borderWidth: 1, borderColor: theme.colors.violet },
+  metricValue: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 22 },
+  featuredValue: { fontSize: 30 },
+  metricLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13 },
   readTime: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 12, lineHeight: 18 },
 });

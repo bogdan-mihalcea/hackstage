@@ -14,16 +14,19 @@ import {
   lotHalfRenderedFixture,
   pingFixture,
   songsFixture,
+  tiktokVideosFixture,
 } from "@/fixtures";
 import type {
   ApproveResponse,
   CampaignEntry,
+  CampaignEntryRequest,
   CorrectRequest,
   CorrectResponse,
   FanClipCreateRequest,
   FanClipCreateResponse,
   FanClipConsentResponse,
   FanClipResponse,
+  FanClipTikTokAccount,
   GenerateResponse,
   KitEntry,
   KitOpenResponse,
@@ -31,6 +34,7 @@ import type {
   PingResponse,
   SongsResponse,
   TikTokConnectResponse,
+  TikTokVideosResponse,
 } from "@/api/types";
 import { ApiRequestError, request, uploadFanClipFile } from "@/api/http";
 import { getSource } from "@/api/source";
@@ -39,7 +43,10 @@ import type { DemoAccess } from "@/api/access";
 const fixtureDelayMs = 300;
 let lotCalls = 0;
 let fanClipCalls = 0;
-let fixtureCampaignEntry: CampaignEntry | null = null;
+let fixtureContest: { tiktok: FanClipTikTokAccount | null; entry: CampaignEntry | null } = {
+  tiktok: null,
+  entry: null,
+};
 
 async function fixture<T>(value: T): Promise<T> {
   await new Promise<void>((resolve) => setTimeout(resolve, fixtureDelayMs));
@@ -149,7 +156,7 @@ export const api = {
         onProgress?.(step / 6);
       }
       fanClipCalls = 0;
-      fixtureCampaignEntry = null;
+      fixtureContest = { tiktok: null, entry: null };
       return fixture(fanClipCreateFixture);
     }
 
@@ -176,7 +183,7 @@ export const api = {
     if ((await getSource()) === "fixtures") {
       const base = fanClipCalls < 2 ? fanClipInProgressFixture : fanClipReadyFixture;
       fanClipCalls += 1;
-      return fixture({ ...base, entry: fixtureCampaignEntry ?? base.entry ?? null });
+      return fixture({ ...base, ...fixtureContest });
     }
     return request<FanClipResponse>(`/api/fan-clips/${id}`, { fanKey });
   },
@@ -194,29 +201,59 @@ export const api = {
     });
   },
 
-  async submitEntry(clipId: number, fanKey: string, postUrl: string): Promise<CampaignEntry> {
+  async submitEntry(clipId: number, fanKey: string, body: CampaignEntryRequest): Promise<CampaignEntry> {
     if ((await getSource()) === "fixtures") {
-      fixtureCampaignEntry = { ...fanEntryCreatedFixture, post_url: postUrl };
-      await fixture(fixtureCampaignEntry);
-      return fixtureCampaignEntry;
+      const session = fixtureContest;
+      if (!session.tiktok) {
+        throw new ApiRequestError("Conectează-ți contul TikTok ca să te înscrii.", "server", 409);
+      }
+      if (session.entry) return fixture(session.entry);
+      if ("video_id" in body) {
+        const video = tiktokVideosFixture.videos.find(({ id }) => id === body.video_id);
+        if (!video) {
+          throw new ApiRequestError("Postarea asta nu e de pe contul TikTok conectat.", "server", 422);
+        }
+        const { metrics } = fanEntryMeasuredFixture;
+        session.entry = {
+          ...fanEntryMeasuredFixture,
+          post_url: video.share_url,
+          post: { author: session.tiktok.display_name, title: video.title, thumbnail_url: video.cover_image_url },
+          metrics: metrics && { ...metrics, views: video.views, likes: video.likes },
+        };
+      } else {
+        session.entry = { ...fanEntryCreatedFixture, post_url: body.post_url };
+      }
+      return fixture(session.entry);
     }
     return request<CampaignEntry>(`/api/fan-clips/${clipId}/entry`, {
       method: "POST",
-      body: { post_url: postUrl },
+      body,
       fanKey,
     });
   },
 
   async tiktokConnect(clipId: number, fanKey: string): Promise<TikTokConnectResponse> {
     if ((await getSource()) === "fixtures") {
-      await fixtureDelay(1_000);
-      if (fixtureCampaignEntry) fixtureCampaignEntry = { ...fanEntryMeasuredFixture };
+      const session = fixtureContest;
+      await delay(1_000);
+      session.tiktok = { display_name: "@fan.de.proba" };
       return { url: null };
     }
     return request<TikTokConnectResponse>(`/api/fan-clips/${clipId}/tiktok/connect`, {
       method: "POST",
       fanKey,
     });
+  },
+
+  async tiktokVideos(clipId: number, fanKey: string): Promise<TikTokVideosResponse> {
+    if ((await getSource()) === "fixtures") {
+      if (!fixtureContest.tiktok) {
+        throw new ApiRequestError("Conectează-ți contul TikTok ca să te înscrii.", "server", 409);
+      }
+      return fixture(tiktokVideosFixture);
+    }
+    const { videos } = await request<TikTokVideosResponse>(`/api/fan-clips/${clipId}/tiktok/videos`, { fanKey });
+    return { videos: videos.map((video) => ({ ...video, id: String(video.id) })) };
   },
 
   async markSaved(clipId: number, fanKey: string): Promise<void> {
@@ -229,7 +266,3 @@ export const api = {
     await request<void>(`/api/k/${encodeURIComponent(token)}/share`, { method: "POST" });
   },
 };
-
-function fixtureDelay(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
