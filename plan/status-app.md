@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 11:25
+Actualizat: sâm. 12 dec., 11:35
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
@@ -10,7 +10,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript. `node_modules` instalat, `package-lock.json` în Git (10:45).
 - T2 · `app/src/api/types.ts` + 15 fixture-uri JSON în `app/src/fixtures/` (cele 5 scenarii din `plan/10`), pe `main` (61c646b). Verificat: JSON valid, `tsc` trece. Numele nefixate de `plan/03` sunt în `app/src/fixtures/README.md`, de confirmat cu W.
 - T1 · module native, permisiuni fără microfon (verificat în `Info.plist`), build de dezvoltare pe simulatorul „iPhone 18 Pro” (b0574c4, 55dd8d9). Build-ul pe telefonul fizic: nefăcut, lipsește certificatul de semnare.
-- T3 · accesul la demo, clientul API cu comutatorul „date de probă / server”, ecranul rolului cu ping, lista pieselor (eacc964, a268437, b3fe016), după consultul Astra. Verificat pe simulator, pe date de probă: acces → rol → piese → lot (provizoriu) → înapoi. Pe server: doar eroarea 404 afișată corect; 401 și ping-ul real sunt **neverificate** (serverul lui W nu răspundea la 11:15).
+- T3 · accesul la demo, clientul API cu comutatorul „date de probă / server”, ecranul rolului cu ping, lista pieselor (eacc964, a268437, b3fe016), după consultul Astra. Verificat pe simulator, pe date de probă: acces → rol → piese → lot (provizoriu) → înapoi. Pe serverul real (tunelul ngrok), verificat pe simulator la 11:30: parolă greșită → „Cod de acces greșit”; acces corect → ecranul rolului cu „Server: conectat · ora”.
 
 ## În lucru
 - T6 · ecranul lotului pe date de probă (carduri, stări, polling la 2 s, timpii lotului, „Aprobă”, „Generează alt lot”) — Luna, checkout comun, pornit 11:27, comite local fără push — `taskId`: `node:delegated-task:command%3Amcp%3Aaad1d298-9b9d-4a76-a566-80aa7a174f52%3Adelegate-task%3A534cc51b-dddc-4940-93d8-a4ac92b0d37c`
@@ -28,7 +28,7 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Forma rutei de probă de la W (calea și câmpurile), pentru T4.
 
 ## Buguri și riscuri cunoscute
-- 11:15 · Tunelul ngrok al lui W întoarce 404 (pagina ngrok), la fel `http://seed.test/api/ping`. De reverificat accesul real (401 → „Cod de acces greșit”, 200 → ecranul rolului) când serverul e sus.
+- De spus lui W: `GET /api/songs` nu există încă (404), iar mesajul de eroare vine în engleză („The route api/songs could not be found.”); contractul cere `message` în română, gata de afișat, și pentru 404/500.
 - iOS oferă „Save Password?” la ieșirea de pe ecranul de acces, chiar cu `textContentType` schimbat. Se închide cu „Not Now”; de tastat accesul înainte de oglindire.
 - Fixture-urile au adrese media pe `seed.example`: în modul „date de probă” posterele și clipurile nu se pot încărca.
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
