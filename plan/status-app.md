@@ -1,12 +1,13 @@
 # Status · pista `app/` (M)
 
-Actualizat: sâm. 12 dec., 14:20
+Actualizat: sâm. 12 dec., 15:05
 
 ## Blocul curent
 **10:00–10:45 · Scheletul și contractul** → urmează **10:45–13:30 · Primul clip și probele telefoanelor**.
 Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și arată `/api/ping`, trecând de parolă) · **12:30** (un MP4 de pe server se redă în aplicație) · **13:30** (decizia de cameră și rolurile).
 
 ## Făcut
+- MW2 · randarea clipului fanului (a004171, pe `main`): filmarea de pe telefon → MP4 1080x1920, 30 fps, H.264, cu fragmentul piesei, versurile pe rând (GD + PNG, fiindcă FFmpeg-ul local n-are `drawtext`), eticheta AI vizibilă și în metadate, poster; ~1,4 s pentru 5 s. Fontul Bricolage (variabil) cu OFL în `web/resources/fonts/`. Verificat de mine: 17 teste trec; cadrul extras are diacriticele și eticheta în zona sigură.
 - MW1 · nucleul kitului pe server (b02bb1a, pe `main`): `kits` (copia fixă, cu fragmentul tăiat și normalizat, plus clipul și posterul aprobate copiate în kit), `kit_opens`, schema `fan_clips`, `IssueKit::run`, `POST /api/k/{token}/open` (cheile din fixture + `campaign`), audio/clip/poster cu `Range`, `php artisan seed:demo-kit` (token `demoKit001`). Verificat de mine: 11 teste trec; open prin https://seed.test are cheile fixture-ului; `Range` → 206.
 - Site local pe Mac-ul lui M: https://seed.test (Yerd, din checkout-ul comun, SQLite), 15:20.
 - `app/` creat din șablonul public `create-expo-app` (default): Expo SDK 58.1, React Native 0.88, Expo Router, TypeScript. `node_modules` instalat, `package-lock.json` în Git (10:45).
@@ -31,19 +32,15 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - T17 · patru variante de iconiță generate cu unealta de imagini din Codex, pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nepuse pe `main`: `app/assets/brand/candidates/ai-{a,b,c,d}.png`, planșa `contact-sheet.png`, `README.md` cu prompturile. Iconița actuală e neschimbată. M a lăsat alegerea la orchestrator: rămâne iconița vectorială (vezi deciziile); variantele generate rămân doar pe ramură.
 
 ## În lucru
-- MW4 · campaniile cu premii și pagina organizatorului (`/campaigns`, `/campaigns/{id}`), `campaign` în `open`, `POST /api/fan-clips/{id}/entry`, comanda `seed:demo-campaign` — Luna, checkout-ul comun, pornit 15:30 — `taskId`: `node:delegated-task:command%3Amcp%3A0eedc069-7f1a-45ca-abee-d4eb442bb074%3Adelegate-task%3A049a011a-5dab-4612-ab27-3695d41eeb94`
-- MW2 · randarea clipului fanului (FFmpeg: rotație, HDR → SDR, 30 fps, 1080x1920, fragmentul, versurile pe rând, eticheta AI, poster) și fontul Bricolage cu OFL în `web/resources/fonts/` — Luna, worktree, pornit 14:55 — `taskId`: `node:delegated-task:command%3Amcp%3Ae5b17a3a-25aa-4bfd-9217-99bc691cfb3b%3Adelegate-task%3A46c850df-936c-4ac5-a8eb-6e9ede55a2b3`
-- Două sarcini pe aplicație, pornite înainte de 14:20, încă active la 14:55: textele copywriterului (worktree `t3/apply-app-copy-deck`) și ecranele artistului refăcute nativ (worktree `t3/rebuild-artist-screens-native`).
-- T17 · variantele de iconiță sunt gata pe ramura `t3/ai-generated-app-icon-candidates` (65b5b4a), nemutate pe `main`; așteaptă alegerea lui M.
+- (se completează cu `taskId` la pornire) MW3 · primirea filmării și MW4 · campaniile cu oEmbed, pornite ~15:10.
 
 ## Urmează (în ordine)
 1. MW3 · `POST /api/k/{token}/fan-clips` (cu `request_id`), jobul RenderFanClip pe coada `priority`, `GET /api/fan-clips/{id}` cu adrese semnate legate de cheia de fan, `consent`, `saved`, `share`; testul „telefonul B nu vede clipul lui A”.
-2. Aplicația pe serverul local al lui M (`seed:demo-kit`): tot drumul fanului pe server, pe simulator.
-3. MW4 · campaniile: tabelele, `campaign` în `open`, `entry` pe clip, `POST /api/fan-clips/{id}/entry`, pagina organizatorului `/campaigns/{id}` cu drumul prin kit, validarea și tragerea la sorți.
-4. MW5 · invitația din browser `/k/{token}` (încărcarea unui fișier, descărcarea, acordul, campania deasupra).
-5. A1 · în aplicație: premiul pe invitație și „Intră în concurs” cu codul, după „Clipul tău e gata”.
-6. Legătura cu W: `IssueKit` chemat la aprobare; apoi demo-ul cap-coadă pe serverul lui W.
-7. Build-ul Release pentru demo, pe ambele iPhone-uri.
+2. MW4 · campaniile (`plan/03`, „Campaniile cu premii și vizualizările din TikTok”): tabelele, `campaign` în `open`, înscrierea cu link verificat prin oEmbed și codul de concurs, pagina organizatorului cu clasamentul și drumul prin kit. Reia patch-urile campaniilor anulate.
+3. MW5 · „Conectează TikTok” (Login Kit, `video.list`) și citirea vizualizărilor, imediat ce există aplicația TikTok for Developers (sandbox) și cheile pe server.
+4. Aplicația (orchestratorul din thread-ul „Planificarea Aplicației Mobile”): ecranul „Intră în concurs” cu „Conectează TikTok”; aplicația pe serverul real la drumul fanului.
+5. MW6 · invitația din browser `/k/{token}` (prototipul de predare, fără APK).
+6. Legătura cu W: `IssueKit` chemat la aprobare; demo-ul cap-coadă pe serverul lui W.
 
 ## Ce aștept de la oameni
 - De la M, pe telefon: Setări → General → VPN & Device Management → „Trust”; apoi Seed deschis pe aceeași rețea cu laptopul.
@@ -67,6 +64,10 @@ Următoarele controale: **12:00** (aplicația pornește pe ambele telefoane și 
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 15:00 · **Direcția reală (M a confirmat):** campanii cu premii, măsurate prin TikTok. Fanul postează clipul pe TikTok, își conectează contul (Login Kit, `video.list`, sandbox cu conturile echipei) și înscrie postarea; Seed citește vizualizările și like-urile reale; câștigă clipurile cele mai văzute. oEmbed-ul public verifică postarea și fără login. Contractul e în `plan/03`; pitch-ul în `plan/08`.
+- 14:58 · Renunțat la QR-ul de final din clip și la arborele de generații: lui M nu i-a plăcut; preferă audiența măsurată prin API-ul TikTok.
+- 14:50 · Campaniile cu validare manuală au fost anulate (MW4 oprit); munca e păstrată ca patch-uri și se reia în varianta cu TikTok.
+- 15:00 · Orele notate în acest fișier între 14:50 și 15:30 de pista `web/` erau estimate și înaintea ceasului real cu ~20–40 min; MW1 și MW2 au pornit la ~14:32.
 - 14:50 · **Poziționarea (M mi-a lăsat decizia):** Seed răspunde provocării „Jackpot” de pe hackstage.ai („Automated content for artists”: clipuri UGC făcute automat pentru TikTok și Instagram). Juriul notează Impact 30%, Funcționalitate 25%, Originalitate 20%, Aplicabilitate 15% și Prezentare 10%, deci pitch-ul are nevoie de folosirea reală, nu doar de demo.
 - 14:50 · **Scenariul real (ideea lui M):** campanii cu premii în aplicația unui festival, pe pagina fiecărui artist din line-up. Fanul își face clipul cu Seed, îl postează și intră în concurs pentru bilete sau vouchere. În pitch, NIBIRU / Beach, Please! sunt pomenite doar verbal, ca exemplu de scenariu; în produs partenerul e fictiv („Festival demo”), fără nume sau logo real și fără parteneriat declarat.
 - 14:50 · **Serverul se împarte la token:** W păstrează partea artistului; M preia kitul, clipurile fanilor, invitația din browser, campaniile și rezultatul (`plan/03`, „Împărțirea serverului”). De ce: W n-are încă motorul, iar aplicația e gata pe date de probă. Mesajul i-a fost dat lui W prin M.

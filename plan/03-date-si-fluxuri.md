@@ -291,29 +291,40 @@ Hotărâtă de M, cu mandat de la echipă: aplicația e gata pe date de probă, 
 - **Clipul fanului folosește întâi un compozitor simplu al lui M:** filmarea normalizată, fragmentul, versurile pe rând și eticheta AI, cu aceeași ieșire ca în [05](05-video.md). Trece pe motorul lui W (planul cu un singur cadru) când motorul există, dacă rămâne timp.
 - Până există aprobarea lui W, comanda `php artisan seed:demo-kit` face un kit de probă, cu audio sintetic și versurile fixture-ului, ca aplicația să meargă pe server la drumul fanului.
 
-## Campaniile cu premii (pista M, de la sâmbătă, 14:45)
+## Campaniile cu premii și vizualizările din TikTok (pista M; direcția hotărâtă sâmbătă, ~15:15)
 
-**Pentru ce:** un partener (festivalul, casa de discuri sau un brand) pune o campanie peste un kit aprobat: „Fă-ți clipul pe piesa X, postează-l și poți câștiga …”. În produs, campania apare pe pagina artistului din aplicația partenerului, ca link sau webview spre kit. În demo, partenerul e fictiv („Festival demo”), fără numele sau logoul unui festival real.
+**Pentru ce:** un partener (festivalul, casa de discuri sau un brand) pune un premiu peste un kit aprobat: „Fă-ți clipul pe piesa X, postează-l pe TikTok și câștigi …”. Fanul își conectează contul TikTok o dată, își înscrie postarea, iar Seed citește vizualizările și like-urile reale prin API-ul TikTok. Câștigă clipurile cele mai văzute. În produs, campania stă pe pagina artistului din aplicația partenerului (exemplul din pitch: o aplicație de festival ca a NIBIRU, pomenită doar verbal). În demo, partenerul e fictiv („Festival demo”), fără numele sau logoul unui festival real.
+
+**Ce oferă TikTok (verificat sâmbătă):**
+
+- **oEmbed** (`https://www.tiktok.com/oembed?url=…`), public, fără cheie: autorul, descrierea și miniatura postării. Fără vizualizări. Îl folosim ca să verificăm că postarea există și că descrierea are hashtag-ul campaniei.
+- **Login Kit + Display API**: după login, `POST https://open.tiktokapis.com/v2/video/query/` cu permisiunea `video.list` dă `view_count`, `like_count`, `comment_count` și `share_count`, dar doar pentru videoclipurile contului conectat (cel mult 20 de ID-uri pe cerere). Permisiuni: `user.info.basic,video.list`.
+- **Sandbox:** fără aprobarea TikTok, cel mult 10 conturi de test, adăugate de noi (conturile echipei). Pentru fani reali e nevoie de aprobarea aplicației; durata nu e publicată. În pitch, asta e pasul următor.
+- **Nu folosim** servicii de scraping (încalcă regulile TikTok) și nici postarea directă prin API (fără audit, postările ies doar private). Fanul postează din foaia de distribuire iOS. Instagram rămâne pentru mai târziu.
 
 **Tabelele:**
 
 - `campaigns`: `kit_id`, `partner_name`, `title`, `reward` (de exemplu „2 abonamente de 3 zile”), `rules` (scurt), `hashtag`, `ends_at`, `winners_count`, `status` (`activa` | `inchisa`).
-- `campaign_entries`: `campaign_id`, `fan_clip_id` (unic), `post_url` (linkul postării de pe TikTok sau Instagram), `platform` (`tiktok` | `instagram` | `alta`), `code` (codul de concurs al fanului, de forma `7KQ-4P2`), `status` (`trimisa` | `valida` | `respinsa` | `castigatoare`), `reviewed_at`.
-- **Fără cont și fără date de contact.** Fanul primește codul în aplicație și îl arată ca să-și ridice premiul. Linkul postării conține numele contului, deci se trimite doar la înscriere, cu textul: „Linkul postării tale, cu numele contului, ajunge la organizatorul concursului.” La finalul evenimentului îl ștergem, împreună cu celelalte date ale fanilor.
-- **Nu declarăm postări verificate automat.** Organizatorul deschide linkul și validează înscrierea de mână. Previzualizarea prin oEmbed e opțională.
+- `campaign_entries`: `campaign_id`, `fan_clip_id` (unic), `post_url`, `platform` (`tiktok` | `instagram` | `alta`), `video_id` (ID-ul TikTok din link), `code` (codul de concurs, de forma `7KQ-4P2`), `status` (`trimisa` | `verificata` | `respinsa` | `castigatoare`), `post_author`, `post_title`, `post_thumbnail_url` (din oEmbed), `tiktok_account_id`, `views`, `likes`, `comments`, `shares`, `metrics_at`, `note`.
+- `tiktok_accounts`: `key_hash` (cheia de fan care l-a conectat), `open_id`, `display_name`, `access_token` și `refresh_token` (criptate), `expires_at`, `refresh_expires_at`, `scopes`.
+- **Datele fanului:** contul TikTok se conectează doar cu acordul lui, cu textul: „Seed citește doar numele contului și cifrele postării înscrise (vizualizări, like-uri, comentarii, distribuiri).” Nu cerem email sau telefon; premiul se ridică cu codul de concurs. La finalul evenimentului ștergem conturile conectate și înscrierile, împreună cu celelalte date ale fanilor.
+- **Cifrele:** apar doar cele citite din API, cu ora citirii. Fără cont conectat, înscrierea arată „vizualizări: nemăsurate”, nu zero și nu o estimare.
 
 **API-ul (adăugat; rutele existente nu se schimbă):**
 
 - `open` întoarce în plus `campaign`: `null` sau `{ id, partner_name, title, reward, rules, hashtag, ends_at, entry_open }`.
-- `GET /api/fan-clips/{id}` întoarce în plus `entry`: `null` sau `{ code, status }`.
-- `POST /api/fan-clips/{id}/entry`, cu `X-Fan-Key` și `{ post_url }` → `{ code, status, campaign_id }`. Fiecare clip are o singură înscriere; trimisă din nou, întoarce aceeași înscriere și poate schimba linkul doar cât e `trimisa`.
-- Nivelul 2 din tabelul de mai sus devine nivelul 1 pentru M: `POST /api/fan-clips/{id}/saved` (salvarea în galerie se numără ca descărcare) și `POST /api/k/{token}/share`.
+- `POST /api/fan-clips/{id}/entry`, cu `X-Fan-Key` și `{ post_url }` → `entry`. Clipul trebuie să fie al cheii și `gata`, iar campania activă. Fiecare clip are o singură înscriere; trimisă din nou, întoarce aceeași înscriere.
+- `GET /api/fan-clips/{id}` întoarce în plus `entry`: `null` sau `{ code, status, post_url, post: { author, title, thumbnail_url }, metrics: null | { views, likes, comments, shares, measured_at }, tiktok_connected }`.
+- `POST /api/fan-clips/{id}/tiktok/connect` → `{ url }`: o adresă semnată, valabilă 10 minute, pe care aplicația o deschide în browser. Adresa duce la login-ul TikTok, iar întoarcerea (`/tiktok/callback`) leagă contul de cheia de fan și se termină pe o pagină „Contul TikTok e conectat. Te poți întoarce în Seed.”, cu legătura `seed://tiktok-conectat`.
+- Cifrele se recitesc din TikTok la înscriere, la deschiderea paginii organizatorului (cel mult o dată pe minut pe înscriere) și cu comanda `php artisan campaigns:refresh-metrics`.
+- Nivelul 2 din tabelul API devine nivelul 1 pentru M: `POST /api/fan-clips/{id}/saved` și `POST /api/k/{token}/share`.
 
 **Web (pentru echipă, în spatele accesului la demo):**
 
-- `GET /campaigns/{id}`: pagina organizatorului. Arată premiul, termenul și drumul prin kit cu cifre măsurate: Deschideri (din care scanări) → Filmări trimise → Clipuri gata → Salvate → Înscrieri → Validate → Câștigători. Lista înscrierilor are posterul clipului (doar cu acordul de afișare; altfel „Clip privat”), linkul postării și butoanele Validează, Respinge și Câștigător. Butonul „Trage la sorți” alege dintre înscrierile validate.
-- `POST /kits/{token}/campaign`: creează campania unui kit.
-- `/k/{token}` (invitația din browser) arată campania deasupra kitului.
+- `GET /campaigns` și `POST /kits/{token}/campaign`: lista și pornirea unei campanii.
+- `GET /campaigns/{id}`: pagina organizatorului, pentru proiector. Are premiul și termenul, totalul vizualizărilor măsurate, clasamentul înscrierilor după vizualizări (miniatura postării, autorul, vizualizări, like-uri, ora citirii) și drumul prin kit: Deschideri (din care scanări) → Filmări trimise → Clipuri gata → Salvate → Înscrieri → Cu cifre din TikTok. Butoanele: Respinge, „Alege câștigătorii” (primele `winners_count` după vizualizări) și „Închide campania”. Se reîmprospătează la 3 s. Sub cifre: „Cifre citite din TikTok și din kit, nu estimări.”
+
+**Configurarea:** `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` și `TIKTOK_REDIRECT_URI` stau doar în `.env`-ul serverului. Adresa de întoarcere e pe domeniul HTTPS al serverului (tunelul lui W), iar politica tunelului trebuie să lase `/tiktok/` fără parola de acces, fiindcă acolo ajunge redirecționarea de la TikTok.
 
 ## Ce intră în repository și ce nu
 
