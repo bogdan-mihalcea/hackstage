@@ -187,9 +187,25 @@ it('uses a rule-based batch when the chooser has no valid selection', function (
     yield 'out-of-order lines' => [['fragments' => [[...$verse, 'line_ids' => ['L3', 'L2']], $chorus]]];
     yield 'duplicate line' => [['fragments' => [[...$verse, 'line_ids' => ['L2', 'L2']], $chorus]]];
     yield 'overlapping selections' => [['fragments' => [[...$verse, 'line_ids' => ['L5', 'L6']], $chorus]]];
-    yield 'overlap after chorus lead-in' => [['fragments' => [[...$verse, 'line_ids' => ['L3', 'L4', 'L5']], $chorus]]];
     yield 'first line longer than 15 seconds' => [['fragments' => [[...$verse, 'line_ids' => ['L10']], $chorus]]];
     yield 'end of song shorter than seven seconds' => [['fragments' => [[...$verse, 'line_ids' => ['L11']], $chorus]]];
+});
+
+it('keeps the chosen chorus without its lead-in when the verse ends right before it', function () {
+    $song = fragmentChoiceSong();
+    bindFragmentChooser(fn (): array => ['fragments' => [
+        ['kind' => 'vers', 'line_ids' => ['L3', 'L4', 'L5']],
+        ['kind' => 'refren', 'line_ids' => ['L6', 'L7']],
+    ]]);
+
+    $batch = generateFragmentChoiceBatch($song);
+    $lyrics = collect($song->lyrics)->keyBy('id');
+    $verse = $batch->fragments()->where('kind', 'vers')->sole();
+    $chorus = $batch->fragments()->where('kind', 'refren')->sole();
+
+    expect($batch->ai_mode)->not->toBe('simulat')
+        ->and((float) $chorus->start)->toBe((float) $lyrics['L6']['start'])
+        ->and((float) $verse->end)->toBeLessThanOrEqual((float) $chorus->start);
 });
 
 it('fits short and long selections, trims text, and fills missing or foreign footage', function () {

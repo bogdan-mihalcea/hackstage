@@ -23,6 +23,7 @@ class FragmentsFromAi
         $footageIds = $song->loadMissing('footages')->footages->modelKeys();
         $normalized = [];
         $usedPositions = [];
+        $chosen = [];
 
         foreach (array_slice($fragments, 0, 2) as $fragment) {
             if (! is_array($fragment)) {
@@ -69,12 +70,24 @@ class FragmentsFromAi
                 'content' => $this->content($fragment, $footageIds),
             ];
             $usedPositions = $selection;
+            $chosen[$kind] = [$selection[0], count($selection)];
         }
 
         $verse = $normalized['vers']['attributes'];
         $chorus = $normalized['refren']['attributes'];
-        if (max($verse['start'], $chorus['start']) < min($verse['end'], $chorus['end'])) {
-            return null;
+        $overlap = fn (array $chorus): bool => max($verse['start'], $chorus['start']) < min($verse['end'], $chorus['end']);
+        if ($overlap($chorus)) {
+            // The chorus lead-in line can be the last line of a verse chosen right before it:
+            // keep the chorus exactly as chosen instead of dropping the whole AI answer.
+            $plain = $this->picker->fitSelection($lyrics, 'refren', ...$chosen['refren'], leadIn: false);
+            if ($plain === null) {
+                return null;
+            }
+            $chorus = array_replace($plain, array_intersect_key($chorus, array_flip(['author', 'reason', 'fan_prompt'])));
+            if ($overlap($chorus)) {
+                return null;
+            }
+            $normalized['refren']['attributes'] = $chorus;
         }
 
         return [$normalized['vers'], $normalized['refren']];

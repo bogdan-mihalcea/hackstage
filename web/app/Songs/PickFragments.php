@@ -41,9 +41,9 @@ class PickFragments
      * @param  list<array<string, mixed>>  $lyrics
      * @return array{position: int, author: string, kind: string, start: float, end: float, line_ids: list<string>, reason: string, fan_prompt: string}|null
      */
-    public function fitSelection(array $lyrics, string $kind, int $start, int $length): ?array
+    public function fitSelection(array $lyrics, string $kind, int $start, int $length, bool $leadIn = true): ?array
     {
-        $entryStart = $kind === 'refren' ? $this->chorusEntryStart($lyrics, $start) : $start;
+        $entryStart = $kind === 'refren' && $leadIn ? $this->chorusEntryStart($lyrics, $start) : $start;
         $lines = $this->fitRun(array_slice($lyrics, $entryStart), $length + $start - $entryStart);
         if ($lines === [] || ($entryStart !== $start && count($lines) === 1)) {
             return null;
