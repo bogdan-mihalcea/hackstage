@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { Image } from "expo-image";
 import { useEvent, useEventListener } from "expo";
+import { useIsFocused } from "expo-router";
 import { VideoView, useVideoPlayer, type VideoPlayer } from "expo-video";
 import Animated, { FadeOut, ReduceMotion } from "react-native-reanimated";
 
@@ -85,6 +86,12 @@ function ClipPlayback({
     setEnded(true);
     setControlsHidden(false);
   });
+
+  // Moving on to another screen (for example, to film) must not leave the clip playing behind it.
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) player.pause();
+  }, [focused, player]);
 
   useEffect(() => {
     if (!isPlaying || isScrubbing) return;
