@@ -222,19 +222,25 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
 </template>
 
 <style scoped>
-:global(.story-scene.is-horizontal) .phone-frame {
+.story-scene.is-horizontal .phone-frame {
     width: auto;
     height: min(60svh, 34rem);
     aspect-ratio: 9 / 19.5;
 }
 
-:global(.story-scene.is-horizontal) .phone-screen {
+.story-scene.is-horizontal .phone-screen {
     height: 100%;
 }
 
-:global(.story-scene.is-horizontal) .phone-state {
+.story-scene.is-horizontal .phone-state {
     position: absolute;
     inset: 0;
     min-height: 100%;
+}
+
+@media (max-width: 375px) and (max-height: 700px) {
+    .story-scene.is-horizontal .phone-frame {
+        height: min(48svh, 20rem);
+    }
 }
 </style>

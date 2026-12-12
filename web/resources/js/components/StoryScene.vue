@@ -464,7 +464,7 @@ onBeforeUnmount(() => mm?.revert());
                     Cum merge
                 </p>
                 <h2
-                    class="mt-1 font-display text-xl font-extrabold tracking-tight whitespace-nowrap sm:text-2xl lg:text-3xl"
+                    class="mt-1 font-display text-xl font-extrabold tracking-tight whitespace-nowrap max-[375px]:text-base max-[375px]:whitespace-normal sm:text-2xl lg:text-3xl"
                 >
                     Ce iese dintr-o piesă
                 </h2>
@@ -539,6 +539,8 @@ onBeforeUnmount(() => mm?.revert());
 .story-scene.is-horizontal {
     height: 100svh;
     min-height: 100svh;
+    isolation: isolate;
+    z-index: 20;
 }
 
 .is-horizontal .scene-header {
@@ -557,13 +559,13 @@ onBeforeUnmount(() => mm?.revert());
     flex-direction: row;
 }
 
-.is-horizontal .story-panel {
+.is-horizontal :deep(.story-panel) {
     width: 100vw;
     height: 100svh;
     min-height: 100svh;
     flex: none;
-    padding-top: clamp(5rem, 11svh, 8rem);
-    padding-bottom: clamp(5rem, 12svh, 8rem);
+    padding-top: clamp(4.5rem, 10svh, 8rem);
+    padding-bottom: clamp(4rem, 10svh, 7rem);
 }
 
 .is-horizontal :deep(.panel-layout) {
@@ -577,5 +579,26 @@ onBeforeUnmount(() => mm?.revert());
     bottom: 0;
     left: 0;
     z-index: 20;
+}
+
+@media (max-height: 700px) {
+    .story-scene.is-horizontal :deep(.panel-layout) {
+        gap: 0.75rem;
+    }
+}
+
+@media (max-width: 639px) and (max-height: 700px) {
+    .story-scene.is-horizontal :deep(.panel-copy h3) {
+        font-size: clamp(1.65rem, 7vw, 2rem);
+    }
+
+    .story-scene.is-horizontal :deep(.panel-copy p) {
+        margin-top: 0.5rem;
+    }
+
+    .story-scene.is-horizontal :deep(.clip-card > div) {
+        width: min(100%, 4.5rem);
+        margin-inline: auto;
+    }
 }
 </style>

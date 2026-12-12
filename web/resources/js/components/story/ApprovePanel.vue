@@ -132,3 +132,15 @@ const confetti = Array.from({ length: 28 }, (_, index) => ({
         </div>
     </article>
 </template>
+
+<style scoped>
+@media (max-width: 639px) and (max-height: 700px) {
+    .approved-frame {
+        height: min(26svh, 11rem);
+    }
+
+    .understood-row:nth-of-type(2) {
+        display: none;
+    }
+}
+</style>
