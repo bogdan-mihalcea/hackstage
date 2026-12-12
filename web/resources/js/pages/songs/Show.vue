@@ -25,6 +25,12 @@ const props = defineProps<{
         status: 'nou' | 'pregatire' | 'versuri' | 'analiza' | 'gata' | 'eroare';
         prep_step: string | null;
         lyrics_source: string | null;
+        import_source: {
+            youtube_id: string;
+            youtube_title: string | null;
+            channel: string | null;
+            searched: boolean;
+        } | null;
         error: string | null;
     };
     lyrics: Lyric[];
@@ -78,6 +84,13 @@ const progress = computed(() => {
         return {
             title: 'AI-ul alege fragmentele',
             detail: 'Lotul se pregătește. Continuă în aplicația Seed.',
+        };
+    }
+
+    if (props.song.status === 'nou' && props.song.prep_step === 'descarcare') {
+        return {
+            title: 'Piesa se pregătește',
+            detail: 'Descarc sunetul piesei din link.',
         };
     }
 
@@ -273,6 +286,28 @@ const tonedButton =
                 </p>
                 <p class="mt-1 text-sm break-words text-muted">
                     {{ song.artist }}
+                </p>
+                <p
+                    v-if="song.import_source"
+                    class="mt-1 text-sm break-words text-muted"
+                >
+                    Sunet luat de pe YouTube:
+                    <a
+                        :href="`https://www.youtube.com/watch?v=${song.import_source.youtube_id}`"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-semibold text-artist underline"
+                        >{{
+                            song.import_source.youtube_title ??
+                            song.import_source.youtube_id
+                        }}</a
+                    >
+                    <template v-if="song.import_source.channel">
+                        · {{ song.import_source.channel }}
+                    </template>
+                    <template v-if="song.import_source.searched">
+                        · găsit prin căutare — verifică dacă e versiunea corectă
+                    </template>
                 </p>
             </div>
 

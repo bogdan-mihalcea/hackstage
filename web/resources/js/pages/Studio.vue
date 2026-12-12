@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import StudioHeader from '@/components/StudioHeader.vue';
 
 type SongStatus =
@@ -11,7 +11,8 @@ type SongStatus =
     | 'gata'
     | 'eroare';
 
-defineProps<{
+const props = defineProps<{
+    link_import: boolean;
     transcription_available: boolean;
     songs: {
         id: number;
@@ -32,16 +33,23 @@ const states: Record<SongStatus, { label: string; tone: string }> = {
     eroare: { label: 'Eroare', tone: 'bg-fan/10 text-fan' },
 };
 
+const audioMode = ref<'file' | 'link'>('file');
+const importing = computed(
+    () => props.link_import && audioMode.value === 'link',
+);
 const form = useForm({
     title: '',
     artist: '',
     audio: null as File | null,
+    link: '',
+    rights: false,
     lrc: null as File | null,
     lyrics_text: '',
     footage: [] as File[],
     labels: [] as string[],
-}).transform((data) => ({
+}).transform(({ audio, link, rights, ...data }) => ({
     ...data,
+    ...(importing.value ? { link, rights } : { audio }),
     lyrics_text: data.lrc ? '' : data.lyrics_text,
 }));
 const demo = useForm({});
@@ -227,7 +235,9 @@ onBeforeUnmount(() => {
                     <form
                         class="mt-5 grid gap-5"
                         @submit.prevent="
-                            form.post('/songs', { forceFormData: true })
+                            form.post(importing ? '/songs/import' : '/songs', {
+                                forceFormData: true,
+                            })
                         "
                     >
                         <fieldset
@@ -247,7 +257,12 @@ onBeforeUnmount(() => {
                                         type="text"
                                         maxlength="255"
                                         :class="inputClass"
-                                        required
+                                        :required="!importing"
+                                        :aria-describedby="
+                                            importing
+                                                ? 'song-import-details'
+                                                : undefined
+                                        "
                                     />
                                     <p
                                         v-if="form.errors.title"
@@ -269,7 +284,12 @@ onBeforeUnmount(() => {
                                         type="text"
                                         maxlength="255"
                                         :class="inputClass"
-                                        required
+                                        :required="!importing"
+                                        :aria-describedby="
+                                            importing
+                                                ? 'song-import-details'
+                                                : undefined
+                                        "
                                     />
                                     <p
                                         v-if="form.errors.artist"
@@ -280,34 +300,131 @@ onBeforeUnmount(() => {
                                     </p>
                                 </div>
                             </div>
-                            <div class="min-w-0">
-                                <label
-                                    for="song-audio"
-                                    class="mb-2 block text-sm font-semibold"
-                                    >Fișier audio</label
-                                >
-                                <input
-                                    id="song-audio"
-                                    type="file"
-                                    accept=".mp3,.wav,.m4a,.aac"
-                                    :class="fileInputClass"
-                                    aria-describedby="song-audio-hint"
-                                    required
-                                    @change="chooseFile($event, 'audio')"
-                                />
-                                <p
-                                    id="song-audio-hint"
-                                    class="mt-1 text-xs text-muted"
-                                >
-                                    MP3, WAV, M4A sau AAC · maximum 60 MB
-                                </p>
-                                <p
-                                    v-if="form.errors.audio"
-                                    class="mt-1 text-sm text-fan"
-                                    role="alert"
-                                >
-                                    {{ form.errors.audio }}
-                                </p>
+                            <p
+                                v-if="importing"
+                                id="song-import-details"
+                                class="-mt-3 text-xs text-muted"
+                            >
+                                Le completăm din link dacă le lași goale.
+                            </p>
+                            <div class="grid min-w-0 gap-4">
+                                <fieldset v-if="link_import">
+                                    <legend class="mb-2 text-sm font-semibold">
+                                        Sursa audio
+                                    </legend>
+                                    <div class="flex flex-wrap gap-3">
+                                        <label
+                                            class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-3 text-sm font-semibold"
+                                        >
+                                            <input
+                                                v-model="audioMode"
+                                                class="size-4 accent-artist"
+                                                name="song-audio-mode"
+                                                type="radio"
+                                                value="file"
+                                            />
+                                            Fișier audio
+                                        </label>
+                                        <label
+                                            class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-3 text-sm font-semibold"
+                                        >
+                                            <input
+                                                v-model="audioMode"
+                                                class="size-4 accent-artist"
+                                                name="song-audio-mode"
+                                                type="radio"
+                                                value="link"
+                                            />
+                                            Link
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <div v-show="!importing" class="min-w-0">
+                                    <label
+                                        for="song-audio"
+                                        class="mb-2 block text-sm font-semibold"
+                                        >Fișier audio</label
+                                    >
+                                    <input
+                                        id="song-audio"
+                                        type="file"
+                                        accept=".mp3,.wav,.m4a,.aac"
+                                        :class="fileInputClass"
+                                        aria-describedby="song-audio-hint"
+                                        :required="!importing"
+                                        @change="chooseFile($event, 'audio')"
+                                    />
+                                    <p
+                                        id="song-audio-hint"
+                                        class="mt-1 text-xs text-muted"
+                                    >
+                                        MP3, WAV, M4A sau AAC · maximum 60 MB
+                                    </p>
+                                    <p
+                                        v-if="form.errors.audio"
+                                        class="mt-1 text-sm text-fan"
+                                        role="alert"
+                                    >
+                                        {{ form.errors.audio }}
+                                    </p>
+                                </div>
+                                <template v-if="importing">
+                                    <div class="min-w-0">
+                                        <label
+                                            for="song-link"
+                                            class="mb-2 block text-sm font-semibold"
+                                            >Linkul piesei</label
+                                        >
+                                        <input
+                                            id="song-link"
+                                            v-model="form.link"
+                                            type="url"
+                                            maxlength="500"
+                                            :class="inputClass"
+                                            placeholder="Link YouTube, YouTube Music, Spotify sau Apple Music"
+                                            aria-describedby="song-link-hint"
+                                            required
+                                        />
+                                        <p
+                                            id="song-link-hint"
+                                            class="mt-1 text-xs leading-relaxed text-muted"
+                                        >
+                                            Sunetul se descarcă de pe YouTube.
+                                            Pentru Spotify și Apple Music căutăm
+                                            piesa pe YouTube după titlu și
+                                            artist.
+                                        </p>
+                                        <p
+                                            v-if="form.errors.link"
+                                            class="mt-1 text-sm text-fan"
+                                            role="alert"
+                                        >
+                                            {{ form.errors.link }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="flex min-h-11 cursor-pointer items-start gap-2 text-sm font-semibold"
+                                        >
+                                            <input
+                                                v-model="form.rights"
+                                                type="checkbox"
+                                                class="mt-0.5 size-4 shrink-0 accent-artist"
+                                                required
+                                            />
+                                            Confirm că am dreptul să folosesc
+                                            această piesă (acordul artistului
+                                            sau al casei de discuri).
+                                        </label>
+                                        <p
+                                            v-if="form.errors.rights"
+                                            class="mt-1 text-sm text-fan"
+                                            role="alert"
+                                        >
+                                            {{ form.errors.rights }}
+                                        </p>
+                                    </div>
+                                </template>
                             </div>
                             <div class="min-w-0">
                                 <label
