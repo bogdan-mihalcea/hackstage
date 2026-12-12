@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 01:02
+Actualizat: dum. 13 dec., 01:11
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -108,8 +108,11 @@ Actualizat: dum. 13 dec., 01:02
 - A24 · Remediere la actualizare (8fe1e5c, pe main). iPhone 17e simulat afișa încă vechea siglă pe un pătrat alb înaintea celei noi, inclusiv după schimbarea versiunii. Am revenit la numărul original. Pluginul Expo generează SeedFestival.storyboard și propriile resurse de imagine și culoare din splash-ul Expo. Am verificat pe iPhone 17 simulat, înainte și după actualizarea peste aplicația veche, fără dezinstalare. La relansare, din 211 cadre, niciunul cu vechea siglă pe alb. Pe iPhone 17e au trecut toate cele 280 de cadre. Pornirea are întâi un scurt interval negru, apoi vlăstarul verde și Home. Pe 17e am parcurs și Home → lista melodiilor → piesă → invitație → filmare cu date de probă.
 - 00:57 · Versiunea Release de la 8fe1e5c, semnată și instalată peste aplicația de pe iPhone-ul lui Bogdan. TypeScript, ambele moduri de prebuild, build-urile pentru simulator și telefon, verificarea semnăturii și a resurselor din pachet au trecut. Iconița iPhone de 120 px este opacă, fără pixeli albi. Metro de test de pe 8095 a fost oprit. Afișarea pe ecranul telefonului fizic rămâne de confirmat.
 
+- A25 · Concurs vizibil direct pe ecranul rezultatului (141a168, pe main). Titlul apare o singură dată în bara iOS. Rândul cu trofeu și premiu deschide concursul înainte și după salvare. După salvare devine magenta, iar după înscriere arată codul și starea. Acordul opțional și refilmarea rămân accesibile prin derulare.
+- 01:11 · Reprodus înainte și verificat după pe iPhone 17e simulat în Release cu date de probă și un clip nou de 4 s. Pe iPhone 18 Pro simulat, clip din istoric la 0:00 → concurs fără salvare → revenire pe pauză → salvat în Poze → concurs din nou. Sol a probat înscrierea fictivă și textul maxim pe iPhone 17 Pro simulat. La mărimea maximă, premiul și durata pot fi scurtate vizual. Premiul întreg rămâne în eticheta accesibilă. Am verificat local 29 de combinații cu interfața simulată, inclusiv concurs închis, absent sau cu înscriere. TypeScript, git diff --check, ambele build-uri Release, semnătura și instalarea pe iPhone-ul lui Bogdan au trecut. Nicio postare reală. Metro local de test oprit.
+
 ## În lucru
-- A25 · Concursul pe ecranul clipului gata (Sol, taskId …1ec3cffa-0764-4c82-84a6-8c83bfc9e441). Reprodus pe iPhone 17e simulat cu un clip de 4 s. Premiul și acțiunea erau vizibile doar la derulare înainte de salvare.
+- Rămâne proba pe telefon cu serverul Principal.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
