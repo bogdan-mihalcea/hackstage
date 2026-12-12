@@ -2,6 +2,7 @@
 
 use App\Jobs\GenerateBatch;
 use App\Jobs\PrepareSong;
+use App\Lyrics\WhisperTranscriber;
 use App\Models\Song;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Process;
@@ -97,6 +98,7 @@ it('rejects uploads without audio or with insufficient footage before creating a
 });
 
 it('records the missing LRC as a preparation error without probing the audio', function () {
+    config(['seed.whisper.enabled' => false]);
     Storage::fake('local');
     Queue::fake();
     Process::fake();
@@ -110,6 +112,84 @@ it('records the missing LRC as a preparation error without probing the audio', f
     expect($song->refresh()->status)->toBe('eroare')
         ->and($song->error)->toBe('Încarcă și fișierul LRC al piesei. Transcrierea automată nu este disponibilă încă.');
     Process::assertNothingRan();
+});
+
+it('uploads a song without an LRC and reaches review with transcribed lyric rows', function (?string $lyrics) {
+    config(['seed.whisper.enabled' => true]);
+    Storage::fake('local');
+    Queue::fake();
+    Process::fake(fn () => Process::result('12.000000'));
+    $input = studioUpload();
+    unset($input['lrc']);
+    if ($lyrics !== null) {
+        $input['lyrics_text'] = $lyrics;
+    }
+
+    $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page->where('transcription_available', true));
+    $this->post('/songs', $input)->assertSessionHasNoErrors();
+    $song = Song::query()->sole();
+    expect(Storage::disk('local')->get("songs/{$song->id}/lyrics.txt"))->toBe($lyrics);
+    $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()
+        ->with(Storage::disk('local')->path($song->audio_path), $lyrics)
+        ->andReturnUsing(function () use ($song): array {
+            expect($song->refresh()->prep_step)->toBe('transcriere');
+
+            return [[
+                'start' => 1.0, 'end' => 2.4, 'text' => 'Cer deschis',
+                'words' => [
+                    ['word' => ' Cer', 'start' => 1.0, 'end' => 1.4],
+                    ['word' => ' deschis', 'start' => 1.5, 'end' => 2.4],
+                ],
+            ]];
+        });
+
+    Queue::assertPushedOn('default', PrepareSong::class, fn (PrepareSong $job) => $job->songId === $song->id && $job->timeout === 270);
+    app()->call([(new PrepareSong($song->id)), 'handle']);
+
+    $text = $lyrics ?? 'Cer deschis';
+    expect($song->refresh()->lyrics)->toBe([[
+        'id' => 'L1', 'start' => 1, 'end' => 2.7, 'text' => $text, 'section' => 'refren',
+        'words' => [['Cer', 1], [explode(' ', $text)[1], 1.5]],
+    ]]);
+    $this->get(route('songs.show', $song))->assertInertia(fn (Assert $page) => $page->component('songs/Show')
+        ->where('song.status', 'versuri')
+        ->where('song.lyrics_source', 'transcriere')
+        ->where('lyrics.0.text', $text));
+    $this->post(route('songs.lyrics', $song), ['lyrics' => studioLyricInput($song)])->assertSessionHasNoErrors();
+})->with([
+    'audio only' => [null],
+    'written lyrics' => ['Cer deschis!'],
+]);
+
+it('records a transcription error when Whisper fails or clean lyric rows are empty', function (?array $segments) {
+    config(['seed.whisper.enabled' => true]);
+    Storage::fake('local');
+    Queue::fake();
+    Process::fake(fn () => Process::result('12.000000'));
+    $input = studioUpload();
+    unset($input['lrc']);
+    $this->post('/songs', $input)->assertSessionHasNoErrors();
+    $song = Song::query()->sole();
+    $this->mock(WhisperTranscriber::class)->shouldReceive('transcribe')->once()->andReturn($segments);
+
+    app()->call([(new PrepareSong($song->id)), 'handle']);
+
+    expect($song->refresh()->status)->toBe('eroare')
+        ->and($song->lyrics_source)->toBeNull()
+        ->and($song->error)->toBe('Nu am putut transcrie piesa. Încarcă fișierul LRC sau încearcă din nou.');
+})->with([
+    'runner failure' => [null],
+    'no timed lyrics' => [[]],
+]);
+
+it('rejects written lyrics beyond the upload limit', function () {
+    Queue::fake();
+    $input = studioUpload();
+    unset($input['lrc']);
+    $input['lyrics_text'] = str_repeat('ă', 10001);
+
+    $this->post('/songs', $input)->assertSessionHasErrors(['lyrics_text' => 'Versurile pot avea cel mult 10.000 de caractere.']);
+    Queue::assertNothingPushed();
 });
 
 it('records an audio probe failure as a preparation error', function () {
@@ -197,6 +277,7 @@ it('renders the studio list and the lyric review page with their main props', fu
     $footage = $song->footages()->create(['label' => 'Apus', 'path' => 'apus.png', 'thumb_path' => 'apus.png', 'origin' => 'upload']);
 
     $this->get(route('studio'))->assertInertia(fn (Assert $page) => $page->component('Studio')
+        ->where('transcription_available', false)
         ->has('songs', 2)
         ->where('songs.0.id', $song->id)
         ->where('songs.0.has_batch', false)
