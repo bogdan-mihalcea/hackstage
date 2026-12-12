@@ -38,7 +38,7 @@ const subtitle =
                         class="max-w-3xl text-5xl leading-[0.95] font-extrabold tracking-tight sm:text-6xl lg:text-7xl"
                     >
                         Lansezi o piesă. Primești
-                        <span class="text-ai">clipuri.</span>
+                        <span class="text-ai">clipuri.</span>{{ ' ' }}
                         <span class="text-fan">Fanii</span> fac restul.
                     </h1>
                     <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted">
@@ -73,15 +73,15 @@ const subtitle =
                     >
                         <PhoneMock
                             variant="pov"
-                            class="relative z-0 w-[clamp(5rem,27vw,10rem)] -rotate-6"
+                            class="relative z-0 w-[clamp(5rem,27vw,11.5rem)] -rotate-6"
                         />
                         <PhoneMock
                             variant="mesaj"
-                            class="relative z-10 w-[clamp(5rem,27vw,10rem)] -rotate-1"
+                            class="relative z-10 w-[clamp(5rem,27vw,11.5rem)] -rotate-1"
                         />
                         <PhoneMock
                             variant="tranzitie"
-                            class="relative z-0 w-[clamp(5rem,27vw,10rem)] rotate-6"
+                            class="relative z-0 w-[clamp(5rem,27vw,11.5rem)] rotate-6"
                         />
                     </div>
                     <figcaption class="mt-5 text-sm leading-relaxed text-muted">
