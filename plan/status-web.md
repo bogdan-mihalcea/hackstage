@@ -1,6 +1,6 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 15:58.
+Actualizat: sâmbătă, 12 dec, 16:18.
 
 ## Blocul curent
 
@@ -13,6 +13,8 @@ Actualizat: sâmbătă, 12 dec, 15:58.
 - Legătura: la aprobare, W generează tokenul și cheamă `App\Kits\IssueKit::run(...)` cu `token`, `version_id`, `title`, `artist`, `fan_prompt`, `song_audio_path`, `fragment_start`, `fragment_end`, `lyrics`, `clip_video_path`, `clip_poster_path`, `ai_label`.
 
 ## Făcut
+
+- **AI real prin Codex CLI local** (16:18, pe `main`; pornit în `web/.env` cu `SEED_AI_DRIVER=codex`, `SEED_CODEX_BINARY`, `SEED_CODEX_HOME`, `SEED_CODEX_MODEL=gpt-6-luna`). Verificat de orchestrator prin tunel: lot cu fragmente, motive, texte POV și mesaje alese de model în 33 s (`ai_mode` = `codex`); corectură liberă („pune steagul la început și scrie sus ceva despre vara care nu se termină”) → răspuns în 8 s, v2 cu `changes.mode` = `codex`; „schimbă piesa” → respingere cu explicație în 6 s. 148 de teste trec (testele țin driverul oprit).
 
 - **Studioul web** (15:58, pe `main`): `/studio` cu lista pieselor și formularul „Piesă nouă” (audio + LRC + 4–12 imagini sau filmări, cu etichete), jobul `PrepareSong`, pagina piesei cu „Verifică versurile” (redare pe rând, text, timpi, Refren/Strofă, ștergere) și pornirea lotului; `POST /songs`, `POST /songs/{id}/lyrics`, `/media/songs/…`. Văzut de orchestrator la 1440 și 390 px, fără erori în consolă; drumul complet prin formular l-a rulat implementatorul în browser. 114 teste trec.
 
@@ -49,7 +51,7 @@ Actualizat: sâmbătă, 12 dec, 15:58.
 
 ## În lucru
 
-- [delegat 15:54, gpt-6.2-sol ultrafast, `taskId` …f7efa195-874b-4a8e-91a5-7d4e935b86f2] Serviciile AI peste Codex CLI local (`web/app/Ai/Codex/`): alegerea fragmentelor și corectura, cu schemă JSON strictă; pornite cu `SEED_AI_DRIVER=codex`.
+- Nimic delegat acum.
 
 ## Urmează
 
@@ -59,6 +61,8 @@ Actualizat: sâmbătă, 12 dec, 15:58.
 4. Cei doi utilizatori de hosting și `is_stage`; `exclude` / `restore`; hostingul stabil.
 
 ## Bug-uri cunoscute
+
+- **Codex răspunde uneori cu 429 (limită de trafic), pe model.** La 16:10 `gpt-6.2-sol` era limitat (apelurile expirau la 20 s, răspundeau regulile), iar `gpt-6-luna` mergea în 6–10 s; de aceea AI-ul produsului e pe Luna. Apelul se oprește acum la primul eveniment de eroare (~4 s) și răspunde „AI simulat”. Agenții de cod pe același cont consumă aceeași limită: **fără agenți Codex porniți în timpul demo-ului.** Nivelul `ultrafast` nu a ajutat.
 
 - SQLite a dat de două ori „database is locked” la preluarea unui job (15:41 și 15:46), cu trei workeri și agenți lucrând pe aceeași bază; joburile au trecut la reluare. De urmărit; MySQL dacă se repetă.
 
