@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 
 import type { KitOpenResponse } from "@/api/types";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { LyricWords } from "@/components/LyricWords";
+import { filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { currentLyricLine } from "@/fan/lyrics";
 import { theme } from "@/theme";
 
@@ -39,41 +40,45 @@ export function WaitingClipPreview({ uri, kit, label }: {
 
   const line = currentLyricLine(kit.lyrics, position);
   return (
-    <ClipPlayer
-      videoUrl={null}
-      posterUrl={null}
-      loadingLabel={label}
-      loadingPreview={failed ? undefined : (
-        <>
-          <VideoView
-            accessibilityElementsHidden
-            allowsVideoFrameAnalysis={false}
-            contentFit="contain"
-            nativeControls={false}
-            onFirstFrameRender={() => setFirstFrame(true)}
-            player={video}
-            style={StyleSheet.absoluteFill}
-          />
-          {firstFrame && line ? (
-            <View style={styles.lyricBand}>
-              <LyricWords line={line} positionSeconds={position} style={styles.lyric} />
-            </View>
-          ) : null}
-        </>
-      )}
-    />
+    <View style={styles.preview}>
+      {!failed ? <Text style={filmingStyles.disclosure}>Montaj asistat de AI</Text> : null}
+      <ClipPlayer
+        videoUrl={null}
+        posterUrl={null}
+        loadingLabel={label}
+        loadingPreview={failed ? undefined : (
+          <>
+            <VideoView
+              accessibilityElementsHidden
+              allowsVideoFrameAnalysis={false}
+              contentFit="contain"
+              nativeControls={false}
+              onFirstFrameRender={() => setFirstFrame(true)}
+              player={video}
+              style={StyleSheet.absoluteFill}
+            />
+            {firstFrame && line ? (
+              <View style={styles.lyricBand}>
+                <LyricWords line={line} positionSeconds={position} style={styles.lyric} />
+              </View>
+            ) : null}
+          </>
+        )}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  preview: { alignItems: "center", gap: 8 },
   lyricBand: {
     position: "absolute",
     left: theme.spacing.sm,
     right: theme.spacing.sm,
     bottom: theme.spacing.md,
     padding: theme.spacing.sm,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.mediaScrim,
+    borderRadius: 8,
+    backgroundColor: filmingColors.scrim,
   },
   lyric: {
     color: theme.colors.text,

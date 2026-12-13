@@ -20,9 +20,9 @@ import { Circle, Svg } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ApiRequestError } from "@/api/http";
-import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { LyricWords } from "@/components/LyricWords";
+import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { currentLyricLine } from "@/fan/lyrics";
 import { recallKit } from "@/fan/kit-session";
@@ -436,7 +436,7 @@ export default function FanKitCameraScreen() {
     return (
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
-          <ActivityIndicator color={theme.colors.fanText} />
+          <ActivityIndicator color={filmingColors.accent} />
           <Text style={styles.status}>Verific invitația…</Text>
         </SafeAreaView>
       </View>
@@ -450,12 +450,10 @@ export default function FanKitCameraScreen() {
           <Text accessibilityRole="alert" style={styles.permissionMessage}>
             Camera nu e disponibilă. Alege o filmare din Poze.
           </Text>
-          <Button
-            color="fan"
+          <FilmingAction
             accessibilityLabel="Alege o filmare din aplicația Poze."
             label="Alege din Poze"
             onPress={() => router.replace({ pathname: "/fan/kit/[token]/filmare", params: { token } } as never)}
-            variant="filled"
           />
         </SafeAreaView>
       </View>
@@ -466,7 +464,7 @@ export default function FanKitCameraScreen() {
     return (
       <View style={styles.root}>
         <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.centeredContent}>
-          <ActivityIndicator color={theme.colors.fanText} />
+          <ActivityIndicator color={filmingColors.accent} />
           <Text style={styles.status}>Verific accesul la cameră…</Text>
         </SafeAreaView>
       </View>
@@ -486,20 +484,16 @@ export default function FanKitCameraScreen() {
               : "Seed nu are acces la cameră. Îl poți activa în Configurări."}
           </Text>
           {permission.canAskAgain ? (
-            <Button
+            <FilmingAction
               accessibilityLabel="Continuă la cererea de acces la cameră."
-              color="fan"
               label="Continuă"
               onPress={() => void requestPermission()}
-              variant="filled"
             />
           ) : (
-            <Button
+            <FilmingAction
               accessibilityLabel="Deschide Configurări pentru a permite accesul Seed la cameră."
-              color="fan"
               label="Deschide Configurări"
               onPress={() => void Linking.openSettings().catch(() => undefined)}
-              variant="filled"
             />
           )}
         </SafeAreaView>
@@ -530,6 +524,7 @@ export default function FanKitCameraScreen() {
           videoQuality="720p"
         />
       ) : null}
+      <View pointerEvents="none" style={[styles.cameraShade, !isCameraPhase && styles.cameraShadeBusy]} />
 
       <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.safeArea}>
         {phase === "pregatire" ? (
@@ -537,24 +532,22 @@ export default function FanKitCameraScreen() {
             {preparationError ? (
               <>
                 <Text accessibilityRole="alert" style={styles.permissionMessage}>{preparationError}</Text>
-                <Button
+                <FilmingAction
                   accessibilityLabel="Încearcă din nou încărcarea piesei."
-                  color="fan"
                   label="Încearcă din nou"
                   onPress={retryPreparation}
-                  variant="filled"
                 />
               </>
             ) : (
               <>
-                <ActivityIndicator color={theme.colors.fanText} />
+                <ActivityIndicator color={filmingColors.accent} />
                 <Text style={styles.status}>Pregătesc piesa…</Text>
               </>
             )}
           </View>
         ) : phase === "salvare" ? (
           <View style={styles.centeredContent}>
-            <ActivityIndicator color={theme.colors.fanText} />
+            <ActivityIndicator color={filmingColors.accent} />
             <Text style={styles.status}>Pregătesc filmarea…</Text>
           </View>
         ) : isCameraPhase ? (
@@ -570,8 +563,8 @@ export default function FanKitCameraScreen() {
               >
                 <Icon name="xmark" size={23} color={theme.colors.text} />
               </Pressable>
-              <Text numberOfLines={1} style={styles.topCaption}>Auzi piesa cât filmezi</Text>
-              <View style={styles.roundControl} />
+              <Text style={styles.topCaption}>Auzi piesa cât filmezi</Text>
+              <View style={styles.topBarSpacer} />
             </View>
 
             {phase === "numaratoare" ? (
@@ -583,6 +576,7 @@ export default function FanKitCameraScreen() {
             {phase === "filmare" ? (
               <>
                 <View style={styles.recordingBadge}>
+                  <View style={styles.recordingDot} />
                   <Text
                     accessibilityLabel={`Durata filmării, ${secondsForVoiceOver(elapsedSeconds)}.`}
                     style={styles.recordingBadgeText}
@@ -635,7 +629,7 @@ export default function FanKitCameraScreen() {
                         rotation={-90}
                         originX={50}
                         originY={50}
-                        stroke={theme.colors.fanText}
+                        stroke={theme.colors.record}
                         strokeDasharray={`${ringCircumference}`}
                         strokeDashoffset={ringCircumference * (1 - progress)}
                         strokeLinecap="round"
@@ -681,7 +675,14 @@ export default function FanKitCameraScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: filmingColors.background,
+  },
+  cameraShade: {
+    ...StyleSheet.absoluteFill,
+    experimental_backgroundImage: `linear-gradient(to bottom, ${filmingColors.scrim} 0%, transparent 20%, transparent 59%, ${filmingColors.background} 100%)`,
+  },
+  cameraShadeBusy: {
+    backgroundColor: filmingColors.scrim,
   },
   safeArea: {
     flex: 1,
@@ -695,16 +696,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
   },
   status: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
-    fontSize: 16,
+    ...filmingStyles.body,
     textAlign: "center",
   },
   permissionMessage: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
-    fontSize: 17,
-    lineHeight: 25,
+    color: filmingColors.text,
+    fontSize: 21,
+    fontWeight: "700",
     textAlign: "center",
   },
   permissionClose: {
@@ -729,13 +727,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.mediaScrim,
+    backgroundColor: filmingColors.scrim,
+  },
+  topBarSpacer: {
+    width: 44,
   },
   topCaption: {
     flex: 1,
-    color: theme.colors.text,
-    fontFamily: theme.fonts.emphasis,
+    color: filmingColors.text,
     fontSize: 15,
+    fontWeight: "700",
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.8)",
     textShadowOffset: { width: 0, height: 1 },
@@ -747,9 +748,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   countdownText: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.title,
+    color: filmingColors.text,
     fontSize: 132,
+    fontWeight: "900",
+    fontVariant: ["tabular-nums"],
     textShadowColor: "rgba(0, 0, 0, 0.8)",
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 12,
@@ -763,10 +765,9 @@ const styles = StyleSheet.create({
   },
   instruction: {
     maxWidth: 330,
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
+    color: filmingColors.text,
+    fontSize: 21,
+    fontWeight: "800",
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.9)",
     textShadowOffset: { width: 0, height: 1 },
@@ -803,16 +804,26 @@ const styles = StyleSheet.create({
   },
   recordingBadge: {
     alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
     marginTop: theme.spacing.md,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.mediaScrim,
+    borderRadius: 8,
+    backgroundColor: filmingColors.scrim,
+  },
+  recordingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: theme.colors.record,
   },
   recordingBadgeText: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.emphasis,
+    color: filmingColors.text,
     fontSize: 15,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   lyricFrame: {
     position: "absolute",
@@ -834,9 +845,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   stopHint: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.emphasis,
-    fontSize: 14,
+    color: filmingColors.text,
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.9)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 5,

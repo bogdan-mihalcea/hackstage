@@ -14,10 +14,9 @@ import { ApiRequestError, mediaHeaders } from "@/api/http";
 import { getApiOrigin } from "@/api/server";
 import { getCurrentSource } from "@/api/source";
 import type { FanClipSource } from "@/api/types";
-import { Button } from "@/components/Button";
-import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
+import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { FootagePreview } from "@/fan/FootagePreview";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { recallKit } from "@/fan/kit-session";
@@ -123,7 +122,6 @@ export default function FanFilmingScreen() {
   const kit = openedKit?.kit ?? null;
   const player = useAudioPlayer(null);
   const [screenState, setScreenState] = useState<ScreenState>("loading");
-  const [actionBarHeight, setActionBarHeight] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -477,19 +475,18 @@ export default function FanFilmingScreen() {
 
   if (!hasAccess || !kit) {
     return (
-      <Screen headerInset>
+      <Screen contentStyle={filmingStyles.screen} headerInset>
         <Stack.Screen options={{ title: "Filmare" }} />
         <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
-        <View style={styles.center}><ActivityIndicator color={theme.colors.fanText} /></View>
+        <View style={styles.center}><ActivityIndicator color={filmingColors.accent} /></View>
       </Screen>
     );
   }
 
   const showPreview = screenState === "previzualizare" && selectedFootage;
-  const hasActionBar = screenState === "alege" || showPreview;
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={filmingStyles.screen}>
       <Stack.Screen options={{ title: "Filmare" }} />
       {screenState === "trimit" && <BusyKeepAwake />}
 
@@ -497,23 +494,24 @@ export default function FanFilmingScreen() {
         contentContainerStyle={[
           styles.content,
           (isChoosing || screenState === "previzualizare") && styles.contentTopAligned,
-          hasActionBar && { paddingBottom: actionBarHeight + theme.spacing.xl },
         ]}
         contentInsetAdjustmentBehavior="automatic"
+        style={styles.scrollView}
       >
         {screenState === "loading" ? (
           <View style={styles.statusBlock}>
-            <ActivityIndicator color={theme.colors.fanText} />
-            <Text style={styles.helper}>Verific invitația…</Text>
+            <ActivityIndicator color={filmingColors.accent} />
+            <Text style={filmingStyles.body}>Verific invitația…</Text>
           </View>
         ) : null}
         {screenState === "alege" && (
           <>
-            <Text style={styles.title}>
+            <Text style={filmingStyles.body}>{kit.title} · {kit.artist}</Text>
+            <Text accessibilityRole="header" style={filmingStyles.title}>
               {SYSTEM_CAMERA_BUTTON ? "Ascultă fragmentul, apoi filmează" : "Ascultă piesa și alege o filmare"}
             </Text>
-            <View style={styles.card}>
-              <Text style={styles.prompt}>{kit.fan_prompt}</Text>
+            <Text style={styles.prompt}>{kit.fan_prompt}</Text>
+            <View style={styles.audioSection}>
               {audioPlayable ? (
                 <Pressable
                   accessibilityRole="button"
@@ -523,32 +521,34 @@ export default function FanFilmingScreen() {
                   onPress={playPause}
                   style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}
                 >
-                  <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={20} color={theme.colors.fanText} />
+                  <View style={styles.playCircle}>
+                    <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={16} color={filmingColors.ink} />
+                  </View>
                   <Text style={styles.audioLabel}>{isPlaying ? "Pauză" : "Ascultă fragmentul"}</Text>
                 </Pressable>
               ) : (
-                <Text style={styles.helper}>Fragmentul audio nu e disponibil. Poți alege filmarea.</Text>
+                <Text style={filmingStyles.body}>Fragmentul audio nu e disponibil. Poți alege filmarea.</Text>
               )}
             </View>
             <View style={styles.instructionList}>
               <View style={styles.instructionRow}>
-                <Icon name="shippingbox" size={20} color={theme.colors.fanText} />
+                <Icon name="shippingbox" size={20} color={filmingColors.muted} />
                 <Text style={styles.instructions}>Doar un obiect, fără oameni în cadru.</Text>
               </View>
               <View style={styles.instructionRow}>
-                <Icon name="timer" size={20} color={theme.colors.fanText} />
+                <Icon name="timer" size={20} color={filmingColors.muted} />
                 <Text style={styles.instructions}>
                   Alege o filmare verticală. Dacă are peste {secondsLabel(kit.limits.max_seconds)}, alegi partea pe care o păstrezi.
                 </Text>
               </View>
             </View>
-            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+            {durationNote && <Text style={filmingStyles.body}>{durationNote}</Text>}
           </>
         )}
 
         {showPreview && (
           <>
-            <Text accessibilityRole="header" style={styles.title}>Potrivește filmarea cu piesa</Text>
+            <Text accessibilityRole="header" style={filmingStyles.title}>Potrivește filmarea cu piesa</Text>
             <FootagePreview
               key={showPreview.sequence}
               uri={showPreview.asset.uri}
@@ -557,83 +557,77 @@ export default function FanFilmingScreen() {
               exceedsDurationLimit={durationNote !== null}
               isSelecting={isSelecting}
             />
-            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+            {durationNote && <Text style={filmingStyles.body}>{durationNote}</Text>}
           </>
         )}
 
         {screenState === "trimit" && (
           <View style={[styles.statusBlock, styles.busyStatusBlock]}>
-            <Text style={[styles.title, styles.statusTitle]}>Trimit filmarea…</Text>
+            <Text accessibilityRole="header" style={[filmingStyles.title, styles.statusTitle]}>Trimit filmarea…</Text>
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
             </View>
             <Text accessibilityLabel={`Trimiterea filmării, ${Math.round(progress * 100)} la sută.`} style={styles.progressLabel}>
               {Math.round(progress * 100)}%
             </Text>
-            {durationNote && <Text style={styles.note}>{durationNote}</Text>}
+            {durationNote && <Text style={filmingStyles.body}>{durationNote}</Text>}
           </View>
         )}
 
         {screenState === "retea" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage ?? "S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou."}</Text>
-            <Button accessibilityLabel="Încearcă din nou trimiterea aceleiași filmări." label="Încearcă din nou" onPress={retryUpload} variant="filled" color="fan" />
+            <FilmingAction accessibilityLabel="Încearcă din nou trimiterea aceleiași filmări." label="Încearcă din nou" onPress={retryUpload} />
           </View>
         )}
 
         {screenState === "refuzata" && (
           <View style={styles.statusBlock}>
             <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>
-            <Button accessibilityLabel="Alege o altă filmare pentru acest clip." label="Alege altă filmare" onPress={() => void chooseAnother()} variant="filled" color="fan" />
+            <FilmingAction accessibilityLabel="Alege o altă filmare pentru acest clip." label="Alege altă filmare" onPress={() => void chooseAnother()} />
           </View>
         )}
 
       </ScrollView>
       {screenState === "alege" ? (
-        <FloatingActionBar
-          onHeightChange={setActionBarHeight}
-          status={errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
-        >
-          <Button
+        <View style={filmingStyles.footer}>
+          {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
+          <FilmingAction
             accessibilityLabel="Alege o filmare din aplicația Poze."
             label={isSelecting ? "Deschid Poze…" : "Alege din Poze"}
             onPress={() => void chooseFromGallery()}
-            variant="filled"
-            color="fan"
+            icon="photo.on.rectangle"
             disabled={isSelecting}
           />
           {SYSTEM_CAMERA_BUTTON && (
-            <Button
+            <FilmingAction
               accessibilityLabel="Deschide camera telefonului ca să filmezi un obiect."
               label="Deschide camera"
               onPress={() => void chooseWithCamera()}
-              color="fan"
+              secondary
               disabled={isSelecting}
             />
           )}
-        </FloatingActionBar>
+        </View>
       ) : null}
       {showPreview && (
-        <FloatingActionBar
-          onHeightChange={setActionBarHeight}
-          status={errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
-        >
-          <Button
+        <View style={filmingStyles.footer}>
+          {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
+          <FilmingAction
             accessibilityLabel="Trimite filmarea pentru montaj."
             label="Trimite filmarea"
             onPress={() => void submitAsset()}
-            variant="filled"
-            color="fan"
+            icon="arrow.up"
             disabled={isSelecting}
           />
-          <Button
+          <FilmingAction
             accessibilityLabel="Alege din nou filmarea sau altă parte din ea."
             label="Alege altă parte"
             onPress={() => void chooseFromGallery()}
-            color="fan"
+            secondary
             disabled={isSelecting}
           />
-        </FloatingActionBar>
+        </View>
       )}
       <CancelToolbar onCancel={() => void cancel()} screenState={screenState} />
     </Screen>
@@ -641,26 +635,41 @@ export default function FanFilmingScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0, paddingVertical: 0 },
+  scrollView: { flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xl, gap: theme.spacing.md },
   contentTopAligned: { justifyContent: "flex-start", paddingTop: theme.spacing.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { ...theme.type.title, color: theme.colors.text },
-  card: { padding: theme.spacing.lg, borderRadius: theme.radii.md, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: theme.spacing.md },
-  prompt: { ...theme.type.heading, color: theme.colors.text },
-  audioControl: { minHeight: 48, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
-  audioLabel: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 15 },
-  helper: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
+  prompt: { color: filmingColors.text, fontSize: 18, fontWeight: "600" },
+  audioSection: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: filmingColors.border,
+    paddingVertical: 8,
+  },
+  audioControl: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  playCircle: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: filmingColors.text,
+  },
+  audioLabel: { flexShrink: 1, color: filmingColors.text, fontSize: 15, fontWeight: "700" },
   instructionList: { gap: theme.spacing.md },
   instructionRow: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.md },
-  instructions: { flex: 1, color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 23 },
-  note: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
-  error: { color: theme.colors.danger, fontFamily: theme.fonts.body, fontSize: 15, lineHeight: 22, textAlign: "center" },
+  instructions: { ...filmingStyles.body, flex: 1 },
+  error: { ...filmingStyles.body, color: theme.colors.danger, textAlign: "center" },
   statusBlock: { flexGrow: 1, justifyContent: "center", alignItems: "stretch", gap: theme.spacing.lg },
   busyStatusBlock: { alignItems: "center" },
   statusTitle: { textAlign: "center" },
-  progressTrack: { alignSelf: "stretch", height: 12, overflow: "hidden", borderRadius: theme.radii.pill, backgroundColor: theme.colors.raised },
-  progressFill: { height: "100%", borderRadius: theme.radii.pill, backgroundColor: theme.colors.fanText },
-  progressLabel: { color: theme.colors.muted, fontFamily: theme.fonts.emphasis, fontSize: 15, textAlign: "center" },
+  progressTrack: { alignSelf: "stretch", height: 5, overflow: "hidden", borderRadius: 3, backgroundColor: filmingColors.border },
+  progressFill: { height: "100%", borderRadius: 3, backgroundColor: filmingColors.accent },
+  progressLabel: { ...filmingStyles.body, fontVariant: ["tabular-nums"], textAlign: "center" },
   pressed: { opacity: 0.75 },
 });

@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
+import { getCurrentSource } from "@/api/source";
 import type { KitEntry, KitOpenResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
-import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
-import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
+import { PLACEHOLDER_ORIGIN } from "@/config";
+import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { CAPTURE_MODE, rememberKit, resolveFilmingPath } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatCampaignEndDate, formatCampaignEndDateForVoice, formatCampaignTimeLeft } from "@/lib/format";
@@ -64,7 +66,6 @@ export default function FanKitInvitationScreen() {
   const opening = useRef(false);
   const hasAccess = useRequireAccess();
   const [kitState, setKitState] = useState<KitState>({ kind: "loading" });
-  const [actionBarHeight, setActionBarHeight] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(false);
   const startedRequest = useRef<string | null>(null);
@@ -135,25 +136,22 @@ export default function FanKitInvitationScreen() {
 
   if (!hasAccess) {
     return (
-      <Screen contentStyle={styles.loadingScreen} headerInset>
-        <StateView kind="loading" label="Verific accesul…" />
+      <Screen contentStyle={filmingStyles.screen} headerInset>
+        <StateView kind="loading" label="Verific accesul…" loadingColor={filmingColors.accent} />
       </Screen>
     );
   }
 
   return (
-    <Screen contentStyle={styles.screen}>
+    <Screen contentStyle={filmingStyles.screen}>
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          kitState.kind === "ready" && { paddingBottom: actionBarHeight + theme.spacing.lg },
-        ]}
+        contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         style={styles.scrollView}
       >
         {kitState.kind === "loading" ? (
-          <StateView kind="loading" label="Deschid invitația…" />
+          <StateView kind="loading" label="Deschid invitația…" loadingColor={filmingColors.accent} />
         ) : kitState.kind === "error" ? (
           <StateView
             kind="error"
@@ -166,17 +164,17 @@ export default function FanKitInvitationScreen() {
         )}
       </ScrollView>
       {kitState.kind === "ready" ? (
-        <FloatingActionBar onHeightChange={setActionBarHeight}>
-          <Button
+        <View style={filmingStyles.footer}>
+          <FilmingAction
             accessibilityLabel={CAPTURE_MODE === "camera"
               ? "Deschide camera și filmează în timp ce asculți piesa."
               : "Ascultă fragmentul și alege o filmare din Poze."}
-            color="fan"
+            detail={`${formatSeconds(kitState.kit.limits.min_seconds)}–${formatSeconds(kitState.kit.limits.max_seconds)} s`}
+            icon={CAPTURE_MODE === "camera" ? "video" : "photo.on.rectangle"}
             label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Alege o filmare"}
             onPress={() => void startFilming()}
-            variant="filled"
           />
-        </FloatingActionBar>
+        </View>
       ) : null}
     </Screen>
   );
@@ -185,6 +183,8 @@ export default function FanKitInvitationScreen() {
 function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { campaign } = kit;
+  const showFixtureArtwork = getCurrentSource() === "fixtures"
+    && [kit.clip.video_url, kit.clip.poster_url].every((url) => !url || url.startsWith(`${PLACEHOLDER_ORIGIN}/`));
   const minSeconds = formatSeconds(kit.limits.min_seconds);
   const maxSeconds = formatSeconds(kit.limits.max_seconds);
   const durationInstruction = CAPTURE_MODE === "camera"
@@ -193,46 +193,61 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   const audioInstruction = CAPTURE_MODE === "camera"
     ? "Cât filmezi, auzi piesa și vezi versurile. În clip se aude înregistrarea din studio."
     : "Ascultă fragmentul, apoi alege filmarea. În clip se aude înregistrarea din studio.";
+  const songHeading = (
+    <View style={styles.songHeading}>
+      <Text accessibilityRole="header" style={[filmingStyles.title, styles.songTitle]}>{kit.title}</Text>
+      <Text style={styles.artist}>{kit.artist}</Text>
+    </View>
+  );
 
   return (
     <View style={styles.invitationContent}>
-      <View style={styles.headingBlock}>
-        <Text style={styles.kitMeta}>
-          {kit.title} · {kit.artist}
-        </Text>
-        <Text style={styles.prompt}>{kit.fan_prompt}</Text>
-        <View style={styles.chips}>
-          {campaign ? <FactChip prize>Premiu: {campaign.reward}</FactChip> : null}
-          {campaign?.ends_at ? <DeadlineChip endsAt={campaign.ends_at} /> : null}
-          <FactChip>Filmare de {minSeconds}–{maxSeconds} s</FactChip>
-          <FactChip>Doar un obiect. Fără oameni în cadru.</FactChip>
+      {showFixtureArtwork ? (
+        <View style={styles.poster}>
+          <Image
+            accessible={false}
+            accessibilityElementsHidden
+            contentFit="cover"
+            contentPosition="top"
+            source={require("../../../../assets/festival/clip-festival.webp")}
+            style={StyleSheet.absoluteFill}
+          />
+          <View pointerEvents="none" style={styles.posterShade} />
+          <Text style={[filmingStyles.disclosure, styles.posterLabel]}>Imagine de probă generată cu AI</Text>
+          {songHeading}
         </View>
-        {campaign ? (
-          <View style={styles.campaignDetails}>
-            <Text style={styles.campaignText}>
-              {campaign.partner_name} · {campaign.title} · {campaign.rules}
-            </Text>
-            {!campaign.entry_open ? (
-              <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text>
-            ) : null}
-          </View>
-        ) : null}
+      ) : songHeading}
+
+      <View style={styles.brief}>
+        <Text accessibilityRole="header" style={styles.prompt}>{kit.fan_prompt}</Text>
+        <Text style={filmingStyles.body}>Doar un obiect. Fără oameni în cadru.</Text>
       </View>
 
-      <View style={styles.previewBlock}>
-        <ClipPlayer
-          aiLabel={kit.ai_label}
-          videoUrl={kit.clip.video_url}
-          posterUrl={kit.clip.poster_url}
-          maxFrameHeight={null}
-        />
-        <View style={styles.aiTag}>
-          <Text style={styles.aiTagText}>{kit.ai_label}</Text>
+      {campaign ? (
+        <View style={styles.campaignDetails}>
+          <View style={styles.campaignHeader}>
+            <Icon name="ticket" size={20} color={filmingColors.text} />
+            <Text accessibilityLabel={`Premiu: ${campaign.reward}`} style={styles.prize}>{campaign.reward}</Text>
+            {campaign.ends_at ? <CampaignDeadline endsAt={campaign.ends_at} /> : null}
+          </View>
+          <Text style={filmingStyles.body}>{campaign.partner_name} · {campaign.title} · {campaign.rules}</Text>
+          {!campaign.entry_open ? <Text style={styles.campaignClosed}>Înscrierile s-au închis.</Text> : null}
         </View>
-        <Text style={styles.previewNote}>
-          Ascultă fragmentul.{"\n"}În clipul tău, versurile apar peste filmarea ta.
-        </Text>
-      </View>
+      ) : null}
+
+      {!showFixtureArtwork ? (
+        <View style={styles.previewBlock}>
+          <Text style={filmingStyles.disclosure}>{kit.ai_label}</Text>
+          <ClipPlayer
+            accentColor={filmingColors.text}
+            aiLabel={kit.ai_label}
+            videoUrl={kit.clip.video_url}
+            posterUrl={kit.clip.poster_url}
+            maxFrameHeight={null}
+          />
+          <Text style={filmingStyles.body}>Ascultă fragmentul. În clipul tău, versurile apar peste filmarea ta.</Text>
+        </View>
+      ) : null}
 
       <View style={styles.instructionList}>
         <InstructionRow icon="timer">{durationInstruction}</InstructionRow>
@@ -249,7 +264,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
           style={({ pressed }) => [styles.disclosure, pressed && styles.pressed]}
         >
           <Text style={styles.disclosureText}>{moreOpen ? "Mai puține" : "Mai multe"}</Text>
-          <Icon name={moreOpen ? "chevron.up" : "chevron.down"} size={18} color={theme.colors.fanText} />
+          <Icon name={moreOpen ? "chevron.up" : "chevron.down"} size={18} color={filmingColors.text} />
         </Pressable>
         {moreOpen ? (
           <View style={styles.expandedNote}>
@@ -263,7 +278,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   );
 }
 
-function DeadlineChip({ endsAt }: { endsAt: string }) {
+function CampaignDeadline({ endsAt }: { endsAt: string }) {
   const [now, setNow] = useState(Date.now);
   useFocusEffect(
     useCallback(() => {
@@ -275,110 +290,116 @@ function DeadlineChip({ endsAt }: { endsAt: string }) {
   const timeLeft = formatCampaignTimeLeft(endsAt, now);
   const spokenDeadline = `Până pe ${formatCampaignEndDateForVoice(endsAt)}`;
   return (
-    <FactChip accessibilityLabel={timeLeft ? `${timeLeft}. ${spokenDeadline}` : spokenDeadline}>
+    <Text accessibilityLabel={timeLeft ? `${timeLeft}. ${spokenDeadline}` : spokenDeadline} style={styles.deadline}>
       {timeLeft ?? `Până pe ${formatCampaignEndDate(endsAt)}`}
-    </FactChip>
-  );
-}
-
-function FactChip({ children, prize = false, accessibilityLabel }: {
-  children: ReactNode;
-  prize?: boolean;
-  accessibilityLabel?: string;
-}) {
-  return (
-    <View style={[styles.chip, prize && styles.prizeChip]}>
-      <Text accessibilityLabel={accessibilityLabel} style={[styles.chipText, prize && styles.prizeText]}>{children}</Text>
-    </View>
+    </Text>
   );
 }
 
 function InstructionRow({ icon, children }: { icon: "timer" | "waveform"; children: string }) {
   return (
     <View style={styles.instructionRow}>
-      <Icon name={icon} size={20} color={theme.colors.fanText} />
+      <Icon name={icon} size={20} color={filmingColors.muted} />
       <Text style={styles.instruction}>{children}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingScreen: {
-    paddingBottom: 0,
-  },
-  screen: {
-    paddingHorizontal: 0,
-    paddingVertical: 0,
-  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
+    paddingTop: 12,
     paddingBottom: theme.spacing.lg,
-    gap: theme.spacing.lg,
   },
   invitationContent: {
-    gap: theme.spacing.lg,
+    gap: 20,
   },
-  headingBlock: {
-    gap: theme.spacing.md,
+  poster: {
+    minHeight: 290,
+    justifyContent: "space-between",
+    gap: 50,
+    padding: theme.spacing.md,
+    borderRadius: 22,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: filmingColors.background,
+  },
+  posterShade: {
+    ...StyleSheet.absoluteFill,
+    experimental_backgroundImage: `linear-gradient(to bottom, transparent 22%, rgba(12, 12, 13, 0.35) 49%, ${filmingColors.background} 100%)`,
+  },
+  posterLabel: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 5,
+    backgroundColor: filmingColors.scrim,
+    overflow: "hidden",
+  },
+  songHeading: {
+    gap: 3,
+  },
+  songTitle: {
+    fontSize: 41,
+    letterSpacing: -1.6,
+    textTransform: "uppercase",
+  },
+  artist: {
+    color: filmingColors.text,
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  brief: {
+    gap: 6,
   },
   prompt: {
-    ...theme.type.title,
-    color: theme.colors.text,
-  },
-  kitMeta: {
-    ...theme.type.overline,
-    color: theme.colors.fanText,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing.sm,
-  },
-  chip: {
-    maxWidth: "100%",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.surface,
-  },
-  prizeChip: {
-    backgroundColor: theme.colors.fan,
-    borderColor: theme.colors.fan,
-  },
-  chipText: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.emphasis,
-    fontSize: 13,
-  },
-  prizeText: {
-    color: theme.colors.onAccent,
+    color: filmingColors.text,
+    fontSize: 25,
+    fontWeight: "800",
+    letterSpacing: -0.5,
   },
   campaignDetails: {
-    gap: theme.spacing.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: filmingColors.border,
+    paddingTop: 12,
+    gap: 8,
   },
-  campaignText: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
+  campaignHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  prize: {
+    flexGrow: 1,
+    flexShrink: 1,
+    color: filmingColors.text,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  deadline: {
+    alignSelf: "center",
+    flexShrink: 1,
+    color: filmingColors.muted,
     fontSize: 13,
-    lineHeight: 19,
+    fontVariant: ["tabular-nums"],
   },
   campaignClosed: {
-    color: theme.colors.fanText,
-    fontFamily: theme.fonts.emphasis,
-    fontSize: 13,
+    color: filmingColors.text,
+    fontSize: 14,
+    fontWeight: "600",
   },
   previewBlock: {
-    alignItems: "center",
     gap: theme.spacing.sm,
   },
   instructionList: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: filmingColors.border,
+    paddingTop: theme.spacing.md,
     gap: theme.spacing.md,
   },
   instructionRow: {
@@ -387,62 +408,33 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   instruction: {
+    ...filmingStyles.body,
     flex: 1,
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
   },
   demoNote: {
-    gap: theme.spacing.sm,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: filmingColors.border,
+    paddingTop: theme.spacing.md,
+    gap: theme.spacing.xs,
   },
   demoNoteText: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
+    ...filmingStyles.body,
   },
   demoNoteTitle: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.emphasis,
-    fontSize: 14,
-  },
-  aiTag: {
-    alignSelf: "center",
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderWidth: 1,
-    borderColor: theme.colors.ai,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.surface,
-  },
-  aiTagText: {
-    ...theme.type.overline,
-    color: theme.colors.ai,
-  },
-  previewNote: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
+    color: filmingColors.text,
+    fontSize: 16,
+    fontWeight: "700",
   },
   disclosure: {
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.sm,
   },
   disclosureText: {
-    color: theme.colors.fanText,
-    fontFamily: theme.fonts.emphasis,
+    color: filmingColors.text,
     fontSize: 14,
+    fontWeight: "600",
   },
   expandedNote: {
     gap: theme.spacing.sm,

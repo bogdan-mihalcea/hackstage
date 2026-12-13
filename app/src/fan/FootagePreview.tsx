@@ -8,6 +8,7 @@ import { VideoView, useVideoPlayer } from "expo-video";
 import type { KitOpenResponse } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { LyricWords } from "@/components/LyricWords";
+import { filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { currentLyricLine } from "@/fan/lyrics";
 import { theme } from "@/theme";
@@ -133,53 +134,57 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
   const lyric = !silent && audioReady ? currentLyricLine(kit.lyrics, lyricPosition) : null;
   return (
     <>
-      <View style={[styles.frame, { height: frameHeight, width: Math.round(frameHeight * 9 / 16) }]}>
-        <VideoView
-          accessibilityLabel="Filmarea aleasă"
-          allowsVideoFrameAnalysis={false}
-          contentFit="contain"
-          nativeControls={false}
-          player={video}
-          style={StyleSheet.absoluteFill}
-        />
-        {!ready && videoStatus !== "error" && (
-          <ActivityIndicator accessibilityLabel="Pregătesc redarea…" color={theme.colors.fanText} style={styles.loading} />
-        )}
-        {ready && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={wantsPlayback ? "Pauză" : "Redă filmarea"}
-            disabled={isSelecting}
-            onPress={() => setWantsPlayback(!wantsPlayback)}
-            style={styles.playControl}
-          >
-            <Icon name={wantsPlayback ? "pause.fill" : "play.fill"} size={20} color={theme.colors.fanText} />
-          </Pressable>
-        )}
+      <View style={styles.preview}>
+        <Text style={filmingStyles.disclosure}>Montaj asistat de AI</Text>
+        <View style={[styles.frame, { height: frameHeight, width: Math.round(frameHeight * 9 / 16) }]}>
+          <VideoView
+            accessibilityLabel="Filmarea aleasă"
+            allowsVideoFrameAnalysis={false}
+            contentFit="contain"
+            nativeControls={false}
+            player={video}
+            style={StyleSheet.absoluteFill}
+          />
+          {!ready && videoStatus !== "error" && (
+            <ActivityIndicator accessibilityLabel="Pregătesc redarea…" color={filmingColors.accent} style={styles.loading} />
+          )}
+          {ready && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={wantsPlayback ? "Pauză" : "Redă filmarea"}
+              disabled={isSelecting}
+              onPress={() => setWantsPlayback(!wantsPlayback)}
+              style={styles.playControl}
+            >
+              <Icon name={wantsPlayback ? "pause.fill" : "play.fill"} size={20} color={filmingColors.text} />
+            </Pressable>
+          )}
+        </View>
       </View>
       {!silent && kit.lyrics.length > 0 && (
         <LyricWords line={lyric} positionSeconds={lyricPosition} style={styles.lyric} />
       )}
-      <Text style={styles.hint}>
+      <Text style={filmingStyles.body}>
         {silent
           ? "Nu pot reda fragmentul acum. Poți trimite filmarea."
           : "Așa se aude fragmentul peste filmarea ta. Sunetul filmării nu se folosește."}
       </Text>
       {videoStatus === "error" && (
-        <Text accessibilityRole="alert" style={styles.hint}>Nu pot reda filmarea. Poți alege alta.</Text>
+        <Text accessibilityRole="alert" style={filmingStyles.body}>Nu pot reda filmarea. Poți alege alta.</Text>
       )}
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  preview: { alignItems: "center", gap: 8 },
   frame: {
-    alignSelf: "center",
     overflow: "hidden",
-    borderRadius: theme.radii.md,
+    borderRadius: 16,
+    borderCurve: "continuous",
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.background,
+    borderColor: filmingColors.border,
+    backgroundColor: filmingColors.background,
   },
   loading: { ...StyleSheet.absoluteFill, justifyContent: "center" },
   playControl: {
@@ -191,8 +196,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.background,
+    backgroundColor: filmingColors.scrim,
   },
   lyric: { minHeight: 22, color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 16, lineHeight: 22, textAlign: "center" },
-  hint: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
 });
