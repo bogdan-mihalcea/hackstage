@@ -10,6 +10,7 @@ import { VideoView, type VideoPlayer } from "expo-video";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { ClipSeekBar } from "@/components/ClipSeekBar";
+import { FanClipDisclosure, fanClipColors } from "@/components/FanClipAppearance";
 import { Icon } from "@/components/Icon";
 import { theme } from "@/theme";
 
@@ -24,6 +25,7 @@ interface ClipPlaybackProps {
   accessibilityLabel?: string;
   accentColor: string;
   aiLabel?: string;
+  fanResult: boolean;
 }
 
 const supportsGlass = isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
@@ -34,16 +36,16 @@ function formatTime(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-function GlassBackground({ glass }: { glass: boolean }) {
+function GlassBackground({ glass, fanResult = false }: { glass: boolean; fanResult?: boolean }) {
   return glass ? (
     <GlassView
       colorScheme="dark"
       glassEffectStyle="regular"
       pointerEvents="none"
       style={styles.glass}
-      tintColor={theme.colors.glass}
+      tintColor={fanResult ? fanClipColors.glass : theme.colors.glass}
     />
-  ) : <View pointerEvents="none" style={[styles.glass, styles.opaque]} />;
+  ) : <View pointerEvents="none" style={[styles.glass, fanResult ? styles.fanOpaque : styles.opaque]} />;
 }
 
 function usePlaybackAccessibility() {
@@ -72,7 +74,7 @@ function usePlaybackAccessibility() {
 
 export function ClipPlayback({
   player, posterSource, posterFit, inlineFrame, shortFrame, showInlineTime, focused,
-  accessibilityLabel, accentColor, aiLabel,
+  accessibilityLabel, accentColor, aiLabel, fanResult,
 }: ClipPlaybackProps) {
   const { isPlaying: playing } = useEvent(player, "playingChange", { isPlaying: player.playing });
   const { muted } = useEvent(player, "mutedChange", { muted: player.muted });
@@ -178,7 +180,14 @@ export function ClipPlayback({
   };
 
   const playbackLabel = isPlaying ? "Pune pauză" : ended ? "Redă din nou" : "Redă clipul";
+  const playbackAccessibilityLabel = accessibilityLabel ? `${playbackLabel}. ${accessibilityLabel}` : playbackLabel;
   const playbackIcon = isPlaying ? "pause.fill" : ended ? "arrow.counterclockwise" : "play.fill";
+  const pressedColor = fanResult ? fanClipColors.muted : theme.colors.text;
+  const fanDisclosure = fanResult && aiLabel ? (
+    <View pointerEvents="none" style={styles.disclosure}>
+      <FanClipDisclosure label={aiLabel} />
+    </View>
+  ) : null;
   const fullScreenControl = (
     <Pressable
       accessibilityRole="button"
@@ -188,10 +197,10 @@ export function ClipPlayback({
     >
       {({ pressed }) => (
         <>
-          <GlassBackground glass={glass} />
+          <GlassBackground glass={glass} fanResult={fanResult} />
           <Icon
             name={fullscreen ? "xmark" : "arrow.up.left.and.arrow.down.right"}
-            color={pressed ? theme.colors.text : accentColor}
+            color={pressed ? pressedColor : accentColor}
             size={18}
           />
         </>
@@ -199,11 +208,21 @@ export function ClipPlayback({
     </Pressable>
   );
   const controls = showControls ? (
-    <View pointerEvents="box-none" style={styles.controls}>
-      <GlassBackground glass={glass} />
+    <View pointerEvents="box-none" style={[styles.controls, fanResult && styles.fanControls]}>
+      <GlassBackground glass={glass} fanResult={fanResult} />
+      {fanResult ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={playbackAccessibilityLabel}
+          onPress={togglePlayback}
+          style={styles.roundButton}
+        >
+          {({ pressed }) => <Icon name={playbackIcon} size={16} color={pressed ? pressedColor : accentColor} />}
+        </Pressable>
+      ) : null}
       <ClipSeekBar accentColor={accentColor} duration={duration} position={position} onScrub={setScrubTime} onSeek={seek} />
       {fullscreen || showInlineTime ? (
-        <Text accessible={false} maxFontSizeMultiplier={2} numberOfLines={1} style={styles.time}>
+        <Text accessible={false} maxFontSizeMultiplier={2} numberOfLines={1} style={[styles.time, fanResult && styles.fanTime]}>
           {formatTime(position)} / {formatTime(duration)}
         </Text>
       ) : null}
@@ -218,7 +237,7 @@ export function ClipPlayback({
           <Icon
             name={muted ? "speaker.slash.fill" : "speaker.wave.2.fill"}
             size={17}
-            color={pressed ? theme.colors.text : accentColor}
+            color={pressed ? pressedColor : accentColor}
           />
         )}
       </Pressable>
@@ -250,12 +269,13 @@ export function ClipPlayback({
       ) : null}
       <View style={StyleSheet.absoluteFill} {...(fullscreen ? fullscreenPan.panHandlers : undefined)}>
         <Pressable
+          accessible={!fanResult || !showControls}
           accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel ? `${playbackLabel}. ${accessibilityLabel}` : playbackLabel}
+          accessibilityLabel={playbackAccessibilityLabel}
           onPress={togglePlayback}
           style={[styles.playSurface, !fullscreen && shortFrame && styles.shortPlaySurface]}
         >
-          {({ pressed }) => showControls ? (
+          {({ pressed }) => !fanResult && showControls ? (
             <View style={[styles.roundButton, (fullscreen || !shortFrame) && styles.playButton]}>
               <GlassBackground glass={glass} />
               <Icon name={playbackIcon} size={20} color={pressed ? theme.colors.text : accentColor} />
@@ -271,8 +291,11 @@ export function ClipPlayback({
     return (
       <View style={inlineFrame}>
         {media}
-        <View pointerEvents="box-none" style={styles.inlineTop}>{fullScreenControl}</View>
-        <View pointerEvents="box-none" style={styles.inlineBottom}>{controls}</View>
+        <View pointerEvents="box-none" style={fanResult ? styles.fanInlineTop : styles.inlineTop}>
+          {fanDisclosure}
+          {fullScreenControl}
+        </View>
+        <View pointerEvents="box-none" style={[styles.inlineBottom, fanResult && styles.fanInlineBottom]}>{controls}</View>
       </View>
     );
   }
@@ -289,7 +312,7 @@ export function ClipPlayback({
           >
             {media}
             <SafeAreaView pointerEvents="box-none" edges={["top", "left", "right"]} style={styles.fullscreenTop}>
-              {aiLabel ? <Text style={styles.aiLabel}>{aiLabel}</Text> : null}
+              {fanResult ? fanDisclosure : aiLabel ? <Text style={styles.aiLabel}>{aiLabel}</Text> : null}
               {fullScreenControl}
             </SafeAreaView>
             <SafeAreaView pointerEvents="box-none" edges={["bottom", "left", "right"]} style={styles.fullscreenBottom}>
@@ -306,14 +329,23 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: theme.colors.background },
   glass: { ...StyleSheet.absoluteFill, borderRadius: theme.radii.pill },
   opaque: { backgroundColor: theme.colors.raised, borderWidth: 1, borderColor: theme.colors.muted },
+  fanOpaque: { backgroundColor: "#1C1C1D", borderWidth: 1, borderColor: "#4A4A4A" },
   roundButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   playButton: { width: 52, height: 52 },
   playSurface: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   shortPlaySurface: { alignItems: "flex-start", justifyContent: "flex-start", padding: 6 },
   controls: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 2, minHeight: 44 },
+  fanControls: { paddingLeft: 0, paddingRight: 0, gap: 0 },
   time: { flexShrink: 1, color: theme.colors.text, fontFamily: theme.fonts.body, fontSize: 11, fontVariant: ["tabular-nums"] },
+  fanTime: { marginLeft: 8, fontFamily: "Menlo", fontSize: 10, fontWeight: "600" },
   inlineTop: { position: "absolute", top: 6, right: 6 },
+  fanInlineTop: {
+    position: "absolute", top: 10, left: 10, right: 10,
+    flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-end", gap: 8,
+  },
   inlineBottom: { position: "absolute", bottom: 6, left: 6, right: 6 },
+  fanInlineBottom: { bottom: 10, left: 10, right: 10 },
+  disclosure: { marginRight: "auto", flexShrink: 1 },
   fullscreenTop: {
     position: "absolute", top: 0, left: 0, right: 0,
     flexDirection: "row", alignItems: "flex-start", justifyContent: "flex-end", gap: 12, padding: 12,

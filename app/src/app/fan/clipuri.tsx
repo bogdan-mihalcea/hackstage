@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useFocusEffect, useNavigation, useRouter, type NativeStackNavigationProp } from "expo-router";
+import { Stack, useFocusEffect, useNavigation, useRouter, type NativeStackNavigationProp } from "expo-router";
 import type { ParamListBase } from "expo-router/react-navigation";
 import { Platform, ScrollView, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { getAccess } from "@/api/access";
 import { getFanKey } from "@/api/fan-key";
+import { fanClipColors, fanClipGutter } from "@/components/FanClipAppearance";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import {
@@ -78,9 +79,12 @@ export default function FanClipHistoryScreen() {
 
   const state: HistoryState = result?.scope === scope ? result.state : { kind: "loading" };
   return (
-    <Screen headerInset>
+    <Screen contentStyle={styles.screen} headerInset>
+      <Stack.Screen options={{
+        headerTitleStyle: { fontFamily: "System", fontSize: 16, fontWeight: "700" },
+      }} />
       {state.kind === "loading" ? (
-        <StateView kind="loading" label="Încarc clipurile…" loadingColor={theme.colors.fanText} />
+        <StateView kind="loading" label="Încarc clipurile…" loadingColor={fanClipColors.accent} />
       ) : state.kind === "error" ? (
         <StateView
           kind="error"
@@ -113,6 +117,7 @@ export default function FanClipHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: { backgroundColor: fanClipColors.background, paddingHorizontal: fanClipGutter },
   gestures: { flex: 1 },
-  list: { gap: theme.spacing.sm, paddingTop: theme.spacing.md },
+  list: { paddingTop: theme.spacing.sm },
 });

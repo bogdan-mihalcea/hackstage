@@ -22,7 +22,7 @@ import { ApiRequestError } from "@/api/http";
 import { getSource, type DataSource } from "@/api/source";
 import type { CampaignEntry, CampaignEntryRequest, FanClipTikTokAccount, TikTokVideo } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
-import { Button, type ButtonVariant } from "@/components/Button";
+import { FanClipAction, fanClipColors, fanClipGutter } from "@/components/FanClipAppearance";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
@@ -103,7 +103,7 @@ function StepCard({ number, title, done, children }: {
     <View style={styles.stepCard}>
       <View style={styles.stepHeading}>
         <View style={[styles.stepMarker, !done && styles.stepNumber]}>
-          {done ? <Icon name="checkmark" size={18} color={theme.colors.artist} /> : (
+          {done ? <Icon name="checkmark" size={17} color={fanClipColors.accent} /> : (
             <Text style={styles.stepNumberText}>{number}</Text>
           )}
         </View>
@@ -421,9 +421,14 @@ export default function FanContestScreen() {
 
   return (
     <>
+      <Stack.Screen options={{
+        headerStyle: { backgroundColor: fanClipColors.background },
+        headerTitleStyle: { fontFamily: "System", fontSize: 16, fontWeight: "700" },
+        contentStyle: { backgroundColor: fanClipColors.background },
+      }} />
       {!hasAccess ? (
-        <Screen>
-          <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.fanText} />
+        <Screen contentStyle={styles.background}>
+          <StateView kind="loading" label="Verific accesul…" loadingColor={fanClipColors.accent} />
         </Screen>
       ) : (
         <ScrollView
@@ -445,7 +450,10 @@ export default function FanContestScreen() {
           {campaign ? (
             <View style={styles.campaignHeader}>
               <Text style={styles.campaignEyebrow}>{campaign.partner_name} · {campaign.title}</Text>
-              <Text style={styles.campaignReward}>Premiu: {campaign.reward}</Text>
+              <View style={styles.rewardRow}>
+                <Icon name="ticket" color={fanClipColors.accent} size={22} />
+                <Text style={styles.campaignReward}>Premiu: {campaign.reward}</Text>
+              </View>
               <Text style={styles.bodyText}>{campaign.rules}</Text>
               {campaign.ends_at ? (
                 <Text style={styles.bodyText}>Până pe {formatCampaignEndDate(campaign.ends_at)}</Text>
@@ -454,7 +462,7 @@ export default function FanContestScreen() {
           ) : null}
 
           {contestState.kind === "loading" ? (
-            <StateView kind="loading" label="Încarc înscrierea…" loadingColor={theme.colors.fanText} />
+            <StateView kind="loading" label="Încarc înscrierea…" loadingColor={fanClipColors.accent} />
           ) : contestState.kind === "error" ? (
             <StateView
               kind="error"
@@ -467,13 +475,11 @@ export default function FanContestScreen() {
               <StepCard number={1} title="Postează clipul pe TikTok" done={entry !== null}>
                 {!entry ? (
                   <>
-                    <Button
+                    <FanClipAction
                       accessibilityLabel={isSharing ? undefined : "Deschide foaia de partajare ca să postezi clipul pe TikTok."}
-                      color="fan"
                       disabled={isSharing}
                       label={isSharing ? "Pregătesc clipul…" : "Postează pe TikTok"}
                       onPress={() => void shareClip(contestState.videoUrl)}
-                      variant="toned"
                     />
                     <Text style={styles.bodyText}>
                       {campaign?.hashtag
@@ -486,12 +492,10 @@ export default function FanContestScreen() {
                       </Text>
                     ) : null}
                     {campaign?.hashtag ? (
-                      <Button
+                      <FanClipAction
                         accessibilityLabel={copied ? `Hashtagul ${campaign.hashtag} a fost copiat.` : `Copiază hashtagul ${campaign.hashtag} în clipboard.`}
-                        color="fan"
                         label={copied ? "Copiat" : `Copiază ${campaign.hashtag}`}
                         onPress={() => void copyHashtag()}
-                        variant="toned"
                       />
                     ) : null}
                   </>
@@ -508,28 +512,25 @@ export default function FanContestScreen() {
                 {contestState.tiktok ? (
                   <>
                     <Text style={styles.connectedText}>Cont conectat: {contestState.tiktok.display_name}</Text>
-                    <Button
+                    <FanClipAction
                       accessibilityLabel={isDisconnecting ? undefined : `Deconectează contul TikTok ${contestState.tiktok.display_name}.`}
-                      color="neutral"
                       disabled={isDisconnecting || submitting !== null}
                       label={isDisconnecting ? "Deconectez…" : "Deconectează contul"}
                       onPress={() => {
                         if (contestState.tiktok) confirmDisconnect(contestState.tiktok.display_name);
                       }}
-                      variant="toned"
                     />
                     {disconnectError ? <Text accessibilityRole="alert" style={styles.errorText}>{disconnectError}</Text> : null}
                   </>
                 ) : (
                   <>
                     {connectionError ? <Text accessibilityRole="alert" style={styles.errorText}>{connectionError}</Text> : null}
-                    <Button
+                    <FanClipAction
                       accessibilityLabel={isConnecting ? "Deschid TikTok ca să conectezi contul tău." : "Conectează contul tău TikTok pentru a înscrie o postare la concurs."}
-                      color="fan"
                       disabled={isConnecting}
                       label={isConnecting ? "Deschid TikTok…" : "Conectează TikTok"}
                       onPress={() => void connectTikTok()}
-                      variant={entry ? "toned" : "filled"}
+                      primary={!entry}
                     />
                   </>
                 )}
@@ -541,7 +542,7 @@ export default function FanContestScreen() {
                 ) : (
                   <>
                     {videoList.kind === "loading" ? (
-                      <StateView kind="loading" label="Caut postările tale…" loadingColor={theme.colors.fanText} />
+                      <StateView kind="loading" label="Caut postările tale…" loadingColor={fanClipColors.accent} />
                     ) : videoList.kind === "error" ? (
                       <StateView
                         kind="error"
@@ -570,7 +571,7 @@ export default function FanContestScreen() {
                               disabled={selectedId === null || submitting !== null || isDisconnecting}
                               sending={submitting === "video_id"}
                               error={submissionError?.method === "video_id" ? submissionError.message : null}
-                              variant={showFallback ? "toned" : "filled"}
+                              primary={!showFallback}
                               onPress={() => {
                                 if (selectedId !== null) void submitEntry({ video_id: selectedId });
                               }}
@@ -580,7 +581,7 @@ export default function FanContestScreen() {
                         ) : (
                           <Text style={styles.bodyText}>Nu găsesc postări pe contul tău. Postează clipul pe TikTok, apoi actualizează lista.</Text>
                         )}
-                        <Button
+                        <FanClipAction
                           accessibilityLabel="Actualizează lista postărilor tale de pe TikTok."
                           disabled={submitting !== null}
                           label="Actualizează lista"
@@ -615,7 +616,7 @@ export default function FanContestScreen() {
                           }}
                           onSubmitEditing={submitFallback}
                           placeholder="Lipește linkul postării"
-                          placeholderTextColor={theme.colors.muted}
+                          placeholderTextColor={fanClipColors.muted}
                           returnKeyType="done"
                           style={styles.input}
                           value={postUrl}
@@ -626,7 +627,7 @@ export default function FanContestScreen() {
                           sending={submitting === "post_url"}
                           error={submissionError?.method === "post_url" ? submissionError.message : null}
                           onPress={submitFallback}
-                          variant="filled"
+                          primary
                         />
                       </View>
                     ) : null}
@@ -640,6 +641,7 @@ export default function FanContestScreen() {
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           accessibilityLabel="Închide concursul"
+          tintColor={fanClipColors.accent}
           onPress={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/");
@@ -673,7 +675,7 @@ function VideoRow({ video, selected, showFixtureTag, disabled, onPress }: {
         <Image accessible={false} contentFit="cover" source={{ uri: video.cover_image_url }} style={styles.videoCover} />
       ) : (
         <View style={styles.videoCover}>
-          <Icon name="play.rectangle" color={theme.colors.fanText} />
+          <Icon name="play.rectangle" color={fanClipColors.muted} />
         </View>
       )}
       <View style={styles.videoText}>
@@ -686,28 +688,27 @@ function VideoRow({ video, selected, showFixtureTag, disabled, onPress }: {
           </View>
         ) : null}
       </View>
-      <Icon name={selected ? "largecircle.fill.circle" : "circle"} color={selected ? theme.colors.fanText : theme.colors.muted} />
+      <Icon name={selected ? "largecircle.fill.circle" : "circle"} color={selected ? fanClipColors.accent : fanClipColors.muted} />
     </Pressable>
   );
 }
 
-function EntryButton({ disabled, sending, error, onPress, variant }: {
+function EntryButton({ disabled, sending, error, onPress, primary }: {
   disabled: boolean;
   sending: boolean;
   error: string | null;
   onPress: () => void;
-  variant: ButtonVariant;
+  primary: boolean;
 }) {
   return (
     <>
       {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
-      <Button
+      <FanClipAction
         accessibilityLabel={sending ? "Înscriu postarea ta de pe TikTok." : "Înscrie postarea ta de pe TikTok la concurs."}
-        color="fan"
         disabled={disabled}
         label={sending ? "Înscriu postarea…" : "Înscrie postarea"}
         onPress={onPress}
-        variant={variant}
+        primary={primary}
       />
     </>
   );
@@ -760,7 +761,7 @@ function MetricsBlock({ entry, source, onRefresh }: {
       ) : (
         <Text style={styles.bodyText}>Vizualizări: nemăsurate</Text>
       )}
-      <Button
+      <FanClipAction
         accessibilityLabel="Actualizează cifrele postării înscrise de pe TikTok."
         label="Actualizează cifrele"
         onPress={onRefresh}
@@ -771,7 +772,7 @@ function MetricsBlock({ entry, source, onRefresh }: {
 
 function MetricTile({ value, label, featured = false }: { value: number; label: string; featured?: boolean }) {
   return (
-    <View style={[styles.metricTile, featured && styles.featuredTile]}>
+    <View style={styles.metricTile}>
       <Text style={[styles.metricValue, featured && styles.featuredValue]}>{value.toLocaleString("ro-RO")}</Text>
       <Text style={styles.metricLabel}>{label}</Text>
     </View>
@@ -779,10 +780,11 @@ function MetricTile({ value, label, featured = false }: { value: number; label: 
 }
 
 const styles = StyleSheet.create({
-  scrollView: { flex: 1 },
+  background: { backgroundColor: fanClipColors.background },
+  scrollView: { flex: 1, backgroundColor: fanClipColors.background },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: fanClipGutter,
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
@@ -790,56 +792,47 @@ const styles = StyleSheet.create({
   resultCard: {
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.fanText,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    backgroundColor: fanClipColors.surface,
   },
-  resultTitle: { ...theme.type.title, color: theme.colors.text },
+  resultTitle: { color: fanClipColors.text, fontSize: 24, fontWeight: "700", letterSpacing: -0.5 },
   campaignHeader: {
     gap: theme.spacing.sm,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.fanText,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+    paddingVertical: theme.spacing.sm,
   },
-  campaignEyebrow: { ...theme.type.overline, color: theme.colors.fanText },
-  campaignReward: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 15 },
+  campaignEyebrow: { color: fanClipColors.muted, fontSize: 13, fontWeight: "500" },
+  rewardRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+  campaignReward: { flex: 1, color: fanClipColors.text, fontSize: 18, fontWeight: "700" },
   stepCard: {
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: fanClipColors.divider,
   },
   stepHeading: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   stepMarker: {
-    width: 32,
-    height: 32,
+    width: 28,
+    minHeight: 28,
     alignItems: "center",
     justifyContent: "center",
   },
   stepNumber: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.fanText,
+    borderRadius: 14,
+    backgroundColor: fanClipColors.raised,
   },
-  stepNumberText: { color: theme.colors.fanText, fontFamily: theme.fonts.titleSemi, fontSize: 16 },
-  stepTitle: { ...theme.type.heading, flex: 1, color: theme.colors.text },
-  bodyText: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 14, lineHeight: 20 },
+  stepNumberText: { color: fanClipColors.muted, fontSize: 13, fontWeight: "700" },
+  stepTitle: { flex: 1, color: fanClipColors.text, fontSize: 17, fontWeight: "700" },
+  bodyText: { color: fanClipColors.muted, fontSize: 14, lineHeight: 20 },
   videoRow: {
     minHeight: 88,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.sm,
     padding: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.md,
+    borderRadius: 12,
+    backgroundColor: fanClipColors.surface,
   },
-  selectedVideo: { borderColor: theme.colors.fanText, backgroundColor: theme.colors.raised },
+  selectedVideo: { backgroundColor: fanClipColors.raised },
   pressed: { opacity: 0.78 },
   videoCover: {
     width: 45,
@@ -847,48 +840,43 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radii.sm,
-    backgroundColor: theme.colors.background,
+    backgroundColor: fanClipColors.background,
   },
   videoText: { flex: 1, gap: theme.spacing.xs },
-  videoTitle: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 15 },
-  videoMeta: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 12, lineHeight: 17 },
+  videoTitle: { color: fanClipColors.text, fontSize: 15, fontWeight: "600" },
+  videoMeta: { color: fanClipColors.muted, fontSize: 12, lineHeight: 17 },
   videoTags: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs },
   fallbackToggle: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  fallbackToggleText: { color: theme.colors.fanText, fontFamily: theme.fonts.body, fontSize: 14, textAlign: "center" },
+  fallbackToggleText: { color: fanClipColors.accent, fontSize: 14, textAlign: "center" },
   fallbackForm: { gap: theme.spacing.sm },
   input: {
     minHeight: 52,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.raised,
+    borderColor: fanClipColors.divider,
+    borderRadius: 12,
+    backgroundColor: fanClipColors.raised,
     paddingHorizontal: theme.spacing.md,
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
+    color: fanClipColors.text,
     fontSize: 16,
   },
-  errorText: { color: theme.colors.danger, fontFamily: theme.fonts.body, fontSize: 13, lineHeight: 19 },
+  errorText: { color: theme.colors.danger, fontSize: 13, lineHeight: 19 },
   entryDetails: { gap: theme.spacing.sm },
-  codeLabel: { ...theme.type.overline, color: theme.colors.muted },
-  entryCode: { color: theme.colors.fanText, fontFamily: theme.fonts.title, fontSize: 34, lineHeight: 42 },
-  entryStatus: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 14 },
+  codeLabel: { color: fanClipColors.muted, fontSize: 13, fontWeight: "600" },
+  entryCode: { color: fanClipColors.accent, fontSize: 34, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  entryStatus: { color: fanClipColors.text, fontSize: 14, fontWeight: "600" },
   postPreview: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md, marginTop: theme.spacing.sm },
-  thumbnail: { width: 72, height: 72, borderRadius: theme.radii.sm, backgroundColor: theme.colors.raised },
+  thumbnail: { width: 72, height: 72, borderRadius: theme.radii.sm, backgroundColor: fanClipColors.raised },
   postText: { flex: 1, gap: theme.spacing.xs },
-  postAuthor: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 13 },
-  postTitle: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13, lineHeight: 18 },
-  connectedText: { color: theme.colors.artist, fontFamily: theme.fonts.emphasis, fontSize: 15 },
-  metricsBlock: { gap: theme.spacing.sm, marginTop: theme.spacing.sm, paddingTop: theme.spacing.md, borderTopWidth: 1, borderTopColor: theme.colors.border },
+  postAuthor: { color: fanClipColors.text, fontSize: 13, fontWeight: "600" },
+  postTitle: { color: fanClipColors.muted, fontSize: 13, lineHeight: 18 },
+  connectedText: { color: fanClipColors.accent, fontSize: 15, fontWeight: "600" },
+  metricsBlock: { gap: theme.spacing.sm, marginTop: theme.spacing.sm, paddingTop: theme.spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: fanClipColors.divider },
   metricsHeading: { minHeight: 32, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm },
-  metricsTitle: { ...theme.type.heading, color: theme.colors.text },
+  metricsTitle: { color: fanClipColors.text, fontSize: 17, fontWeight: "700" },
   tag: {
-    ...theme.type.overline,
-    color: theme.colors.muted,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radii.pill,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
+    color: fanClipColors.muted,
+    fontSize: 12,
+    fontWeight: "600",
   },
   metricsRow: { flexDirection: "row", gap: theme.spacing.sm },
   metricTile: {
@@ -897,11 +885,10 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     padding: theme.spacing.sm,
     borderRadius: theme.radii.sm,
-    backgroundColor: theme.colors.raised,
+    backgroundColor: fanClipColors.raised,
   },
-  featuredTile: { borderWidth: 1, borderColor: theme.colors.fanText + "73" },
-  metricValue: { color: theme.colors.text, fontFamily: theme.fonts.title, fontSize: 22 },
-  featuredValue: { fontSize: 28 },
-  metricLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13 },
-  readTime: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 12, lineHeight: 18 },
+  metricValue: { color: fanClipColors.text, fontSize: 22, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  featuredValue: { color: fanClipColors.accent },
+  metricLabel: { color: fanClipColors.muted, fontSize: 13 },
+  readTime: { color: fanClipColors.muted, fontSize: 12, lineHeight: 18 },
 });

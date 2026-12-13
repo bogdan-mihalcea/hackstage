@@ -3,6 +3,7 @@ import { Link, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
+import { fanClipColors } from "@/components/FanClipAppearance";
 import { Icon } from "@/components/Icon";
 import type { ClipHistoryItem } from "@/fan/clip-history";
 import { HistoryFixturePoster, HistoryPoster, type HistoryPosterSession } from "@/fan/history-poster";
@@ -41,7 +42,7 @@ export function HistoryRow({ clip, fixture, posterSession, zoomEnabled, canNavig
   };
   const thumbnail = (
     <View collapsable={false} pointerEvents="none" style={styles.thumbnail}>
-      <Icon name="film" size={22} color={theme.colors.fanText} />
+      <Icon name="film" size={22} color={fanClipColors.muted} />
       {fixture ? <HistoryFixturePoster /> : posterSession ? (
         <HistoryPoster key={posterSession.id} clipId={id} session={posterSession} />
       ) : null}
@@ -76,7 +77,7 @@ export function HistoryRow({ clip, fixture, posterSession, zoomEnabled, canNavig
             onPress={refilm}
             style={({ pressed }) => [styles.action, styles.refilmAction, pressed && styles.pressed]}
           >
-            <Icon name="video.fill" size={18} color={theme.colors.onAccent} />
+            <Icon name="video.fill" size={18} color={fanClipColors.onAccent} />
             <Text maxFontSizeMultiplier={1.5} style={[styles.actionLabel, styles.refilmLabel]}>Refilmează</Text>
           </Pressable>
         </View>
@@ -105,7 +106,7 @@ export function HistoryRow({ clip, fixture, posterSession, zoomEnabled, canNavig
               <Text style={styles.artist}>{artist} · {date}</Text>
               <Text style={styles.aiLabel}>{aiLabel}</Text>
             </View>
-            <Icon name="chevron.right" size={14} color={theme.colors.fanText} />
+            <Icon name="chevron.right" size={13} color={fanClipColors.muted} />
           </Pressable>
         </Link.Trigger>
         <Link.Menu>
@@ -118,17 +119,14 @@ export function HistoryRow({ clip, fixture, posterSession, zoomEnabled, canNavig
 }
 
 const styles = StyleSheet.create({
-  swipeable: { borderRadius: theme.radii.md },
+  swipeable: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: fanClipColors.divider },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.sm,
-    padding: theme.spacing.sm,
-    paddingRight: theme.spacing.md,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    gap: 12,
+    paddingVertical: 12,
+    paddingRight: theme.spacing.xs,
+    backgroundColor: fanClipColors.background,
   },
   thumbnail: {
     width: 62,
@@ -137,21 +135,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radii.sm,
     overflow: "hidden",
-    backgroundColor: theme.colors.raised,
+    backgroundColor: fanClipColors.raised,
   },
   pressed: { opacity: 0.7 },
   details: { flex: 1, gap: theme.spacing.xs },
-  title: { ...theme.type.heading, color: theme.colors.text },
-  artist: { color: theme.colors.muted, fontSize: 14, fontFamily: theme.fonts.body },
+  title: { color: fanClipColors.text, fontSize: 17, fontWeight: "700", letterSpacing: -0.3 },
+  artist: { color: fanClipColors.muted, fontSize: 14 },
   aiLabel: {
-    ...theme.type.overline,
-    alignSelf: "flex-start",
-    borderColor: theme.colors.ai + "59",
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    color: theme.colors.ai,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
+    color: fanClipColors.muted,
+    fontSize: 12,
+    fontWeight: "500",
   },
   actions: { flexDirection: "row" },
   action: {
@@ -161,8 +154,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xs,
     gap: theme.spacing.xs,
   },
-  openAction: { backgroundColor: theme.colors.raised },
-  refilmAction: { backgroundColor: theme.colors.fan },
-  actionLabel: { color: theme.colors.text, fontFamily: theme.fonts.emphasis, textAlign: "center" },
-  refilmLabel: { color: theme.colors.onAccent },
+  openAction: { backgroundColor: fanClipColors.raised },
+  refilmAction: { backgroundColor: fanClipColors.accent },
+  actionLabel: { color: fanClipColors.text, fontWeight: "600", textAlign: "center" },
+  refilmLabel: { color: fanClipColors.onAccent },
 });

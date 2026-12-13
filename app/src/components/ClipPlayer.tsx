@@ -8,6 +8,7 @@ import { useVideoPlayer } from "expo-video";
 import { mediaHeaders } from "@/api/http";
 import { getApiOrigin } from "@/api/server";
 import { ClipPlayback } from "@/components/ClipPlayback";
+import { FanClipDisclosure, fanClipColors, fanClipGutter } from "@/components/FanClipAppearance";
 import { Icon } from "@/components/Icon";
 import { theme } from "@/theme";
 
@@ -33,6 +34,8 @@ interface ClipPlayerProps {
   accentColor?: string;
   /** The source clip’s disclosure, also shown when the inline label is offscreen. */
   aiLabel?: string;
+  /** Use the wider fan-result frame and keep the disclosure on the media. */
+  fanResult?: boolean;
 }
 
 function isConfiguredMediaUrl(value: string | null): value is string {
@@ -56,17 +59,24 @@ function Placeholder({ label }: { label: string }) {
 
 export function ClipPlayer({
   videoUrl, posterUrl, localUri, loadingLabel, loadingPreview, autoPlay = false,
-  fanKey, compact = false, maxFrameHeight, accessibilityLabel, accentColor = theme.colors.fanText, aiLabel,
+  fanKey, compact = false, maxFrameHeight, accessibilityLabel, accentColor = theme.colors.fanText,
+  aiLabel, fanResult = false,
 }: ClipPlayerProps) {
   // Explicit size: a full-width 9:16 frame would fill the whole screen.
   const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
-  const contentWidth = windowWidth - 2 * theme.spacing.md;
+  const contentWidth = windowWidth - 2 * (fanResult ? fanClipGutter : theme.spacing.md);
   const heightLimit = maxFrameHeight === null ? Infinity : maxFrameHeight ?? windowHeight * (compact ? 0.3 : 0.52);
   const frameHeight = Math.round(Math.min(heightLimit, (contentWidth * 16) / 9));
   // Keep the controls usable when a short frame is constrained by surrounding content.
   const videoWidth = Math.round((frameHeight * 9) / 16);
-  const frameWidth = Math.min(contentWidth, Math.max(136, videoWidth));
-  const frameStyle = [styles.frame, { height: frameHeight, width: frameWidth }];
+  const frameWidth = fanResult ? contentWidth : Math.min(contentWidth, Math.max(136, videoWidth));
+  const frameStyle = [styles.frame, { height: frameHeight, width: frameWidth }, fanResult && styles.fanFrame];
+  const loadingColor = fanResult ? fanClipColors.accent : theme.colors.ai;
+  const disclosure = fanResult && aiLabel ? (
+    <View pointerEvents="none" style={styles.disclosure}>
+      <FanClipDisclosure label={aiLabel} />
+    </View>
+  ) : null;
   const player = useVideoPlayer(null, (instance) => {
     instance.loop = false;
     instance.muted = false;
@@ -139,17 +149,18 @@ export function ClipPlayer({
 
   if (!localUri && !validVideoUrl) {
     // Keep an empty, full-width invitation frame compact since there's no video to size.
-    const placeholderStyle = maxFrameHeight === null
+    const placeholderStyle = maxFrameHeight === null && !fanResult
       ? [styles.frame, { width: contentWidth, aspectRatio: 6 / 5 }]
       : frameStyle;
     return (
       <View style={placeholderStyle}>
         {loadingPreview ?? (loadingLabel ? (
           <View style={styles.loadingOverlay}>
-            <ActivityIndicator color={theme.colors.ai} />
+            <ActivityIndicator color={loadingColor} />
             <Text style={styles.stateText}>{loadingLabel}</Text>
           </View>
         ) : <Placeholder label="Clipul nu e încă disponibil." />)}
+        {disclosure}
       </View>
     );
   }
@@ -170,6 +181,7 @@ export function ClipPlayer({
             <Text style={styles.retryText}>Încearcă din nou</Text>
           </Pressable>
         </View>
+        {disclosure}
       </View>
     );
   }
@@ -179,9 +191,10 @@ export function ClipPlayer({
       <View style={frameStyle}>
         {posterSource ? <Image contentFit="cover" source={posterSource} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.loadingOverlay}>
-          <ActivityIndicator color={theme.colors.ai} />
+          <ActivityIndicator color={loadingColor} />
           <Text style={styles.stateText}>Încarc clipul…</Text>
         </View>
+        {disclosure}
       </View>
     );
   }
@@ -191,13 +204,14 @@ export function ClipPlayer({
       accessibilityLabel={accessibilityLabel}
       accentColor={accentColor}
       aiLabel={aiLabel}
+      fanResult={fanResult}
       focused={focused}
       inlineFrame={frameStyle}
       player={player}
       posterFit={frameWidth > videoWidth ? "contain" : "cover"}
       posterSource={posterSource}
       shortFrame={frameHeight < 156}
-      showInlineTime={frameWidth >= 104 + 78 * fontScale}
+      showInlineTime={frameWidth >= (fanResult ? 156 : 104) + 78 * fontScale}
     />
   );
 }
@@ -211,6 +225,8 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.background,
   },
+  fanFrame: { width: "100%", borderWidth: 0, borderRadius: 14, backgroundColor: fanClipColors.media },
+  disclosure: { position: "absolute", top: 10, left: 10, right: 10, alignItems: "flex-start" },
   placeholder: {
     flex: 1,
     alignItems: "center",

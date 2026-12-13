@@ -8,15 +8,15 @@ import { useKeepAwake } from "expo-keep-awake";
 import { requestPermissionsAsync } from "expo-media-library";
 import { saveToLibraryAsync } from "expo-media-library/legacy";
 import * as Sharing from "expo-sharing";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
 import type { CampaignEntry, FanClipResponse, KitOpenResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
-import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
-import { FloatingActionBar } from "@/components/FloatingActionBar";
+import { FanClipAction, FanClipShareButton, fanClipColors, fanClipGutter } from "@/components/FanClipAppearance";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
@@ -44,6 +44,7 @@ const POLL_INTERVAL_MS = 2_000;
 const DOWNLOAD_ERROR = "Nu am putut descărca clipul. Încearcă din nou.";
 const RESULT_LABEL_FONT_SCALE = 2;
 const FOOTER_BUTTON_FONT_SCALE = 1.7;
+const HISTORY_PLACEHOLDER_FOOTER_HEIGHT = 114;
 const entryStatusLabels: Record<CampaignEntry["status"], string> = {
   trimisa: "Trimisă",
   verificata: "Verificată",
@@ -78,7 +79,9 @@ function DoneToolbar({ onPress, waiting = false }: { onPress: () => void; waitin
     <Stack.Toolbar placement="right">
       <Stack.Toolbar.Button
         accessibilityLabel={waiting ? "Renunță la clip și revino la invitație." : "Încheie și revino."}
+        hidesSharedBackground
         onPress={onPress}
+        tintColor={fanClipColors.accent}
       >
         {waiting ? "Renunță" : "Gata"}
       </Stack.Toolbar.Button>
@@ -110,8 +113,6 @@ export default function FanClipResultScreen() {
   const [historyScope] = useState(getClipHistoryScope);
   const currentScope = useSyncExternalStore(subscribeClipHistoryScope, getClipHistoryScope, getClipHistoryScope);
   const [viewportHeight, setViewportHeight] = useState(0);
-  const [actionBarHeight, setActionBarHeight] = useState(0);
-  const [aiTagHeight, setAiTagHeight] = useState(0);
   const [clipState, setClipState] = useState<ClipScreenState>({ kind: "loading" });
   const [historyKit, setHistoryKit] = useState<KitOpenResponse | null>(null);
   const [historySaveFailed, setHistorySaveFailed] = useState(false);
@@ -521,7 +522,7 @@ export default function FanClipResultScreen() {
     return (
       <Screen contentStyle={styles.loadingScreen} headerInset>
         <DoneToolbar onPress={handleDone} />
-        <StateView kind="loading" label="Verific accesul…" loadingColor={theme.colors.fanText} />
+        <StateView kind="loading" label="Verific accesul…" loadingColor={fanClipColors.accent} />
       </Screen>
     );
   }
@@ -548,7 +549,7 @@ export default function FanClipResultScreen() {
     accessibilityLabel: `Vezi înscrierea. Cod de concurs ${entry.code}. Stare: ${entryStatusLabels[entry.status]}.`,
   } : campaign?.entry_open ? {
     label: "Intră în concurs",
-    detail: `Premiu: ${campaign.reward}`,
+    detail: campaign.reward,
     accessibilityLabel: `Intră în concurs. Premiu: ${campaign.reward}.`,
   } : null;
   const openContest = () => {
@@ -558,16 +559,19 @@ export default function FanClipResultScreen() {
       params: { id: String(clipId), token: token ?? "" },
     } as never);
   };
-  // The scroll viewport ends above the measured footer. Leave room inside it for the AI label.
-  const maxFrameHeight = viewportHeight > 0 && actionBarHeight > 0 && aiTagHeight > 0
-    ? Math.max(120, viewportHeight - headerHeight - aiTagHeight - 3 * theme.spacing.sm)
-    : undefined;
   const showHistoryPlaceholder = fromHistory && (!hasAccess || clipState.kind === "loading" || isWaiting);
+  // The native header overlays the scroll viewport. Reserve space for the result footer during history zoom.
+  const footerReserve = showHistoryPlaceholder ? HISTORY_PLACEHOLDER_FOOTER_HEIGHT : 0;
+  const maxFrameHeight = viewportHeight > 0
+    ? Math.max(120, viewportHeight - headerHeight - 2 * theme.spacing.sm - footerReserve)
+    : undefined;
   const readyMedia = clipState.kind === "ready" && !showHistoryPlaceholder;
   const historyLoadingLabel = !hasAccess ? "Verific accesul…" : isWaiting ? waitLabel : "Verific clipul…";
   const player = readyMedia || showHistoryPlaceholder ? (
     <ClipPlayer
+      accentColor={fanClipColors.text}
       aiLabel={aiLabel}
+      fanResult
       videoUrl={null}
       posterUrl={null}
       localUri={readyMedia ? clipState.localUri : undefined}
@@ -578,38 +582,28 @@ export default function FanClipResultScreen() {
   ) : null;
 
   return (
-    <Screen contentStyle={styles.screen}>
-      {clipState.kind === "ready" ? (
-        <Stack.Screen options={{
-          title: "Clipul tău e gata",
-          headerBackVisible: fromHistory,
-          gestureEnabled: fromHistory,
-        }} />
-      ) : historyNavigation}
+    <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
+      <Stack.Screen options={{
+        title: clipState.kind === "ready" ? "Clipul tău e gata" : "Clipul tău",
+        headerBackVisible: fromHistory,
+        gestureEnabled: fromHistory,
+        headerTitleStyle: { fontFamily: "System", fontSize: 16, fontWeight: "700" },
+      }} />
       {isWaiting && isFocused && isActive ? <WaitingKeepAwake /> : null}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         contentInsetAdjustmentBehavior="automatic"
         onLayout={({ nativeEvent }) => setViewportHeight(nativeEvent.layout.height)}
         showsVerticalScrollIndicator={clipState.kind === "ready"}
-        style={[styles.scrollView, clipState.kind === "ready" && { marginBottom: actionBarHeight }]}
+        style={styles.scrollView}
       >
-        {player ? (
-          <View style={styles.readyMedia}>
-            {fromHistory ? (
-              <Link.AppleZoomTarget>
-                <View collapsable={false} style={styles.zoomTarget}>{player}</View>
-              </Link.AppleZoomTarget>
-            ) : player}
-            {readyMedia ? (
-              <View style={styles.aiTag} onLayout={({ nativeEvent }) => setAiTagHeight(nativeEvent.layout.height)}>
-                <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.aiTagText}>{aiLabel}</Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+        {player && fromHistory ? (
+          <Link.AppleZoomTarget>
+            <View collapsable={false}>{player}</View>
+          </Link.AppleZoomTarget>
+        ) : player}
         {showHistoryPlaceholder ? null : clipState.kind === "loading" ? (
-          <StateView kind="loading" label="Verific clipul…" loadingColor={theme.colors.fanText} />
+          <StateView kind="loading" label="Verific clipul…" loadingColor={fanClipColors.accent} />
         ) : isWaiting ? (
           showWaitingPreview ? (
             <View style={styles.content}>
@@ -617,11 +611,11 @@ export default function FanClipResultScreen() {
               <WaitingClipPreview uri={waitingUri} kit={kit} label={waitLabel} />
             </View>
           ) : clipState.kind === "pending" ? (
-            <StateView kind="loading" label={waitLabel} loadingColor={theme.colors.fanText} />
+            <StateView kind="loading" label={waitLabel} loadingColor={fanClipColors.accent} />
           ) : (
             <View style={styles.content}>
               <Text style={styles.title}>{waitLabel}</Text>
-              <ClipPlayer videoUrl={null} posterUrl={null} loadingLabel={waitLabel} />
+              <ClipPlayer videoUrl={null} posterUrl={null} loadingLabel={waitLabel} fanResult aiLabel={aiLabel} />
             </View>
           )
         ) : clipState.kind === "error" ? (
@@ -638,21 +632,18 @@ export default function FanClipResultScreen() {
               <>
                 <Text style={styles.retryNote}>Filmarea e pe telefon. Poți încerca din nou.</Text>
                 <View style={styles.messageBlock}>
-                  <Button
+                  <FanClipAction
                     accessibilityLabel="Încearcă din nou montajul cu aceeași filmare."
-                    color="fan"
                     disabled={preparingRetry}
                     label="Încearcă din nou"
                     onPress={() => void retryRender()}
-                    variant="filled"
+                    primary
                   />
-                  <Button
+                  <FanClipAction
                     accessibilityLabel={refilmAccessibilityLabel}
-                    color="fan"
                     disabled={preparingRetry}
                     label={refilmLabel}
                     onPress={() => void refilm()}
-                    variant="outline"
                   />
                 </View>
               </>
@@ -676,7 +667,7 @@ export default function FanClipResultScreen() {
                 style={({ pressed }) => [styles.consentRow, pressed && styles.pressed]}
               >
                 <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
-                  {consent ? <Icon name="checkmark" size={16} color={theme.colors.background} /> : null}
+                  {consent ? <Icon name="checkmark" size={16} color={fanClipColors.onAccent} /> : null}
                 </View>
                 <Text style={styles.consentText}>Sunt de acord ca acest clip să fie afișat doar pe ecranul demo.</Text>
               </Pressable>
@@ -698,108 +689,93 @@ export default function FanClipResultScreen() {
         )}
       </ScrollView>
       {readyMedia ? (
-        <FloatingActionBar
-          onHeightChange={setActionBarHeight}
-          status={
-            <>
-              {saveState === "denied" ? (
-                <View style={styles.messageBlock}>
-                  <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.quietError}>
-                    Seed nu poate salva clipul în Poze. Permite adăugarea în Configurări.
-                  </Text>
-                  <Button
-                    accessibilityLabel="Deschide Configurări pentru a permite adăugarea clipului în Poze."
-                    color="neutral"
-                    label="Deschide Configurări"
-                    maxFontSizeMultiplier={FOOTER_BUTTON_FONT_SCALE}
-                    onPress={() => void Linking.openSettings().catch(() => undefined)}
-                  />
-                </View>
-              ) : saveState === "error" ? (
-                <Text accessibilityRole="alert" maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.quietError}>
-                  Nu am putut salva clipul. Încearcă din nou.
-                </Text>
-              ) : null}
-              {shareUnavailable ? (
-                <Text accessibilityRole="alert" maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.quietError}>
-                  Nu pot deschide opțiunile de partajare. Încearcă din nou.
-                </Text>
-              ) : null}
-              {contest ? (
-                <ContestRow {...contest} onPress={openContest} highlighted={saveState === "saved"} />
-              ) : campaign ? (
-                <View style={[styles.contestRow, styles.contestClosed]}>
-                  <Icon name="trophy" size={20} color={theme.colors.muted} />
-                  <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={[styles.contestTitle, styles.contestCopy]}>
-                    Înscrierile s-au închis.
-                  </Text>
-                </View>
-              ) : null}
-            </>
-          }
-        >
-          <Button
-            accessibilityLabel={saveState === "saved"
-              ? "Clipul a fost salvat în Poze."
-              : saveState === "saving"
-                ? undefined
-                : "Salvează clipul în aplicația Poze."}
-            color="fan"
-            disabled={saveState === "saving" || saveState === "saved"}
-            icon={saveState === "saved" ? "checkmark" : undefined}
-            label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
-            maxFontSizeMultiplier={FOOTER_BUTTON_FONT_SCALE}
-            onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
-            variant="filled"
-          />
-          <Button
-            accessibilityLabel="Deschide opțiunile de partajare a clipului."
-            color="fan"
-            label="Distribuie"
-            maxFontSizeMultiplier={FOOTER_BUTTON_FONT_SCALE}
-            onPress={() => void shareClip(clipState.localUri, token)}
-            variant="toned"
-          />
-        </FloatingActionBar>
+        <View style={styles.footer}>
+          {saveState === "denied" ? (
+            <View style={styles.messageBlock}>
+              <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.quietError}>
+                Seed nu poate salva clipul în Poze. Permite adăugarea în Configurări.
+              </Text>
+              <FanClipAction
+                accessibilityLabel="Deschide Configurări pentru a permite adăugarea clipului în Poze."
+                label="Deschide Configurări"
+                maxFontSizeMultiplier={FOOTER_BUTTON_FONT_SCALE}
+                onPress={() => void Linking.openSettings().catch(() => undefined)}
+              />
+            </View>
+          ) : saveState === "error" ? (
+            <Text accessibilityRole="alert" maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.quietError}>
+              Nu am putut salva clipul. Încearcă din nou.
+            </Text>
+          ) : null}
+          {shareUnavailable ? (
+            <Text accessibilityRole="alert" maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.quietError}>
+              Nu pot deschide opțiunile de partajare. Încearcă din nou.
+            </Text>
+          ) : null}
+          {contest ? (
+            <ContestRow {...contest} onPress={openContest} />
+          ) : campaign ? (
+            <View style={styles.contestRow}>
+              <Icon name="ticket" size={22} color={fanClipColors.muted} />
+              <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={[styles.contestTitle, styles.contestCopy]}>
+                Înscrierile s-au închis.
+              </Text>
+            </View>
+          ) : null}
+          <View style={styles.footerActions}>
+            <View style={styles.saveAction}>
+              <FanClipAction
+                accessibilityLabel={saveState === "saved"
+                  ? "Clipul a fost salvat în Poze."
+                  : saveState === "saving"
+                    ? undefined
+                    : "Salvează clipul în aplicația Poze."}
+                disabled={saveState === "saving" || saveState === "saved"}
+                icon={saveState === "saved" ? "checkmark" : "square.and.arrow.down"}
+                label={saveState === "saving" ? "Salvez clipul…" : saveState === "saved" ? "Salvat în Poze" : "Salvează în Poze"}
+                maxFontSizeMultiplier={FOOTER_BUTTON_FONT_SCALE}
+                onPress={() => void saveClip(clipState.localUri, clipState.fanKey)}
+                primary
+              />
+            </View>
+            <FanClipShareButton onPress={() => void shareClip(clipState.localUri, token)} />
+          </View>
+        </View>
       ) : null}
       {!fromHistory && (
         <DoneToolbar onPress={canCancelWait ? () => void cancelWait() : handleDone} waiting={canCancelWait} />
       )}
-    </Screen>
+    </SafeAreaView>
   );
 }
 
-function ContestRow({
-  label, detail, accessibilityLabel, onPress, highlighted,
-}: {
+function ContestRow({ label, detail, accessibilityLabel, onPress }: {
   label: string;
   detail: string;
   accessibilityLabel: string;
   onPress: () => void;
-  highlighted: boolean;
 }) {
-  const iconColor = highlighted ? theme.colors.onAccent : theme.colors.fanText;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.contestRow, highlighted && styles.contestHighlighted, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.contestRow, pressed && styles.pressed]}
     >
-      <Icon name="trophy.fill" size={20} color={iconColor} />
+      <View style={styles.ticket}><Icon name="ticket" size={23} color={fanClipColors.accent} weight="semibold" /></View>
       <View style={styles.contestCopy}>
-        <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={[styles.contestTitle, highlighted && styles.contestOnAccent]}>
+        <Text maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE} style={styles.contestTitle}>
           {label}
         </Text>
         <Text
           maxFontSizeMultiplier={RESULT_LABEL_FONT_SCALE}
           numberOfLines={2}
-          style={[styles.contestDetail, highlighted && styles.contestOnAccent]}
+          style={styles.contestDetail}
         >
           {detail}
         </Text>
       </View>
-      <Icon name="chevron.right" size={14} color={iconColor} weight="semibold" />
+      <Icon name="arrow.right" size={16} color={fanClipColors.text} weight="semibold" />
     </Pressable>
   );
 }
@@ -807,17 +783,18 @@ function ContestRow({
 const styles = StyleSheet.create({
   loadingScreen: {
     paddingBottom: 0,
+    backgroundColor: fanClipColors.background,
   },
   screen: {
-    paddingHorizontal: 0,
-    paddingVertical: 0,
+    flex: 1,
+    backgroundColor: fanClipColors.background,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: fanClipGutter,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,
     gap: theme.spacing.md,
@@ -825,43 +802,21 @@ const styles = StyleSheet.create({
   content: {
     gap: theme.spacing.md,
   },
-  readyMedia: {
-    gap: theme.spacing.sm,
-  },
-  zoomTarget: {
-    alignSelf: "center",
-  },
   title: {
     ...theme.type.title,
     color: theme.colors.text,
-  },
-  aiTag: {
-    alignSelf: "center",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.ai,
-  },
-  aiTagText: {
-    ...theme.type.overline,
-    color: theme.colors.ai,
-    textAlign: "center",
   },
   warning: {
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.sm,
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
+    backgroundColor: fanClipColors.surface,
+    color: fanClipColors.muted,
     fontSize: 13,
     lineHeight: 19,
   },
   quietError: {
     color: theme.colors.danger,
-    fontFamily: theme.fonts.body,
     fontSize: 13,
     lineHeight: 19,
     textAlign: "center",
@@ -870,47 +825,45 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   retryNote: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
+    color: fanClipColors.muted,
     fontSize: 14,
     textAlign: "center",
   },
+  footer: {
+    paddingHorizontal: fanClipGutter,
+    paddingBottom: 6,
+    gap: 8,
+  },
+  footerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  saveAction: {
+    flex: 1,
+    minWidth: 0,
+  },
   contestRow: {
-    minHeight: 52,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: `${theme.colors.fanText}73`,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
+    paddingVertical: 4,
   },
-  contestHighlighted: {
-    backgroundColor: theme.colors.fan,
-    borderColor: theme.colors.fan,
-  },
-  contestClosed: {
-    borderColor: theme.colors.border,
-  },
+  ticket: { transform: [{ rotate: "-12deg" }] },
   contestCopy: {
     flex: 1,
   },
   contestTitle: {
-    color: theme.colors.text,
-    fontFamily: theme.fonts.emphasis,
-    fontSize: 15,
-    lineHeight: 19,
+    color: fanClipColors.text,
+    fontSize: 17,
+    fontWeight: "700",
+    letterSpacing: -0.5,
   },
   contestDetail: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.body,
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  contestOnAccent: {
-    color: theme.colors.onAccent,
+    color: fanClipColors.muted,
+    fontSize: 13,
+    marginTop: 1,
   },
   consentRow: {
     minHeight: 48,
@@ -923,26 +876,27 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   consentLabel: {
-    ...theme.type.overline,
-    color: theme.colors.muted,
+    color: fanClipColors.muted,
+    fontSize: 13,
+    fontWeight: "600",
   },
   checkbox: {
     width: 24,
     height: 24,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: theme.colors.fanText,
-    borderRadius: theme.radii.sm,
-    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: fanClipColors.muted,
+    borderRadius: 6,
+    backgroundColor: fanClipColors.surface,
   },
   checkboxChecked: {
-    backgroundColor: theme.colors.fanText,
+    backgroundColor: fanClipColors.accent,
+    borderColor: fanClipColors.accent,
   },
   consentText: {
     flex: 1,
-    color: theme.colors.text,
-    fontFamily: theme.fonts.body,
+    color: fanClipColors.text,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -952,9 +906,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   refilmText: {
-    color: theme.colors.muted,
-    fontFamily: theme.fonts.emphasis,
+    color: fanClipColors.muted,
     fontSize: 14,
+    fontWeight: "600",
     textAlign: "center",
   },
   pressed: {
