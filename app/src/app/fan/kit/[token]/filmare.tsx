@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import { CameraType, launchCameraAsync, launchImageLibraryAsync, type ImagePickerAsset } from "expo-image-picker";
 import { useKeepAwake } from "expo-keep-awake";
@@ -10,15 +9,15 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/api";
 import { getFanKey } from "@/api/fan-key";
 import { clearAccess } from "@/api/access";
-import { ApiRequestError, mediaHeaders } from "@/api/http";
+import { ApiRequestError } from "@/api/http";
 import { getApiOrigin } from "@/api/server";
 import { getCurrentSource } from "@/api/source";
 import type { FanClipSource } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
+import { canPreviewSong, SongPreview, type SongPreviewHandle } from "@/components/SongPreview";
 import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { FootagePreview } from "@/fan/FootagePreview";
-import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { recallKit } from "@/fan/kit-session";
 import {
   clearPendingClip,
@@ -80,14 +79,6 @@ function isNetworkError(error: unknown): error is ApiRequestError {
   return error instanceof ApiRequestError && error.kind === "network";
 }
 
-function hasConfiguredOrigin(url: string): boolean {
-  try {
-    return new URL(url).origin === new URL(getApiOrigin()).origin;
-  } catch {
-    return false;
-  }
-}
-
 function deletePickerCopy(uri: string) {
   const cachedFile = new File(uri);
   const cacheDirectory = Paths.cache.uri.replace(/\/$/, "") + "/";
@@ -121,9 +112,8 @@ export default function FanFilmingScreen() {
   const hasAccess = useRequireAccess();
   const openedKit = token ? recallKit(token) : null;
   const kit = openedKit?.kit ?? null;
-  const player = useAudioPlayer(null);
+  const songPreview = useRef<SongPreviewHandle>(null);
   const [screenState, setScreenState] = useState<ScreenState>("loading");
-  const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [durationNote, setDurationNote] = useState<string | null>(null);
@@ -140,8 +130,9 @@ export default function FanFilmingScreen() {
   const pendingRef = useRef<PendingFanClip | null>(null);
   const foregroundRef = useRef(AppState.currentState === "active");
   const foregroundWaitersRef = useRef(new Set<() => void>());
-  const isSample = getCurrentSource() === "fixtures";
-  const audioPlayable = kit !== null && (isSample || hasConfiguredOrigin(kit.audio_url));
+  const source = getCurrentSource();
+  const origin = getApiOrigin();
+  const isSample = source === "fixtures";
   const isChoosing = screenState === "alege";
 
   const redirectForAccess = useCallback(() => {
@@ -158,9 +149,8 @@ export default function FanFilmingScreen() {
       mountedRef.current = false;
       flowSequenceRef.current += 1;
       uploadControllerRef.current?.abort();
-      player.pause();
     };
-  }, [player]);
+  }, []);
 
   useEffect(() => {
     if (hasAccess && !kit && token) {
@@ -179,27 +169,6 @@ export default function FanFilmingScreen() {
     });
     return () => subscription.remove();
   }, []);
-
-  useEffect(() => {
-    if (!hasAccess || !kit || !audioPlayable || !isChoosing) return;
-    let active = true;
-    const audio = isSample
-      ? fetchKitAudioFile({ token, audioUrl: kit.audio_url }).then((uri) => ({ uri }))
-      : mediaHeaders(kit.audio_url).then((headers) => ({ uri: kit.audio_url, headers }));
-    void Promise.all([
-      setAudioModeAsync({ playsInSilentMode: true }),
-      audio,
-    ]).then(([, source]) => {
-      if (active) player.replace(source);
-    }).catch(() => {
-      if (active) setErrorMessage("Nu pot reda fragmentul. Redeschide invitația sau alege filmarea.");
-    });
-    return () => {
-      active = false;
-      player.pause();
-      setIsPlaying(false);
-    };
-  }, [audioPlayable, hasAccess, isChoosing, isSample, kit, player, token]);
 
   const waitForForeground = useCallback((sequence: number): Promise<void> => {
     if (!mountedRef.current || sequence !== flowSequenceRef.current || foregroundRef.current) {
@@ -312,17 +281,6 @@ export default function FanFilmingScreen() {
     return () => { active = false; };
   }, [hasAccess, kit, runClipFlow, token]);
 
-  const playPause = () => {
-    if (!audioPlayable) return;
-    if (isPlaying) {
-      player.pause();
-      setIsPlaying(false);
-    } else {
-      player.play();
-      setIsPlaying(true);
-    }
-  };
-
   const previewAsset = (asset: ImagePickerAsset, source: FanClipSource, sequence: number) => {
     const minMs = Math.round((kit?.limits.min_seconds ?? 3) * 1_000);
     const maxSeconds = kit?.limits.max_seconds ?? 8;
@@ -395,8 +353,7 @@ export default function FanFilmingScreen() {
   const chooseFromGallery = async () => {
     if (isSelecting || submittingRef.current || flowRunningRef.current || !kit) return;
     const sequence = ++selectionSequenceRef.current;
-    player.pause();
-    setIsPlaying(false);
+    songPreview.current?.pause();
     setIsSelecting(true);
     setErrorMessage(null);
     try {
@@ -420,8 +377,7 @@ export default function FanFilmingScreen() {
   const chooseWithCamera = async () => {
     if (!SYSTEM_CAMERA_BUTTON || isSelecting || flowRunningRef.current || !kit) return;
     const sequence = ++selectionSequenceRef.current;
-    player.pause();
-    setIsPlaying(false);
+    songPreview.current?.pause();
     setIsSelecting(true);
     setErrorMessage(null);
     try {
@@ -461,6 +417,7 @@ export default function FanFilmingScreen() {
   };
 
   const cancel = async () => {
+    songPreview.current?.pause();
     flowSequenceRef.current += 1;
     selectionSequenceRef.current += 1;
     setSelectedFootage(null);
@@ -513,20 +470,16 @@ export default function FanFilmingScreen() {
             </Text>
             <Text style={styles.prompt}>{fanFilmingPrompt(kit)}</Text>
             <View style={styles.audioSection}>
-              {audioPlayable ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isPlaying
-                    ? "Pune pe pauză redarea fragmentului."
-                    : `Ascultă fragmentul din piesa „${kit.title}”.`}
-                  onPress={playPause}
-                  style={({ pressed }) => [styles.audioControl, pressed && styles.pressed]}
-                >
-                  <View style={styles.playCircle}>
-                    <Icon name={isPlaying ? "pause.fill" : "play.fill"} size={16} color={filmingColors.ink} />
-                  </View>
-                  <Text style={styles.audioLabel}>{isPlaying ? "Pauză" : "Ascultă fragmentul"}</Text>
-                </Pressable>
+              {canPreviewSong(kit.audio_url, origin, source) ? (
+                <SongPreview
+                  ref={songPreview}
+                  token={token}
+                  origin={origin}
+                  source={source}
+                  audioUrl={kit.audio_url}
+                  duration={kit.duration}
+                  disabled={isSelecting}
+                />
               ) : (
                 <Text style={filmingStyles.body}>Fragmentul audio nu e disponibil. Poți alege filmarea.</Text>
               )}
@@ -645,23 +598,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: filmingColors.border,
-    paddingVertical: 8,
+    paddingVertical: 3,
   },
-  audioControl: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  playCircle: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 18,
-    backgroundColor: filmingColors.text,
-  },
-  audioLabel: { flexShrink: 1, color: filmingColors.text, fontSize: 15, fontWeight: "700" },
   instructionList: { gap: theme.spacing.md },
   instructionRow: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.md },
   instructions: { ...filmingStyles.body, flex: 1 },
@@ -672,5 +610,4 @@ const styles = StyleSheet.create({
   progressTrack: { alignSelf: "stretch", height: 5, overflow: "hidden", borderRadius: 3, backgroundColor: filmingColors.border },
   progressFill: { height: "100%", borderRadius: 3, backgroundColor: filmingColors.accent },
   progressLabel: { ...filmingStyles.body, fontVariant: ["tabular-nums"], textAlign: "center" },
-  pressed: { opacity: 0.75 },
 });

@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getApiOrigin, subscribe as subscribeServer } from "@/api/server";
 import { getCurrentSource, subscribe as subscribeSource } from "@/api/source";
+import { posterGreen } from "@/components/SongPreview";
 import { posterInk, SongDetailPoster } from "@/host/song-detail-poster";
-import { posterGreen } from "@/host/song-preview";
 import { SongBackButton } from "@/host/songs";
 import { HostButton, HostScreen, hostText } from "@/host/ui";
 import { useCampaigns } from "@/host/use-campaigns";

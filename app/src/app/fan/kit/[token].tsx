@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
@@ -6,12 +6,14 @@ import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
-import { getCurrentSource } from "@/api/source";
+import { getApiOrigin } from "@/api/server";
+import { getCurrentSource, type DataSource } from "@/api/source";
 import type { KitEntry, KitOpenResponse } from "@/api/types";
 import { getFanKey } from "@/api/fan-key";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
+import { SongPreview, type SongPreviewHandle } from "@/components/SongPreview";
 import { StateView } from "@/components/StateView";
 import { PLACEHOLDER_ORIGIN } from "@/config";
 import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
@@ -24,7 +26,9 @@ import { theme } from "@/theme";
 type KitState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; kit: KitOpenResponse };
+  | { kind: "ready"; kit: KitOpenResponse; previewContext: PreviewContext };
+
+type PreviewContext = { token: string; origin: string; source: DataSource };
 
 const entryValues: KitEntry[] = ["qr", "buton", "link"];
 
@@ -65,6 +69,7 @@ export default function FanKitInvitationScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const opening = useRef(false);
+  const songPreview = useRef<SongPreviewHandle>(null);
   const hasAccess = useRequireAccess();
   const [kitState, setKitState] = useState<KitState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -100,10 +105,11 @@ export default function FanKitInvitationScreen() {
     void (async () => {
       try {
         const fanKey = await getFanKey();
+        const previewContext = { token, origin: getApiOrigin(), source: getCurrentSource() };
         const openedKit = await api.openKit(token, entry, fanKey);
         if (!mounted.current || currentRequest.current !== requestKey) return;
         rememberKit({ token, entry, kit: openedKit });
-        setKitState({ kind: "ready", kit: openedKit });
+        setKitState({ kind: "ready", kit: openedKit, previewContext });
       } catch (error: unknown) {
         if (!mounted.current || currentRequest.current !== requestKey) return;
         if (isAccessError(error)) {
@@ -123,10 +129,12 @@ export default function FanKitInvitationScreen() {
   const startFilming = async () => {
     if (opening.current) return;
     opening.current = true;
+    songPreview.current?.pause();
     try {
       // After a restart, recover the previous upload before starting another recording.
       const pathname = await resolveFilmingPath(token);
       if (!mounted.current || !navigation.isFocused()) return;
+      songPreview.current?.pause();
       router.push({ pathname, params: { token } });
     } catch {
       if (mounted.current && navigation.isFocused()) Alert.alert("Nu pot deschide filmarea", "Încearcă din nou.");
@@ -161,7 +169,11 @@ export default function FanKitInvitationScreen() {
             retryAccessibilityLabel="Deschide din nou invitația."
           />
         ) : (
-          <InvitationContent kit={kitState.kit} />
+          <InvitationContent
+            kit={kitState.kit}
+            songPreview={songPreview}
+            previewContext={kitState.previewContext.token === token ? kitState.previewContext : null}
+          />
         )}
       </ScrollView>
       {kitState.kind === "ready" ? (
@@ -181,12 +193,17 @@ export default function FanKitInvitationScreen() {
   );
 }
 
-function InvitationContent({ kit }: { kit: KitOpenResponse }) {
+function InvitationContent({ kit, songPreview, previewContext }: {
+  kit: KitOpenResponse;
+  songPreview: Ref<SongPreviewHandle>;
+  previewContext: PreviewContext | null;
+}) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { campaign } = kit;
   const isSample = getCurrentSource() === "fixtures";
   const showFixtureArtwork = isSample
     && [kit.clip.video_url, kit.clip.poster_url].every((url) => !url || url.startsWith(`${PLACEHOLDER_ORIGIN}/`));
+  const samplePreview = showFixtureArtwork && previewContext?.source === "fixtures" ? previewContext : null;
   const minSeconds = formatSeconds(kit.limits.min_seconds);
   const maxSeconds = formatSeconds(kit.limits.max_seconds);
   const durationInstruction = CAPTURE_MODE === "camera"
@@ -200,6 +217,14 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
     <View style={styles.songHeading}>
       <Text accessibilityRole="header" style={[filmingStyles.title, styles.songTitle]}>{kit.title}</Text>
       <Text style={styles.artist}>{kit.artist}</Text>
+      {samplePreview && (
+        <SongPreview
+          ref={songPreview}
+          {...samplePreview}
+          audioUrl={kit.audio_url}
+          duration={kit.duration}
+        />
+      )}
     </View>
   );
 
@@ -328,9 +353,9 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   poster: {
-    minHeight: 290,
+    minHeight: 306,
     justifyContent: "space-between",
-    gap: 50,
+    gap: 34,
     padding: theme.spacing.md,
     borderRadius: 22,
     borderCurve: "continuous",

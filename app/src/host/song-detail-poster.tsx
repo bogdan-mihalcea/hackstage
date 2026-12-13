@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image } from "expo-image";
 import { Platform, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,11 +8,11 @@ import { getApiOrigin } from "@/api/server";
 import { getCurrentSource, type DataSource } from "@/api/source";
 import type { CampaignListItem } from "@/api/types";
 import { Icon, type IconName } from "@/components/Icon";
+import { posterGreen, SongPreview, type SongPreviewHandle } from "@/components/SongPreview";
 import { PLACEHOLDER_ORIGIN } from "@/config";
 import { parseKitLink } from "@/fan/kit-link";
 import { kitOpenFixture } from "@/fixtures";
 import { CampaignPoster } from "@/host/campaign-card";
-import { posterGreen, SongPreview, useSongPreview } from "@/host/song-preview";
 import { formatCampaignEndDate } from "@/lib/format";
 
 export const posterInk = "#0c0c0d";
@@ -106,9 +106,9 @@ export function SongDetailPoster({ campaign, attempt, source, origin, onBack, on
   const fixtures = source === "fixtures";
   const artworkUrl = fixtures ? null : kit.poster_url;
   const creditTop = insets.top + 61;
-  const preview = useSongPreview(kit.token, origin, source);
+  const preview = useRef<SongPreviewHandle>(null);
   const [shareError, setShareError] = useState(false);
-  const duration = preview.duration || (fixtures ? kitOpenFixture.duration : 0);
+  const [duration, setDuration] = useState(0);
   const captureRange = (fixtures ? kitOpenFixture.limits.max_seconds : duration) >= 8 ? "3–8 s" : null;
   const fullTitle = kit.title.toLocaleUpperCase("ro-RO");
   const heading = fullTitle.replace(/\bDE /g, "DE\u00a0");
@@ -117,7 +117,7 @@ export function SongDetailPoster({ campaign, attempt, source, origin, onBack, on
   const rewardParts = fixtures ? /^(.+) de (\d+ zile?)$/i.exec(campaign.reward) : null;
 
   async function shareSong() {
-    preview.pause();
+    preview.current?.pause();
     setShareError(false);
     if (getCurrentSource() !== source || getApiOrigin() !== origin) return;
 
@@ -145,7 +145,7 @@ export function SongDetailPoster({ campaign, attempt, source, origin, onBack, on
       />
       <View style={[styles.header, gutters, { paddingTop: insets.top + 8 }]}>
         <PosterAction icon="chevron.left" label="Înapoi" onPress={() => {
-          preview.pause();
+          preview.current?.pause();
           onBack();
         }} />
         <Text style={styles.stamp}>
@@ -167,7 +167,15 @@ export function SongDetailPoster({ campaign, attempt, source, origin, onBack, on
           {heading}
         </Text>
         <Text style={styles.artist}>{kit.artist}</Text>
-        <SongPreview preview={preview} duration={duration} />
+        <SongPreview
+          ref={preview}
+          token={kit.token}
+          source={source}
+          origin={origin}
+          audioUrl={fixtures ? kitOpenFixture.audio_url : `${origin}/api/k/${encodeURIComponent(kit.token)}/audio`}
+          duration={fixtures ? kitOpenFixture.duration : undefined}
+          onDurationChange={fixtures ? undefined : setDuration}
+        />
       </View>
 
       <View style={gutters}>
@@ -187,7 +195,7 @@ export function SongDetailPoster({ campaign, attempt, source, origin, onBack, on
             accessibilityLabel="Fă-ți clipul"
             accessibilityHint={captureRange ? "Deschide invitația. Filmarea durează între 3 și 8 secunde." : "Deschide invitația."}
             onPress={() => {
-              preview.pause();
+              preview.current?.pause();
               onOpen();
             }}
             style={({ pressed }) => [styles.action, pressed && styles.pressed]}
