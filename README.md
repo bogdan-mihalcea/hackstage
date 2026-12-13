@@ -11,6 +11,20 @@ The live demo uses the **web studio for the artist** and the **iOS app for the f
 <!-- PRESENTATION_VIDEO · Insert the approved YouTube watch link here once the recording is cleared for publication. -->
 **[Walk through the demo](#walk-through-the-demo)** · [AI and source disclosures](#ai-assistance-and-third-party-materials) · [Submission notes](docs/hackstage-submission.md)
 
+### Web studio · Artist and label
+
+| 1 · Review the label dashboard | 2 · Explore the song |
+| --- | --- |
+| [![Label dashboard with Mira de Hârtie, her active kit and the festival campaign](docs/screenshots/studio-dashboard.png)](docs/screenshots/studio-dashboard.png) | [![Song timeline showing the verse and chorus selected for six edits of Drumul de hârtie](docs/screenshots/studio-song.png)](docs/screenshots/studio-song.png) |
+
+| 3 · Compare edits and approve a version | 4 · Share the invitation |
+| --- | --- |
+| [![Three vertical edits with the approved second version and a summary of the lyric and shot changes](docs/screenshots/studio-edits.png)](docs/screenshots/studio-edits.png) | [![Festival poster for Drumul de hârtie with an example QR code](docs/screenshots/studio-qr.png)](docs/screenshots/studio-qr.png) |
+
+These Chrome screenshots follow the fictional song *Drumul de hârtie* through a local studio run. **AI simulat** means rules selected the excerpts and interpreted the edit request. FFmpeg rendered the clips using AI-generated festival artwork. The QR code points to `seed.example`. For a live scan, [connect an iPhone](#connect-an-iphone) and use the code from your own studio.
+
+### iOS app · Fan
+
 | 1 · Discover | 2 · Pick a song | 3 · Follow the words | 4 · Save the edit | 5 · Enter |
 | --- | --- | --- | --- | --- |
 | [![Festival home with the countdown and new music](docs/screenshots/festival.png)](docs/screenshots/festival.png) | [![Drumul de hârtie poster with audio preview, filming prompt and prize](docs/screenshots/song.png)](docs/screenshots/song.png) | [![Waiting preview with the current lyric highlighted](docs/screenshots/lyrics.png)](docs/screenshots/lyrics.png) | [![Finished clip with AI disclosure, prize and save actions](docs/screenshots/result.png)](docs/screenshots/result.png) | [![Contest sheet above the paused clip](docs/screenshots/contest.png)](docs/screenshots/contest.png) |
@@ -153,7 +167,7 @@ The scanner accepts HTTPS kit links on the selected origin, with a path of the f
 1. Open `/studio`, select a demo song or add audio and visual material you have permission to use. Check the timed lyrics. The song page is `/songs/{song}`.
 2. Generate a **lot**, the set of candidate edits for that song. Play a version and check the excerpt, framing and lyric timing.
 3. Ask for a change in Romanian, such as **„Mută versurile mai sus”**. Read **Ce am înțeles** to see how Seed interpreted it, then inspect the new version before approving.
-4. Approve the version you want fans to use. Open its kit and display the QR code. Add a campaign if the invitation should carry a prize. The artist pages are also available on iOS under **Setări demo → Ecranele artistului (rezervă)**.
+4. Approve the version you want fans to use. In **Kit de fan**, select **Mărește codul QR** to display the [invitation poster](docs/screenshots/studio-qr.png). Add a campaign if the invitation should carry a prize. The artist pages are also available on iOS under **Setări demo → Ecranele artistului (rezervă)**.
 
 ### Fan
 
