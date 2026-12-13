@@ -1,80 +1,73 @@
+import { useSyncExternalStore } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CampaignTag } from "@/host/campaign-card";
-import { festivalInk } from "@/host/festival-controls";
-import { SongBackButton, SongCover } from "@/host/songs";
-import { hostColors as colors } from "@/host/theme";
+import { getApiOrigin, subscribe as subscribeServer } from "@/api/server";
+import { getCurrentSource, subscribe as subscribeSource } from "@/api/source";
+import { posterInk, SongDetailPoster } from "@/host/song-detail-poster";
+import { posterGreen } from "@/host/song-preview";
+import { SongBackButton } from "@/host/songs";
 import { HostButton, HostScreen, hostText } from "@/host/ui";
 import { useCampaigns } from "@/host/use-campaigns";
-import { formatCampaignEndDate } from "@/lib/format";
 
 export default function SongScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { result, openCampaign } = useCampaigns();
+  const { result, retry, openCampaign } = useCampaigns();
+  const { top, bottom } = useSafeAreaInsets();
+  const origin = useSyncExternalStore(subscribeServer, getApiOrigin, getApiOrigin);
+  const source = useSyncExternalStore(subscribeSource, getCurrentSource, getCurrentSource);
   const campaign = result.kind === "ready" && result.campaigns.find((item) => String(item.id) === id);
 
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/melodii");
+  }
+
   return (
-    <HostScreen withTabBar={false} contentStyle={styles.content}>
-      {result.kind === "loading" ? (
-        <View style={styles.loading}>
-          <View accessible accessibilityRole="progressbar" accessibilityLabel="Se încarcă piesa." style={styles.skeletonHero} />
-          <View style={styles.heroBack}><SongBackButton fallback="/melodii" /></View>
-          <View style={[styles.skeletonLine, styles.skeletonTitle]} />
-          <View style={styles.skeletonLine} />
-        </View>
-      ) : campaign && result.kind === "ready" ? (
-        <>
-          <View>
-            <SongCover cover="campaign" poster={campaign.kit.poster_url} attempt={result.attempt} style={styles.hero} />
-            <View style={styles.heroBack}><SongBackButton fallback="/melodii" /></View>
-            <View style={styles.heroTag}><CampaignTag>CONCURS</CampaignTag></View>
-          </View>
-          <View style={styles.identity}>
-            <Text accessibilityRole="header" style={styles.title}>{campaign.kit.title.toLocaleUpperCase("ro-RO")}</Text>
-            <Text style={styles.artist}>{campaign.kit.artist}</Text>
-          </View>
-          <View style={styles.contest}>
-            <Text style={hostText.overline}>
-              {campaign.ends_at
-                ? `CONCURS · PÂNĂ PE ${formatCampaignEndDate(campaign.ends_at).toLocaleUpperCase("ro-RO")}`
-                : "CONCURS"}
-            </Text>
-            <Text style={styles.reward}>Premiu: {campaign.reward}</Text>
-            <Text style={styles.description}>Filmezi un obiect care îți amintește de piesă, iar clipul iese montat pe refren.</Text>
-            <HostButton label="FĂ-ȚI CLIPUL PE PIESA ASTA" onPress={() => openCampaign(campaign)} />
-            <Text style={styles.credit}>Clipurile se fac cu Seed</Text>
-          </View>
-        </>
+    <HostScreen
+      withTabBar={false}
+      safeAreaEdges={[]}
+      backgroundColor={posterInk}
+      contentStyle={{ ...styles.content, paddingBottom: source === "fixtures" ? 16 : bottom + 22 }}
+    >
+      {campaign && result.kind === "ready" ? (
+        <SongDetailPoster
+          key={`${source}:${origin}:${campaign.kit.token}`}
+          campaign={campaign}
+          attempt={result.attempt}
+          origin={origin}
+          source={source}
+          onBack={goBack}
+          onOpen={() => openCampaign(campaign)}
+        />
       ) : (
-        <>
+        <View style={[styles.state, { paddingTop: top + 8 }]}>
           <SongBackButton fallback="/melodii" />
-          <Text accessibilityRole="alert" style={hostText.body}>Piesa nu mai are o campanie deschisă.</Text>
-          <HostButton label="NEW MUSIC" onPress={() => router.dismissTo("/melodii")} />
-        </>
+          {result.kind === "loading" ? (
+            <View accessible accessibilityRole="progressbar" accessibilityLabel="Se încarcă piesa." style={styles.loading}>
+              <ActivityIndicator color={posterGreen} />
+            </View>
+          ) : result.kind === "error" ? (
+            <>
+              <Text accessibilityRole="alert" style={hostText.body}>Nu am putut încărca piesa.</Text>
+              <HostButton label="Încearcă din nou" onPress={retry} variant="outline" />
+            </>
+          ) : (
+            <>
+              <Text accessibilityRole="alert" style={hostText.body}>Piesa nu mai are o campanie deschisă.</Text>
+              <HostButton label="NEW MUSIC" onPress={() => router.dismissTo("/melodii")} />
+            </>
+          )}
+        </View>
       )}
     </HostScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 19, paddingTop: 10, gap: 15 },
-  hero: { width: "100%", aspectRatio: 1.14, borderRadius: 13, borderWidth: 1, borderColor: festivalInk.cardEdge },
-  heroBack: { position: "absolute", top: 12, left: 12 },
-  heroTag: { position: "absolute", top: 24, right: 12 },
-  identity: { gap: 5 },
-  title: { ...hostText.heading, fontSize: 29 },
-  artist: { ...hostText.meta, fontSize: 17 },
-  contest: {
-    backgroundColor: festivalInk.caption, borderWidth: 1, borderColor: festivalInk.cardEdge,
-    borderRadius: 13, padding: 14, gap: 9,
-  },
-  reward: { ...hostText.body, color: colors.green, fontWeight: "700" },
-  description: { ...hostText.body, lineHeight: 21 },
-  credit: { ...hostText.meta, textAlign: "center", fontSize: 12 },
-  loading: { gap: 10 },
-  skeletonHero: { aspectRatio: 1.14, borderRadius: 13, backgroundColor: festivalInk.panel },
-  skeletonLine: { width: "35%", height: 14, borderRadius: 7, backgroundColor: colors.raised },
-  skeletonTitle: { width: "75%", height: 30, marginTop: 8 },
+  content: { flexGrow: 1, paddingHorizontal: 0, paddingTop: 0, gap: 0 },
+  state: { paddingHorizontal: 22, gap: 18 },
+  loading: { minHeight: 230, alignItems: "center", justifyContent: "center" },
 });
