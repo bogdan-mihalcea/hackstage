@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -27,6 +27,7 @@ import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
 import { StateView } from "@/components/StateView";
 import { fetchFanClipFile } from "@/fan/clip-file";
+import { getClipHistoryScope, subscribeClipHistoryScope } from "@/fan/clip-history";
 import { recallKit } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
 import { formatCampaignEndDate, formatReadTime, formatTikTokVideoMeta } from "@/lib/format";
@@ -119,7 +120,9 @@ export default function FanContestScreen() {
   const clipId = Number(firstParam(idParam));
   const token = firstParam(tokenParam) ?? "";
   const router = useRouter();
-  const hasAccess = useRequireAccess();
+  const [scope] = useState(getClipHistoryScope);
+  const currentScope = useSyncExternalStore(subscribeClipHistoryScope, getClipHistoryScope, getClipHistoryScope);
+  const hasAccess = useRequireAccess() && scope === currentScope;
   const [contestState, setContestState] = useState<ContestState>({ kind: "loading" });
   const [videoList, setVideoList] = useState<VideoList>({ kind: "loading" });
   const [listVersion, setListVersion] = useState(0);
@@ -185,15 +188,15 @@ export default function FanContestScreen() {
   }, [contestState]);
 
   const redirectForAccess = useCallback(() => {
-    if (accessRedirected.current) return;
+    if (!mounted.current || accessRedirected.current || scope !== getClipHistoryScope()) return;
     accessRedirected.current = true;
     void clearAccess()
       .catch(() => undefined)
       .then(() => router.replace({ pathname: "/acces", params: { motiv: "respins" } }));
-  }, [router]);
+  }, [router, scope]);
 
   const refreshClip = useCallback(async ({ showLoading = false, disconnected = false } = {}) => {
-    if (!mounted.current || disconnectInFlight.current) return;
+    if (!mounted.current || scope !== getClipHistoryScope() || disconnectInFlight.current) return;
     if (!Number.isSafeInteger(clipId) || clipId < 1) {
       setContestState({ kind: "error", message: "Nu pot deschide înscrierea. Încearcă din nou." });
       return;
@@ -220,7 +223,7 @@ export default function FanContestScreen() {
       if (isAccessError(error)) redirectForAccess();
       else if (!disconnected) setContestState({ kind: "error", message: displayError(error) });
     }
-  }, [clipId, redirectForAccess]);
+  }, [clipId, redirectForAccess, scope]);
 
   useFocusEffect(
     useCallback(() => {
@@ -293,7 +296,9 @@ export default function FanContestScreen() {
   };
 
   const shareClip = async (videoUrl: string | null) => {
-    if (shareInFlight.current) return;
+    const requestId = clipRequest.current;
+    const canShare = () => mounted.current && focused.current && scope === getClipHistoryScope() && requestId === clipRequest.current;
+    if (shareInFlight.current || !canShare()) return;
     shareInFlight.current = true;
     setIsSharing(true);
     setShareUnavailable(false);
@@ -305,6 +310,7 @@ export default function FanContestScreen() {
       }
 
       const fanKey = await getFanKey();
+      if (!canShare()) return;
       let localUri: string;
       try {
         localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl, fanKey });
@@ -315,9 +321,9 @@ export default function FanContestScreen() {
         localUri = await fetchFanClipFile({ id: clipId, kitToken: token, videoUrl: refreshed.video_url, fanKey });
       }
 
-      if (!mounted.current) return;
+      if (!canShare()) return;
       await Sharing.shareAsync(localUri, { mimeType: "video/mp4" });
-      if (token && !sharedMetricSent.current) {
+      if (scope === getClipHistoryScope() && token && !sharedMetricSent.current) {
         sharedMetricSent.current = true;
         void api.markShared(token).catch(() => undefined);
       }
@@ -426,7 +432,11 @@ export default function FanContestScreen() {
         headerTitleStyle: { fontFamily: "System", fontSize: 16, fontWeight: "700" },
         contentStyle: { backgroundColor: fanClipColors.background },
       }} />
-      {!hasAccess ? (
+      {scope !== currentScope ? (
+        <Screen contentStyle={styles.background}>
+          <StateView kind="error" message="Sesiunea s-a schimbat. Redeschide invitația." />
+        </Screen>
+      ) : !hasAccess ? (
         <Screen contentStyle={styles.background}>
           <StateView kind="loading" label="Verific accesul…" loadingColor={fanClipColors.accent} />
         </Screen>

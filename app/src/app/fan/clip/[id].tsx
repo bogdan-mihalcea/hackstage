@@ -306,21 +306,26 @@ export default function FanClipResultScreen() {
   useFocusEffect(
     useCallback(() => {
       const fanKey = readyFanKey.current;
-      if (!fanKey || entryRefreshInFlight.current || (historyScope !== getClipHistoryScope())) return;
+      if (!isActive || !fanKey || entryRefreshInFlight.current || historyScope !== getClipHistoryScope()) return;
+      const isCurrent = () => mounted.current && historyScope === getClipHistoryScope() && readyFanKey.current === fanKey;
       entryRefreshInFlight.current = true;
       void api.fanClip(clipId, fanKey)
         .then((response) => {
-          if (historyScope !== getClipHistoryScope()) return;
-          if (response.status !== "gata") return;
+          if (!isCurrent() || response.status !== "gata") return;
           setClipState((current) => current.kind === "ready"
             ? { ...current, response: { ...current.response, entry: response.entry ?? null } }
             : current);
         })
         .catch((error: unknown) => {
-          if (isAccessError(error) && historyScope === getClipHistoryScope()) redirectForAccess();
+          if (!isCurrent()) return;
+          if (isAccessError(error)) redirectForAccess();
+          else if (error instanceof ApiRequestError && (error.status === 403 || error.status === 404)) {
+            readyFanKey.current = null;
+            setClipState({ kind: "error", message: displayError(error), source: "load" });
+          }
         })
         .finally(() => { entryRefreshInFlight.current = false; });
-    }, [clipId, historyScope, redirectForAccess]),
+    }, [clipId, historyScope, isActive, redirectForAccess]),
   );
 
   useEffect(() => {
@@ -427,7 +432,7 @@ export default function FanClipResultScreen() {
         setSaveState("denied");
         return;
       }
-      if (!mounted.current || historyScope !== getClipHistoryScope()) return;
+      if (!mounted.current || !readyFanKey.current || historyScope !== getClipHistoryScope()) return;
       await saveToLibraryAsync(localUri);
       if (historyScope !== getClipHistoryScope()) return;
       setSaveState("saved");
@@ -488,7 +493,7 @@ export default function FanClipResultScreen() {
         setShareUnavailable(true);
         return;
       }
-      if (!mounted.current || historyScope !== getClipHistoryScope()) return;
+      if (!mounted.current || !readyFanKey.current || historyScope !== getClipHistoryScope()) return;
       await Sharing.shareAsync(localUri, { mimeType: "video/mp4" });
       if (historyScope === getClipHistoryScope() && kitToken && !sharedMetricSent.current) {
         sharedMetricSent.current = true;
