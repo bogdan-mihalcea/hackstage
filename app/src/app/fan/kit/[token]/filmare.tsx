@@ -234,6 +234,9 @@ export default function FanFilmingScreen() {
             if (!mountedRef.current || sequence !== flowSequenceRef.current || controller.signal.aborted) return;
             if (isAccessError(error)) {
               redirectForAccess();
+            } else if (error instanceof ApiRequestError && error.status === 401) {
+              setErrorMessage("Serverul a refuzat trimiterea. Filmarea e pe telefon. Poți încerca din nou.");
+              setScreenState("retea");
             } else if (isNetworkError(error)) {
               if (error.message === MISSING_LOCAL_FILE) {
                 setErrorMessage(MISSING_LOCAL_FILE);
@@ -538,7 +541,7 @@ export default function FanFilmingScreen() {
 
         {screenState === "retea" && (
           <CaptureStatus
-            icon="wifi.slash"
+            icon="exclamationmark.circle"
             title="Trimiterea s-a oprit"
             message={errorMessage ?? "S-a întrerupt conexiunea. Filmarea e pe telefon.\nVerifică internetul și încearcă din nou."}
             alert

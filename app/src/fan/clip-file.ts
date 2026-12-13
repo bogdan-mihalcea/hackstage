@@ -48,11 +48,14 @@ export async function fetchFanClipFile({
     }
   }
 
-  const fanNamespace = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, fanKey);
+  // The filename can appear in the share sheet. Avoid a stable identifier across a fan's clips.
+  const key = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    JSON.stringify([server.origin, fanKey, kitToken, id]),
+  );
   requireRequestScope(server.origin);
   const headers = await mediaHeaders(videoUrl, fanKey);
   requireRequestScope(server.origin);
-  const key = `${server.id}-${fanNamespace}-${kitToken?.replace(/[^A-Za-z0-9_-]/g, "") || "x"}-${id}`;
   const destination = new File(Paths.cache, `fan-clip-${key}.mp4`);
   const known = fetchedThisRun.get(key);
   if (known) {

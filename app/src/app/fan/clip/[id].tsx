@@ -319,7 +319,7 @@ export default function FanClipResultScreen() {
         .catch((error: unknown) => {
           if (!isCurrent()) return;
           if (isAccessError(error)) redirectForAccess();
-          else if (error instanceof ApiRequestError && (error.status === 403 || error.status === 404)) {
+          else if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403 || error.status === 404)) {
             readyFanKey.current = null;
             setClipState({ kind: "error", message: displayError(error), source: "load" });
           }
