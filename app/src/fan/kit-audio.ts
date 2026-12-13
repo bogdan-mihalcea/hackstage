@@ -6,10 +6,10 @@ import { getServer } from "@/api/server";
 import { getSource } from "@/api/source";
 
 const PREPARE_ERROR = "Nu am putut pregăti piesa. Încearcă din nou.";
-const downloads = new Set<Promise<string>>();
+const downloads = new Map<string, Promise<string>>();
 
 export async function finishKitAudioDownloads(): Promise<void> {
-  await Promise.allSettled(downloads);
+  await Promise.allSettled(downloads.values());
 }
 
 function statusFromError(error: unknown): number | undefined {
@@ -42,14 +42,17 @@ export async function fetchKitAudioFile({
 
   const { id } = getServer();
   const destination = new File(Paths.cache, `kit-audio-${id}-${cacheToken(token)}.m4a`);
+  // The camera can open while the preview is still preparing the same excerpt.
+  const pending = downloads.get(destination.uri);
+  if (pending) return pending;
   if (destination.exists) return destination.uri;
 
   const download = downloadKitAudio(audioUrl, destination);
-  downloads.add(download);
+  downloads.set(destination.uri, download);
   try {
     return await download;
   } finally {
-    downloads.delete(download);
+    downloads.delete(destination.uri);
   }
 }
 

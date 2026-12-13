@@ -3,7 +3,6 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioSour
 import { useNavigation } from "expo-router";
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { mediaHeaders } from "@/api/http";
 import { getApiOrigin, subscribe as subscribeServer } from "@/api/server";
 import { getCurrentSource, subscribe as subscribeSource, type DataSource } from "@/api/source";
 import { Icon } from "@/components/Icon";
@@ -53,9 +52,8 @@ function useSongPreview({ token, origin, source, audioUrl, disabled }: SongPrevi
   const cancel = useCallback(() => {
     revision.current += 1;
     pendingPlay.current = false;
-    if (player.playing || player.currentStatus.timeControlStatus === "waitingToPlayAtSpecifiedRate") {
-      player.pause();
-    }
+    // A buffered track can start between native status reads.
+    player.pause();
   }, [player]);
 
   const pause = useCallback(() => {
@@ -132,9 +130,7 @@ function useSongPreview({ token, origin, source, audioUrl, disabled }: SongPrevi
       const needsTrack = !hasTrack || failed || error;
       let track: AudioSource = null;
       if (needsTrack) {
-        track = source === "fixtures"
-          ? { uri: await fetchKitAudioFile({ token, audioUrl }) }
-          : { uri: audioUrl, headers: await mediaHeaders(audioUrl) };
+        track = { uri: await fetchKitAudioFile({ token, audioUrl }) };
       }
       if (!canPlay()) return;
 
