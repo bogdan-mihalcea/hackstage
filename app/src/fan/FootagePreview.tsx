@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, AppState, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useEvent, useEventListener } from "expo";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useIsFocused } from "expo-router";
@@ -8,6 +8,7 @@ import { VideoView, useVideoPlayer } from "expo-video";
 import type { KitOpenResponse } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { LyricWords } from "@/components/LyricWords";
+import { CaptureGlassButton } from "@/fan/capture-ui";
 import { filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { fetchKitAudioFile } from "@/fan/kit-audio";
 import { currentLyricLine } from "@/fan/lyrics";
@@ -25,7 +26,7 @@ interface FootagePreviewProps {
 
 export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelecting }: FootagePreviewProps) {
   const { width, height } = useWindowDimensions();
-  const frameHeight = Math.round(Math.min(Math.max(144, height - 540), height * 0.42, ((width - 2 * theme.spacing.md) * 16) / 9));
+  const frameHeight = Math.round(Math.min(Math.max(144, height - 525), height * 0.39, ((width - 40) * 16) / 9));
   const video = useVideoPlayer(uri, (player) => {
     player.muted = true;
     player.loop = false;
@@ -133,46 +134,56 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
   const lyricPosition = audioStatus.currentTime;
   const lyric = !silent && audioReady ? currentLyricLine(kit.lyrics, lyricPosition) : null;
   return (
-    <>
-      <View style={styles.preview}>
-        <Text style={filmingStyles.disclosure}>Montaj asistat de AI</Text>
-        <View style={[styles.frame, { height: frameHeight, width: Math.round(frameHeight * 9 / 16) }]}>
-          <VideoView
-            accessibilityLabel="Filmarea aleasă"
-            allowsVideoFrameAnalysis={false}
-            contentFit="contain"
-            nativeControls={false}
-            player={video}
-            style={StyleSheet.absoluteFill}
-          />
-          {!ready && videoStatus !== "error" && (
-            <ActivityIndicator accessibilityLabel="Pregătesc redarea…" color={filmingColors.accent} style={styles.loading} />
-          )}
-          {ready && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={wantsPlayback ? "Pauză" : "Redă filmarea"}
+    <View style={styles.preview}>
+      <View style={[styles.frame, { height: frameHeight, width: Math.round(frameHeight * 9 / 16) }]}>
+        <VideoView
+          accessibilityLabel="Filmarea aleasă"
+          allowsVideoFrameAnalysis={false}
+          contentFit="contain"
+          nativeControls={false}
+          player={video}
+          style={StyleSheet.absoluteFill}
+        />
+        <View pointerEvents="none" style={styles.disclosure}>
+          <Text style={filmingStyles.disclosure}>Montaj asistat de AI</Text>
+        </View>
+        {!ready && (
+          <View pointerEvents="none" style={styles.frameStatus}>
+            {videoStatus === "error"
+              ? <Icon name="video.slash" size={36} color={filmingColors.muted} />
+              : <ActivityIndicator accessibilityLabel="Pregătesc redarea…" color={filmingColors.text} />}
+          </View>
+        )}
+        {ready && (
+          <View style={styles.playControl}>
+            <CaptureGlassButton
+              icon={wantsPlayback ? "pause.fill" : "play.fill"}
+              label={wantsPlayback ? "Pauză" : "Redă filmarea"}
               disabled={isSelecting}
               onPress={() => setWantsPlayback(!wantsPlayback)}
-              style={styles.playControl}
-            >
-              <Icon name={wantsPlayback ? "pause.fill" : "play.fill"} size={20} color={filmingColors.text} />
-            </Pressable>
-          )}
-        </View>
+            />
+          </View>
+        )}
       </View>
       {!silent && kit.lyrics.length > 0 && (
-        <LyricWords line={lyric} positionSeconds={lyricPosition} style={styles.lyric} />
+        <LyricWords
+          line={lyric}
+          positionSeconds={lyricPosition}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+          numberOfLines={2}
+          style={styles.lyric}
+        />
       )}
-      <Text style={filmingStyles.body}>
+      <Text style={styles.hint}>
         {silent
           ? "Nu pot reda fragmentul acum. Poți continua cu filmarea aleasă."
           : "În clip se aude doar piesa, fără sunetul filmării."}
       </Text>
       {videoStatus === "error" && (
-        <Text accessibilityRole="alert" style={filmingStyles.body}>Nu pot reda filmarea. Poți alege alta.</Text>
+        <Text accessibilityRole="alert" style={styles.hint}>Nu pot reda filmarea. Poți alege alta.</Text>
       )}
-    </>
+    </View>
   );
 }
 
@@ -180,23 +191,33 @@ const styles = StyleSheet.create({
   preview: { alignItems: "center", gap: 8 },
   frame: {
     overflow: "hidden",
-    borderRadius: 16,
+    borderRadius: 20,
     borderCurve: "continuous",
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: filmingColors.border,
-    backgroundColor: filmingColors.background,
+    backgroundColor: "#000",
   },
-  loading: { ...StyleSheet.absoluteFill, justifyContent: "center" },
-  playControl: {
+  disclosure: {
     position: "absolute",
-    right: theme.spacing.sm,
-    bottom: theme.spacing.sm,
-    width: 44,
-    height: 44,
     alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radii.pill,
+    alignSelf: "center",
+    top: 8,
+    maxWidth: "90%",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderCurve: "continuous",
     backgroundColor: filmingColors.scrim,
   },
-  lyric: { minHeight: 22, color: theme.colors.text, fontFamily: theme.fonts.emphasis, fontSize: 16, lineHeight: 22, textAlign: "center" },
+  frameStatus: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  playControl: { position: "absolute", right: 8, bottom: 8 },
+  lyric: {
+    alignSelf: "stretch",
+    minHeight: 24,
+    color: filmingColors.text,
+    fontFamily: theme.fonts.emphasis,
+    fontSize: 18,
+    textAlign: "center",
+  },
+  hint: { ...filmingStyles.body, fontSize: 14, lineHeight: 19, textAlign: "center" },
 });
