@@ -1,8 +1,12 @@
 # Stare · pista W (web și server)
 
-Actualizat: sâmbătă, 12 dec, 17:00.
+Actualizat: duminică, 13 dec, 02:42.
 
 ## Blocul curent
+
+**23:00–06:00 · Tura de noapte.** Următorul prag este înghețul de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul scanează din aplicația iOS.
+
+### Verificări anterioare
 
 **13:30–16:30 · Lotul**, apoi **16:30–18:30 · Corectura și aprobarea**. Partea de server a controalelor de la 15:30, 16:30 și 18:30 e gata și verificată de orchestrator prin tunel (15:49): lot nou (6 clipuri în ~28 s) → corectură în cuvinte („Înlocuiește gașca din primul cadru cu ochelarii roz. Păstrează restul.” → v2 randată în ~12 s, cu „Ce am înțeles”) → o cerere imposibilă primește explicație → aprobare → token → `IssueKit` → `POST /api/k/{token}/open` (ruta lui M) răspunde cu kitul. **Neverificat încă în aplicație, pe telefon** (cu M).
 
@@ -92,6 +96,8 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 - **Aspect nou al adminului (00:55 duminică; W: „e prea mult AI looking”, cu skill-ul `dickwu/apple-design-skill` ca reper).** Tema de festival (negru, verde neon, Unbounded, chenare, majuscule) a ieșit din admin; rămâne doar pe peretele live și, ca paletă, pe landing. Clasa nouă `theme-studio` (în `app.blade.php` și `app.ts`) acoperă Panou, Artiști, Piese, pagina piesei și paginile de campanie: luminos sau întunecat după setarea sistemului, fără comutator; fontul sistemului; carduri fără chenar; etichete cu punct colorat în loc de pastile colorate; un singur buton principal pe ecran sau pe card; bară translucidă sus de la 900 px și bară de file jos pe telefon; grafice plate. Culorile păstrează sensul (verde = artistul și acțiunea principală, roz = fanii, albastru-turcoaz = AI); fiecare pereche text/fundal are cel puțin 4,5:1, iar culorile de grafic au trecut validatorul pentru daltonism în ambele aspecte. Cifrele, rutele și API-ul sunt neschimbate. Sarcina „grafice mai wow” (strălucire neon, animații) a fost oprită și anulată, la aceeași cerere. **Evoluția vizualizărilor pe pagina de campanie (cererea lui W, cu acordul lui M):** sub fiecare postare din „Postări înscrise” apare graficul din `post_snapshots`, cu diferența reală dintre prima și ultima măsurătoare; datele vin dintr-o proprietate Inertia partajată `entry_growth` (în `HandleInertiaRequests`, fără schimbări în `app/Campaigns`), iar în `pages/campaigns/Show.vue` au intrat doar importul, proprietatea, numele ei în lista de reîncărcare și un rând de șablon. Verificat de orchestrator: 358 de teste, tipuri, lint, Pint, build; capturi privite pe luminos și întunecat la 1440 și 390 px pentru Panou, artist, Piese, pagina piesei și campanie; fără depășiri sau erori în consolă; contoarele demo neschimbate. Neverificat: bara de file pe un iPhone real, peretele live după schimbare (clasele lui sunt neatinse). **De spus lui M:** paginile lui de campanie au acum tema nouă prin clasă (titlurile cu majuscule și cardul roz au rămas, fiind în fișierele lui); studioul nu mai seamănă cu carcasa de festival a aplicației.
 - **Paginile de campanie în aspectul adminului (02:50 duminică; M de acord, prin W).** `pages/campaigns/Index.vue` și `pages/campaigns/Show.vue` au acum meniul comun (`StudioHeader`) și aceleași tipare ca restul adminului: fără titluri cu majuscule, chenare, cardul roz cu gradient sau casete punctate; pâlnia e un singur rând de cifre (listă pe telefon); postările înscrise sunt rânduri într-un singur card, cu graficul de evoluție sub fiecare; „Alege câștigătorii” e butonul principal, „Închide campania” cel secundar; erorile de formular sunt în culoarea de eroare, nu roz. În `<script setup>` a intrat doar importul `StudioHeader`; rutele, proprietățile, reîncărcarea la 3 s și cele trei acțiuni sunt neschimbate; niciun fișier PHP atins. Verificat de orchestrator: 358 de teste, tipuri, lint, build; capturi privite pe luminos și întunecat la 1440 și 390 px, fără depășiri sau erori în consolă. Neverificat: formularul „Pornește pe un kit” pe date reale (nu există acum kit fără campanie; implementatorul l-a privit cu un kit fictiv, doar-citire) și apăsarea butoanelor „Alege câștigătorii”, „Închide campania”, „Respinge” după schimbare (neatinse, ca să nu modifice datele de demo).
 
+- **Afișul de festival în studio (tura de noapte).** Antetul din Panou folosește fotografia din aplicația iOS și păstrează cifrele și scurtăturile existente. În „Kit de fan”, „Mărește codul QR” afișează titlul și artistul din studio și codul pe un fundal opac pentru proiecție. La șase dimensiuni/teme în Chrome (320–1440 px), QR-ul din captură s-a decodat la adresa kitului, cu revenirea corectă a focusului la închidere. Funcția iOS parseKitLink acceptă adresa pe serverul Principal ca intrare qr. Contoarele demo au rămas la 4 deschideri, 8 clipuri de fan și o înscriere. Rămâne proba cu telefonul și proiectorul.
+
 ## În lucru
 
 - Nimic delegat acum.
@@ -126,6 +132,8 @@ Actualizat: sâmbătă, 12 dec, 17:00.
 - Implementatorul (gpt-6-luna, xhigh) a expirat la o sarcină mare dată dintr-o bucată. Sarcinile se dau în pași mici, cu commit după fiecare.
 
 ## Decizii
+
+- Stilul de afiș rămâne local în antetul Panoului și la proiecția codului QR, pentru a păstra tabelele și graficele lizibile în ambele teme.
 
 - **Cererile făcute direct pe laptopul cu serverul contează drept echipă (17:12, `SEED_LOCAL_IS_TEAM=true` în `.env`-ul local; implicit oprit).** W nu vedea piesa de scenă pe `http://seed.test`, iar paginile prin tunel n-au stiluri cât rulează serverul de dev. Regula: fără cont, fără antete `X-Forwarded-*` / `Forwarded` / `X-Real-IP` și de pe adresa de loopback. Verificat: local se vede „Jackpot”; prin tunel `demo` primește 404 pe studio, pagină și lot, fără parolă 401; local cu `X-Forwarded-For` trimis de mână → 404. Testele nu mai citesc din `.env` echipa, Whisper, regula locală și importul (`phpunit.xml`, cu acordul lui W): `php artisan test` trece simplu (211).
 - Consultul pe acces (17:26): regula „local = echipă” poate rămâne (cu `SEED_TEAM_USERS` setat); la import nu a găsit injecții sau destinații arbitrare. Reparat după el: piesa importată se creează direct cu `is_stage` (nu după tranzacție); cei doi ascultători de coadă porniți de orchestrator rulează acum cu `--timeout=900` (înainte 180, sub cele 270 s permise transcrierii).

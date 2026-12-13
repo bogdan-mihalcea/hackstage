@@ -212,7 +212,7 @@ onUnmounted(() => window.clearInterval(refresh));
     font-size: clamp(2.375rem, 5vw, 4.5rem);
     font-weight: 900;
     line-height: 0.97;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.035em;
     text-wrap: balance;
 }
 
@@ -236,7 +236,7 @@ onUnmounted(() => window.clearInterval(refresh));
     outline-color: #fafaf7;
 }
 
-@media (width < 380px) {
+@media (width < 460px) {
     .poster-actions .studio-primary {
         flex-basis: 100%;
     }

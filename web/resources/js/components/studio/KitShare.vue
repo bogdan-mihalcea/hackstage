@@ -193,7 +193,7 @@ async function copy() {
 
     position: fixed;
     inset: 0;
-    width: min(46rem, calc(100% - 1.5rem));
+    width: min(66rem, calc(100% - 1.5rem));
     height: fit-content;
     max-width: none;
     max-height: none;
@@ -205,7 +205,7 @@ async function copy() {
 }
 
 .kit-dialog::backdrop {
-    background: rgb(0 0 0 / 0.72);
+    background: #080809;
 }
 
 .kit-dialog .kit-dialog-close {
@@ -242,7 +242,8 @@ async function copy() {
         linear-gradient(
             180deg,
             transparent,
-            rgb(16 16 17 / 0.68) 4rem,
+            rgb(16 16 17 / 0.12) 30%,
+            rgb(16 16 17 / 0.78) 70%,
             #101011
         ),
         #101011 url('/images/landing/festival-crowd.webp') 58% 47% / cover;
@@ -252,7 +253,7 @@ async function copy() {
     font-size: clamp(2rem, 5vw, 3.5rem);
     font-weight: 900;
     line-height: 0.98;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.035em;
     text-wrap: balance;
 }
 
@@ -294,7 +295,7 @@ async function copy() {
 .kit-presentation-code img {
     width: min(
         100%,
-        22rem,
+        32rem,
         max(11rem, calc(100dvh - var(--qr-reserved-height)))
     );
     height: auto;
