@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 02:17
+Actualizat: dum. 13 dec., 02:27
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -131,8 +131,12 @@ Actualizat: dum. 13 dec., 02:17
 - A35 · Invitația și ecranele de captură în varianta A, cu imagine generată marcată în modul de probă și previzualizare (2529487). Verificat inițial în Release pe iPhone 17e simulat. Versurile aveau nevoie de spațiu sub cadru. Am micșorat înălțimea previzualizării, am aliniat evidențierea cu verdele ales și am corectat mesajul de acces la cameră (8fd90f3).
 - A36 · Textele de la piesă până la alegerea filmării, inclusiv în VoiceOver (5b64022, 9c5cad1). Invitația cu date de probă propune un moment din drumul spre concert. Păstrăm cererile personalizate din kit, durata, regulile campaniei și cerința de a lăsa oamenii în afara cadrului. Verificate 10 cazuri de text și consecvența cu datele de probă.
 
+- A37 · Același player cu progres și timp rămas pe piesă, pe invitația de probă și la alegerea filmării (7b1f48e, 7654598, 4dd2fcd). Pauză la ieșire și la deschiderea Poze sau a camerei. Audiția și camera refolosesc același fragment, inclusiv în timpul descărcării. Verificare Astra …f42efdef-c98c-4508-a4b7-ad27c8588b84 și 7 cazuri audio plus teste de descărcare simultană, reîncercare și separare între servere.
+- Release 4dd2fcd semnat și instalat pe iPhone-ul lui Bogdan, fără lansare pe telefon. Verificări în Release pe iPhone 17e simulat cu date de probă (7654598 și 4dd2fcd), inclusiv playerul comun, trecerea la Poze cu redarea oprită, versul vizibil, montajul simulat, redarea automată o dată, premiul, foaia de concurs și salvarea în Poze. Mesajul camerei și cele 8 imagini au fost verificate în ambele pachete finale.
+- README în engleză cu 7 capturi Release și instrucțiunile noi (db852c3). Verificate 151 de legături interne în 5 documente, cele 7 capturi originale, 1.183 de intrări de inventar și 22 de rute.
+
 ## În lucru
-- A37 · Același player audio pe afiș, pe invitația de probă și la alegerea filmării (taskId …58fea274-3c37-4a3e-86da-df5963aad5c0). Verificarea Release și actualizarea capturilor din README.
+- Nicio implementare delegată activă. Filmarea și sunetul pe iPhone cu serverul Principal, autentificarea TikTok și confirmarea accesului juriului rămân pentru repetiție. De adăugat înregistrarea autorizată la marcajul PRESENTATION_VIDEO.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -168,6 +172,7 @@ Actualizat: dum. 13 dec., 02:17
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 02:27 · Folosim un singur control pentru audiție. Pe invitațiile cu videoclipul artistului păstrăm playerul video, fără al doilea buton de redare.
 - 02:17 · M a cerut idei de cadre în locul cerinței fixe de a filma un obiect. Păstrăm sugestiile concrete ale artistului și diferențiem filmarea locală de cea trimisă serverului.
 - 02:07 · La revenire, un refuz 403 sau 404 pe starea clipului retrage redarea și acțiunile. Erorile temporare nu șterg filmarea.
 - 02:04 · M a ales varianta A, cu afiș fotografic pe negru, titlu alb, acțiuni verzi și premiul vizibil de la primul cadru. Imaginile fictive din studio sunt marcate și pe iOS.
