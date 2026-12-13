@@ -6,6 +6,7 @@ import DeleteSong from '@/components/studio/DeleteSong.vue';
 import LotBoard from '@/components/studio/LotBoard.vue';
 import {
     clockTime,
+    type SongIdentity,
     type SongStatus as Status,
     type StudioBatch,
 } from '@/components/studio/song';
@@ -32,10 +33,8 @@ type EditableLyric = Omit<Lyric, 'start' | 'end' | 'section'> & {
 const props = defineProps<{
     can_delete_songs: boolean;
     has_kit: boolean;
-    song: {
+    song: SongIdentity & {
         id: number;
-        title: string;
-        artist: string;
         status: Status;
         duration: number;
         is_stage: boolean;
@@ -746,7 +745,7 @@ const cover = computed(() => props.footages[0]?.thumbnail_url ?? null);
             v-if="showLot"
             :key="song.id"
             class="mt-6 sm:mt-8"
-            :song-id="song.id"
+            :song="song"
             :generating="song.status === 'analiza'"
             :toned-button="tonedButton"
             @kit-issued="kitIssuedHere = true"

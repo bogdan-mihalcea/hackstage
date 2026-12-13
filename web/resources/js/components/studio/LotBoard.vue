@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { clockTime } from './song';
+import { clockTime, type SongIdentity } from './song';
 import { aiModeLabel, useLot } from './useLot';
 import VariantCard from './VariantCard.vue';
 
 const props = defineProps<{
-    songId: number;
+    song: SongIdentity & { id: number };
     generating: boolean;
     tonedButton: string;
 }>();
 const emit = defineEmits<{ 'kit-issued': [] }>();
 
 const { lot, error, unavailable, visible, pending, refresh, applyApproval } =
-    useLot(props.songId, () => props.generating);
+    useLot(props.song.id, () => props.generating);
 
 const batch = computed(() =>
     lot.value?.song.status === 'analiza' ? null : lot.value?.batch,
@@ -183,6 +183,7 @@ onBeforeUnmount(() => playing.value?.pause());
                         )"
                         :key="variant.id"
                         :variant="variant"
+                        :song="song"
                         :toned-button="tonedButton"
                         :poll-tick="pollTick"
                         @play="play"

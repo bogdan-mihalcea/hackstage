@@ -74,30 +74,37 @@ onUnmounted(() => window.clearInterval(refresh));
     <Head title="Panou" />
     <StudioHeader />
     <main class="studio-shell grid gap-5 pt-6 pb-16 sm:gap-6 sm:pt-9">
-        <header
-            class="grid min-w-0 gap-4 min-[900px]:grid-cols-[minmax(0,1fr)_auto] min-[900px]:items-end"
-        >
-            <div class="min-w-0">
-                <h1>{{ label.name }}</h1>
-                <p class="studio-text-secondary mt-1">
-                    {{ count(artists.length) }}
-                    {{ artists.length === 1 ? 'artist' : 'artiști' }} ·
-                    {{ count(overview.totals.songs) }}
-                    {{ overview.totals.songs === 1 ? 'piesă' : 'piese' }} ·
-                    {{ count(activeCampaigns) }}
-                    {{
-                        activeCampaigns === 1
-                            ? 'campanie activă'
-                            : 'campanii active'
-                    }}
-                </p>
-            </div>
-            <div class="flex min-w-0 flex-wrap gap-2">
-                <Link href="/artists" class="studio-secondary">Artist nou</Link>
-                <Link href="/campaigns" class="studio-secondary"
-                    >Campanie nouă</Link
-                >
-                <Link href="/studio" class="studio-primary">Piesă nouă</Link>
+        <header class="dashboard-poster">
+            <p class="poster-credit">Imagine generată cu AI</p>
+            <div
+                class="grid min-w-0 gap-3 min-[900px]:grid-cols-[minmax(0,1fr)_auto] min-[900px]:items-end"
+            >
+                <div class="min-w-0">
+                    <h1>{{ label.name }}</h1>
+                    <p class="poster-counts">
+                        {{ count(artists.length) }}
+                        {{ artists.length === 1 ? 'artist' : 'artiști' }} ·
+                        {{ count(overview.totals.songs) }}
+                        {{ overview.totals.songs === 1 ? 'piesă' : 'piese' }} ·
+                        {{ count(activeCampaigns) }}
+                        {{
+                            activeCampaigns === 1
+                                ? 'campanie activă'
+                                : 'campanii active'
+                        }}
+                    </p>
+                </div>
+                <div class="poster-actions flex min-w-0 flex-wrap gap-2">
+                    <Link href="/studio" class="studio-primary"
+                        >Piesă nouă</Link
+                    >
+                    <Link href="/artists" class="studio-secondary"
+                        >Artist nou</Link
+                    >
+                    <Link href="/campaigns" class="studio-secondary">
+                        Campanie nouă
+                    </Link>
+                </div>
             </div>
         </header>
 
@@ -175,3 +182,99 @@ onUnmounted(() => window.clearInterval(refresh));
         <StudioOverview :overview="overview" />
     </main>
 </template>
+
+<style scoped>
+.dashboard-poster {
+    --color-ink: #fafaf7;
+    --color-artist: #42ff30;
+    --color-on-artist: #0c0c0d;
+    --fill: #272729;
+
+    display: grid;
+    min-width: 0;
+    min-height: clamp(12rem, 19vw, 15rem);
+    align-content: space-between;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    padding: clamp(0.875rem, 2.5vw, 2rem);
+    border-radius: 20px;
+    background:
+        linear-gradient(
+            180deg,
+            transparent,
+            rgb(12 12 13 / 0.68) 3.75rem,
+            #0c0c0d
+        ),
+        #0c0c0d url('/images/landing/festival-crowd.webp') 58% 47% / cover;
+    color: var(--color-ink);
+}
+
+.dashboard-poster h1 {
+    font-size: clamp(2.375rem, 5vw, 4.5rem);
+    font-weight: 900;
+    line-height: 0.97;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+}
+
+.poster-counts {
+    margin-top: 0.5rem;
+    color: #e2e2e1;
+    overflow-wrap: anywhere;
+}
+
+.poster-credit {
+    justify-self: end;
+    padding: 0.125rem 0.4375rem;
+    border-radius: 5px;
+    background: #0c0c0d;
+    color: #fafaf7;
+    font-size: 0.6875rem;
+    line-height: 1.125rem;
+}
+
+.poster-actions :focus-visible {
+    outline-color: #fafaf7;
+}
+
+@media (width < 380px) {
+    .poster-actions .studio-primary {
+        flex-basis: 100%;
+    }
+
+    .poster-actions .studio-secondary {
+        flex: auto;
+        padding-inline: 0.5rem;
+    }
+}
+
+@media (width >= 900px) {
+    .dashboard-poster {
+        background:
+            linear-gradient(
+                90deg,
+                rgb(12 12 13 / 0.94),
+                rgb(12 12 13 / 0.22) 70%,
+                transparent
+            ),
+            linear-gradient(
+                0deg,
+                #0c0c0d,
+                rgb(12 12 13 / 0.36) 70%,
+                transparent
+            ),
+            #0c0c0d url('/images/landing/festival-crowd.webp') center 43% /
+                cover;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .poster-actions :is(.studio-primary, .studio-secondary) {
+        transition: none;
+    }
+
+    .poster-actions
+        :is(.studio-primary, .studio-secondary):active:not(:disabled) {
+        scale: none;
+    }
+}
+</style>

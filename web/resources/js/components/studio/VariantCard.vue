@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import KitShare from './KitShare.vue';
+import type { SongIdentity } from './song';
 import { aiModeLabel, newRequestId, postVariant, rendering } from './useLot';
 import type {
     ApprovalReply,
@@ -13,6 +14,7 @@ import type {
 
 const props = defineProps<{
     variant: Variant;
+    song: SongIdentity;
     tonedButton: string;
     pollTick: number;
 }>();
@@ -545,6 +547,7 @@ function play(event: Event) {
         <KitShare
             v-if="variant.kit && approvedVersion"
             :url="variant.kit.url"
+            :song="song"
             :version-number="approvedVersion.number"
             :toned-button="tonedButton"
         />
