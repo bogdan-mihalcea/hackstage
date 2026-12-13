@@ -18,6 +18,7 @@ import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError, mediaHeaders } from "@/api/http";
 import type { Variant, Version } from "@/api/types";
+import { aiLabelForMode } from "@/lib/ai-mode";
 import { Button } from "@/components/Button";
 import { Icon, type IconName } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
@@ -465,8 +466,8 @@ export default function ArtistSongLotScreen() {
                   <Text style={styles.sectionTitle}>Fragmente alese</Text>
                   <View accessibilityLabel={lot.batch.ai_mode === "simulat"
                     ? "Fragmente alese după reguli, cu AI simulat."
-                    : "Fragmente alese de Claude."} style={styles.aiBadge}>
-                    <Text style={styles.aiBadgeText}>{lot.batch.ai_mode === "simulat" ? "AI simulat" : "Claude"}</Text>
+                    : `Fragmente alese de ${aiLabelForMode(lot.batch.ai_mode)}.`} style={styles.aiBadge}>
+                    <Text style={styles.aiBadgeText}>{aiLabelForMode(lot.batch.ai_mode)}</Text>
                   </View>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionChips}>

@@ -19,7 +19,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/api";
 import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
-import type { CorrectRequest, PlanText, Variant, Version } from "@/api/types";
+import type { AiMode, ChangeMode, CorrectRequest, PlanText, Variant, Version } from "@/api/types";
+import { aiLabelForMode } from "@/lib/ai-mode";
 import { Button } from "@/components/Button";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { Icon } from "@/components/Icon";
@@ -48,7 +49,7 @@ interface PendingCorrection {
 }
 
 interface Rejection {
-  mode: "claude" | "simulat";
+  mode: ChangeMode;
   summary: string;
   reasons: string[];
 }
@@ -136,12 +137,12 @@ function VersionPill({
   onPress,
 }: {
   version: Version;
-  aiMode: "claude" | "simulat";
+  aiMode: AiMode;
   selected: boolean;
   onPress: () => void;
 }) {
   const artistVersion = version.author === "artist";
-  const authorText = artistVersion ? "corectura ta" : aiMode === "simulat" ? "AI simulat" : "Claude";
+  const authorText = artistVersion ? "corectura ta" : aiLabelForMode(aiMode);
   const accent = artistVersion ? theme.colors.artist : theme.colors.ai;
   const label = `v${version.number} · ${authorText}`;
 
@@ -560,7 +561,7 @@ export default function ArtistClipScreen() {
                         {changes.rejected.map((item, index) => <Text key={`rejected-${index}`} style={styles.rejectedText}>· {item}</Text>)}
                       </View>
                     ) : null}
-                    <Text style={styles.interpretedNote}>Cerere interpretată de {changes.mode === "simulat" ? "AI simulat" : "Claude"}.</Text>
+                    <Text style={styles.interpretedNote}>Cerere interpretată de {aiLabelForMode(changes.mode)}.</Text>
                     {changes.mode === "simulat" ? <Text style={styles.interpretedNote}>AI simulat folosește reguli simple pentru corecturi.</Text> : null}
                   </View>
                 ) : null}
@@ -588,7 +589,7 @@ export default function ArtistClipScreen() {
                   <View style={styles.cardHeadingRow}>
                     <Text style={styles.cardTitle}>De ce tocmai aici?</Text>
                     <View style={styles.authorTag}>
-                      <Text style={styles.authorTagText}>{lot.batch.ai_mode === "simulat" ? "AI simulat" : "Claude"}</Text>
+                      <Text style={styles.authorTagText}>{aiLabelForMode(lot.batch.ai_mode)}</Text>
                     </View>
                   </View>
                   <Text style={styles.bodyText}>{fragment.reason}</Text>
@@ -759,7 +760,7 @@ export default function ArtistClipScreen() {
                     <Text style={styles.bodyText}>{rejection.summary}</Text>
                     {rejection.reasons.map((reason, index) => <Text key={`reason-${index}`} style={styles.bodyText}>· {reason}</Text>)}
                     <Text style={styles.bodyText}>Încearcă o altă corectură.</Text>
-                    <Text style={styles.interpretedNote}>Cerere interpretată de {rejection.mode === "simulat" ? "AI simulat" : "Claude"}.</Text>
+                    <Text style={styles.interpretedNote}>Cerere interpretată de {aiLabelForMode(rejection.mode)}.</Text>
                     {rejection.mode === "simulat" ? <Text style={styles.interpretedNote}>AI simulat folosește reguli simple pentru corecturi.</Text> : null}
                   </View>
                 ) : null}
