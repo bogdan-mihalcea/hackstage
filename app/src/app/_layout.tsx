@@ -144,7 +144,8 @@ export default function RootLayout() {
             sheetLargestUndimmedDetentIndex: "none",
             gestureEnabled: true,
             headerBackVisible: false,
-            headerTransparent: false,
+            // The sheet sizes its scroll view to the full frame. UIKit insets it under the bar.
+            headerTransparent: true,
             headerStyle: { backgroundColor: theme.colors.background },
           }}
         />
