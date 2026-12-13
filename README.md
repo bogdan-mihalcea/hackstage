@@ -13,9 +13,9 @@ The live demo uses the **web studio for the artist** and the **iOS app for the f
 
 | 1 · Discover | 2 · Pick a song | 3 · Follow the words | 4 · Save the edit | 5 · Enter |
 | --- | --- | --- | --- | --- |
-| [![Festival home with the featured contest and music](docs/screenshots/festival.png)](docs/screenshots/festival.png) | [![Drumul de hârtie song page with filming prompt and prize](docs/screenshots/song.png)](docs/screenshots/song.png) | [![Waiting preview with the current lyric highlighted](docs/screenshots/lyrics.png)](docs/screenshots/lyrics.png) | [![Finished clip with AI disclosure, prize and save actions](docs/screenshots/result.png)](docs/screenshots/result.png) | [![Contest sheet above the paused clip](docs/screenshots/contest.png)](docs/screenshots/contest.png) |
+| [![Festival home with the countdown and new music](docs/screenshots/festival.png)](docs/screenshots/festival.png) | [![Drumul de hârtie poster with audio preview, filming prompt and prize](docs/screenshots/song.png)](docs/screenshots/song.png) | [![Waiting preview with the current lyric highlighted](docs/screenshots/lyrics.png)](docs/screenshots/lyrics.png) | [![Finished clip with AI disclosure, prize and save actions](docs/screenshots/result.png)](docs/screenshots/result.png) | [![Contest sheet above the paused clip](docs/screenshots/contest.png)](docs/screenshots/contest.png) |
 
-These are unedited screenshots of the iOS Release build on an iPhone 17e simulator. **Date de probă** means sample data. The festival, artist and campaign are fictional. The color bars come from the [four-second test clip](app/assets/fixtures/fan-clip-sample.mp4). Select any screen to see it at full size.
+These are unedited screenshots of the iOS Release build on an iPhone 17e simulator. **Date de probă** means sample data. The festival, artist and campaign are fictional. The festival artwork is AI-generated. The color bars come from the [four-second test clip](app/assets/fixtures/fan-clip-sample.mp4). Select any screen to see it at full size.
 
 ## Choose a starting point
 
@@ -44,8 +44,8 @@ npx expo run:ios
 The first build generates the native project and starts Metro. For a later JavaScript-only session, run `npx expo start --dev-client` from `app/` and open the installed Seed client. Metro normally listens on port 8081. The native modules in this project require the development build.
 
 1. Choose **Folosește datele de probă** on the access screen. If you already see the festival, open **Setări demo** and enable the same switch. The **Date de probă** badge identifies the local data source.
-2. Open **NEW MUSIC**, pick **Drumul de hârtie** and choose **FĂ-ȚI CLIPUL PE PIESA ASTA**. Listen to the excerpt and read the prompt.
-3. On the simulator, drag [the sample MP4](app/assets/fixtures/fan-clip-sample.mp4) from Finder into the simulator to add it to Photos. Select it from the invitation and submit it for editing. On a physical phone, film an object for the time shown in the invitation.
+2. In **NEW MUSIC**, open **Drumul de hârtie**. Tap play to hear the excerpt. Choose **Fă-ți clipul** to stop the preview and open the [invitation](docs/screenshots/invitation.png).
+3. On the simulator, drag [the sample MP4](app/assets/fixtures/fan-clip-sample.mp4) from Finder into the simulator to add it to Photos. Tap **Alege o filmare**, then **Alege din Poze** on the [recording selection screen](docs/screenshots/recording.png). Pick the sample, preview it with the song and tap **Vezi clipul de probă**. On a physical phone, record a vertical shot for the duration shown on the invitation. Try the evening sky or city lights on the way to a concert. Keep people out of the frame.
 4. Watch the reveal, save the clip with **Salvează în Poze** and reopen it from **MY CLIPS**. Open **Intră în concurs** to see the prize and the entry flow.
 
 Sample mode uses [local responses](app/src/fixtures/) and [bundled media](app/assets/fixtures/). It simulates the processing steps and plays a fixed result. The selected footage can appear in the waiting preview. To see the finished edit of your own footage, [connect to the server](#connect-an-iphone). Saving in sample mode still adds a real file to Photos.
@@ -157,11 +157,11 @@ The scanner accepts HTTPS kit links on the selected origin, with a path of the f
 
 ### Fan
 
-1. Scan the QR code or choose a song from the festival home screen. The invitation shows the artist's example, the filming prompt, the allowed duration and any active prize.
-2. Start filming. The reference player pauses when you leave the invitation. Follow the highlighted words, record the requested subject and review the footage before uploading.
+1. Scan the QR code to open the invitation directly, or pick a song from the festival home screen. On the song page you can play the excerpt and share the invitation. Sample mode shares only the song title and artist. The invitation shows the filming prompt, time limit and any prize. The artist’s video appears when available.
+2. The [audio player](app/src/components/SongPreview.tsx) shows playback progress and time remaining on the song page, on sample invitations and when choosing footage. The app [reuses the downloaded excerpt](app/src/fan/kit-audio.ts) for recording. Playback pauses when you leave the screen or open the camera or Photos. Follow the highlighted words, record the requested subject and review the footage before uploading.
 3. While the server renders, the app shows a local preview. A newly finished clip plays once. The integrated player has a SwiftUI seek bar, mute and fullscreen controls. Drag down to leave fullscreen at the same playback position.
 4. **Intră în concurs** shows the prize alongside the primary actions. Open it before or after saving. Drag the sheet up for more room or down to return to the paused clip. An existing entry shows its code and status.
-5. **Salvează în Poze** creates a copy in Photos. **Distribuie** opens the system share sheet. **Gata** leaves the result. In **MY CLIPS**, tap a thumbnail for the player, press and hold for the menu, or swipe left to open or refilm. Reopening from history starts paused. Refilming goes through the invitation so an unfinished upload can be recovered.
+5. **Salvează în Poze** creates a copy in Photos. The round share button opens the iOS share sheet. **Gata** leaves the result. In **MY CLIPS**, tap a thumbnail for the player, press and hold for the menu, or swipe left to open or refilm. Reopening from history starts paused. Refilming goes through the invitation so an unfinished upload can be recovered.
 
 Without the app, open the same `/k/{token}` link in a browser and select a video file. The [browser kit](web/resources/js/pages/kit/Show.vue) uses the same server renderer.
 
@@ -233,7 +233,7 @@ A fan upload contains `video` (MP4 or MOV), `duration_ms`, `audio_offset_ms`, `s
 
 - Demo access and fan identity serve different purposes. The app keeps demo credentials in SecureStore per server. Changing the server clears the open access forms. Fan requests send `X-Fan-Key`. A kit token identifies the invitation. Private video and poster requests also need the owning fan's key and a valid signed URL.
 - Use [the HTTP client](app/src/api/http.ts) to attach headers only to the selected origin. Treat signed links as transient. Keep credentials, authorization headers, fan keys, OAuth tokens and signing material out of source control, screenshots and logs.
-- [Clip history](app/src/fan/clip-history.ts) holds up to 20 recent entries per fan, source and origin. The list fetches authorized posters without caching private thumbnails on disk. Reopening checks the clip again. Save important files to Photos for a separate copy.
+- [Clip history](app/src/fan/clip-history.ts) holds up to 20 recent entries per fan, source and origin. The list fetches authorized posters without caching private thumbnails on disk. Reopening checks the clip again. The app also rechecks a ready clip when you return from the contest or bring the result back to the foreground. An explicit 403 or 404 from the clip status endpoint removes the player and its actions. Save important files to Photos for a separate copy.
 - **Resetează demo-ul** asks for confirmation and removes local fan identity, history, pending recordings, cached media and remembered kits. This can prevent reopening older private clips. Copies already saved in Photos, server records, the server selection and saved demo access remain. Review [the reset implementation](app/src/fan/demo-reset.ts) before using it on a shared rehearsal device.
 - If a test database is rebuilt and identifiers are reused, save anything you need first and reset that test device's demo state before another run. An old kit token and a reused numeric clip ID may otherwise refer to different material.
 
@@ -309,12 +309,12 @@ This disclosure covers development, the running prototype and the material used 
 | --- | --- |
 | Anthropic Claude Code, including Claude Fable 5.2 and Opus 5.5 | Assisted the team with planning, coordinating development, coding, debugging, reviewing changes and preparing demo materials. |
 | OpenAI Codex, including GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra | Assisted with implementation across Laravel, Vue, React Native and TypeScript, tests, privacy reviews, interface copy, simulator checks and documentation. The team used T3 Code for agent coordination, separate checkouts and device testing. |
-| Codex image generation | Produced the [festival illustrations and fictional crowd imagery](web/public/images/landing/) for the web experience. It also helped explore icon concepts. The shipped mobile icon uses the [Seed studio mark](app/assets/brand/seed-icon.svg). |
+| Codex image generation | Produced the [festival illustrations and fictional crowd imagery](web/public/images/landing/) for the website. The [iOS artwork](app/assets/festival/) reuses those images on the festival home screen, in the music catalog and on the song and invitation screens. Image generation also helped explore icon concepts. The shipped mobile icon uses the [Seed studio mark](app/assets/brand/seed-icon.svg). |
 | Design and engineering skills | The [Apple design skill](https://github.com/dickwu/apple-design-skill) informed the iOS and studio design reviews. Expo skills `expo-native-ui`, `expo-ui`, `expo-design-system`, `expo-router` and `expo-animation` guided native components, navigation, motion and accessibility. These were development guides. |
 | [Codex CLI](https://github.com/openai/codex) on the server | The [Codex adapter](web/app/Ai/Codex/) proposes song fragments and interprets natural-language edit requests. The team tested GPT-6 Luna and GPT-6.2 Sol. The chosen model is configurable. Seed validates the plan, computes timing and renders with FFmpeg. The artist approves the version. |
 | [MLX Whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) with [Whisper large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo) | Optional local transcription provides words and timing for lyrics. Published lyrics can be compared with the transcription when lookup is enabled. |
 
-The server records `simulat` when rules supply the selection or interpretation. The mobile sample flow uses fixed responses. The player and exported clips carry an AI disclosure. Any clip containing generated imagery should carry the generated-image disclosure, including when a file was manually uploaded.
+The server records `simulat` when rules supply the selection or interpretation. On iOS, the artist screens [label each selection or correction](app/src/lib/ai-mode.ts) using the reported mode. They show **Codex**, **Claude** or **AI simulat**, with **AI** for an unknown mode. The mobile sample flow uses fixed responses. The player and exported clips carry an AI disclosure. Any clip containing generated imagery should carry the generated-image disclosure, including when a file was manually uploaded.
 
 ### Data and media sources
 
