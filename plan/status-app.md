@@ -1,9 +1,9 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 02:27
+Actualizat: dum. 13 dec., 02:46
 
 ## Blocul curent
-**23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
+**23:00–06:00 · Tura de noapte** (plan/07). Tura lui M de la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
 **Prioritate** — drumul Home sau QR → invitație → cameră → clip → salvare în Poze → concurs, în Release pe telefon, cu serverul Principal.
 
 ## Făcut
@@ -134,12 +134,17 @@ Actualizat: dum. 13 dec., 02:27
 - A37 · Același player cu progres și timp rămas pe piesă, pe invitația de probă și la alegerea filmării (7b1f48e, 7654598, 4dd2fcd). Pauză la ieșire și la deschiderea Poze sau a camerei. Audiția și camera refolosesc același fragment, inclusiv în timpul descărcării. Verificare Astra …f42efdef-c98c-4508-a4b7-ad27c8588b84 și 7 cazuri audio plus teste de descărcare simultană, reîncercare și separare între servere.
 - Release 4dd2fcd semnat și instalat pe iPhone-ul lui Bogdan, fără lansare pe telefon. Verificări în Release pe iPhone 17e simulat cu date de probă (7654598 și 4dd2fcd), inclusiv playerul comun, trecerea la Poze cu redarea oprită, versul vizibil, montajul simulat, redarea automată o dată, premiul, foaia de concurs și salvarea în Poze. Mesajul camerei și cele 8 imagini au fost verificate în ambele pachete finale.
 - README în engleză cu 7 capturi Release și instrucțiunile noi (db852c3). Verificate 151 de legături interne în 5 documente, cele 7 capturi originale, 1.183 de intrări de inventar și 22 de rute.
+- A38 · Scanner QR pe tot ecranul (2258fd3). Vizor verde, lanternă în bara iOS, cerere de acces la apăsare. Pe simulator, „Alege o piesă” deschide catalogul.
+- A39 · Cameră, alegerea filmării și previzualizare (62c2057, 6153c2d). Cronometru, declanșator cu progres și versuri deasupra lui. După verificarea Astra …0d2c8ddd-9fc9-4f9a-bf4b-e15847c05e8b am păstrat „Fără oameni în cadru” și la reîncercare.
+- A40 · Foaia de concurs (0ecdf4a). Reprodus pe iPhone 17e simulat cu formularul de link deschis. După derulare completă, butonul depășea ecranul cu 12 pt. În Release rămân 58 pt sub buton inclusiv la derularea deasupra tastaturii. Verificate și foaia restrânsă, lista de postări de probă și închiderea. Verificat și pe iPhone 18 Pro simulat, cu Metro.
+- Release 6153c2d semnat și instalat pe iPhone-ul lui Bogdan, fără lansare pe telefon. TypeScript, git diff --check și buildurile Release au trecut. Pe iPhone 17e simulat am parcurs scanner fără cameră → catalog → invitație → audiție → Poze cu redarea oprită → previzualizare cu versuri → clip de probă → concurs. README are 8 capturi Release.
+- Probă vizuală separată pe iPhone 18 Pro simulat cu o imagine fixă în locul camerei. Verificate vizorul, schimbarea butonului de lanternă, numărătoarea, progresul, cuvintele evidențiate, mesajul de eroare și revenirea la invitație. Dublura de test a fost scoasă și Metro oprit. Hardware-ul, permisiunile și citirea unui cod real rămân de probat.
 
 ## În lucru
 - Nicio implementare delegată activă. Filmarea și sunetul pe iPhone cu serverul Principal, autentificarea TikTok și confirmarea accesului juriului rămân pentru repetiție. De adăugat înregistrarea autorizată la marcajul PRESENTATION_VIDEO.
 
 ## Urmează (în ordine)
-1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
+1. Pe iPhone cu serverul Principal — acces cameră, scanare QR, lanternă, filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
 2. Auditul drumului de demo înainte de 06:00. Partea de server a lui M e urmărită în `plan/status-kit.md`.
 
 ## Ce aștept de la oameni
@@ -172,6 +177,7 @@ Actualizat: dum. 13 dec., 02:27
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- Foaia de concurs lasă UIKit să aplice spațiul barei native și al tastaturii, pentru ca ultimul buton să rămână accesibil la ambele înălțimi.
 - 02:27 · Folosim un singur control pentru audiție. Pe invitațiile cu videoclipul artistului păstrăm playerul video, fără al doilea buton de redare.
 - 02:17 · M a cerut idei de cadre în locul cerinței fixe de a filma un obiect. Păstrăm sugestiile concrete ale artistului și diferențiem filmarea locală de cea trimisă serverului.
 - 02:07 · La revenire, un refuz 403 sau 404 pe starea clipului retrage redarea și acțiunile. Erorile temporare nu șterg filmarea.
