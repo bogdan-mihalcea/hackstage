@@ -28,6 +28,7 @@ import {
   type PendingFanClip,
 } from "@/fan/pending-clip";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { useReturnToInvitation } from "@/hooks/use-return-to-invitation";
 import { fanFilmingPrompt } from "@/lib/fan-copy";
 import { theme } from "@/theme";
 
@@ -116,6 +117,7 @@ export default function FanFilmingScreen() {
   const { token: tokenParam } = useLocalSearchParams<{ token?: string | string[] }>();
   const token = Array.isArray(tokenParam) ? tokenParam[0] ?? "" : tokenParam ?? "";
   const router = useRouter();
+  const closeToInvitation = useReturnToInvitation(token);
   const hasAccess = useRequireAccess();
   const openedKit = token ? recallKit(token) : null;
   const kit = openedKit?.kit ?? null;
@@ -435,7 +437,7 @@ export default function FanFilmingScreen() {
       // The invitation remains reachable if local cleanup fails.
     }
     pendingRef.current = null;
-    router.replace({ pathname: "/fan/kit/[token]", params: { token } } as never);
+    closeToInvitation();
   };
 
   if (!hasAccess || !kit) {

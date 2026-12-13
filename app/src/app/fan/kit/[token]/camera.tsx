@@ -30,6 +30,7 @@ import { currentLyricLine } from "@/fan/lyrics";
 import { recallKit } from "@/fan/kit-session";
 import { savePendingClip } from "@/fan/pending-clip";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { useReturnToInvitation } from "@/hooks/use-return-to-invitation";
 import { haptics } from "@/lib/haptics";
 import { secondsForVoiceOver } from "@/lib/copy";
 import { theme } from "@/theme";
@@ -74,6 +75,7 @@ export default function FanKitCameraScreen() {
   const { token: tokenParam } = useLocalSearchParams<{ token?: string | string[] }>();
   const token = firstParam(tokenParam);
   const router = useRouter();
+  const closeToInvitation = useReturnToInvitation(token);
   const hasAccess = useRequireAccess();
   const openedKit = token ? recallKit(token) : null;
   const kit = openedKit?.kit ?? null;
@@ -410,11 +412,13 @@ export default function FanKitCameraScreen() {
   }, [discardRecording, player, transitionTo]);
 
   const returnToInvitation = useCallback(() => {
+    // A countdown or seek can finish during the native back animation.
+    phaseRef.current = "pregatire";
     countdownStartingRef.current = false;
     discardRecording();
     player.pause();
-    router.replace({ pathname: "/fan/kit/[token]", params: { token } } as never);
-  }, [discardRecording, player, router, token]);
+    closeToInvitation();
+  }, [closeToInvitation, discardRecording, player]);
 
   const retryPreparation = useCallback(() => {
     void prepareAudio();
