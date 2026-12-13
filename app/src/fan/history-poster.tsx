@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native";
 import { api } from "@/api";
 import { clearAccess, getAccess } from "@/api/access";
 import { ApiRequestError, mediaHeaders } from "@/api/http";
+import { getServer } from "@/api/server";
 import { getClipHistoryScope } from "@/fan/clip-history";
 
 type HistoryScope = ReturnType<typeof getClipHistoryScope>;
@@ -25,14 +26,15 @@ async function loadPoster(
 ): Promise<ImageSource | null> {
   if (scope.source !== "server" || !isCurrent()) return null;
 
-  const access = await getAccess();
-  if (!access || !isCurrent()) return null;
+  const server = getServer();
+  const access = server.auth === "basic" ? await getAccess() : null;
+  if (!isCurrent() || (server.auth === "basic" && !access)) return null;
 
   const clip = await api.fanClip(clipId, fanKey).catch(async (error: unknown) => {
     // Drop all visible posters on denial, but never clear a later login.
-    if (error instanceof ApiRequestError && error.kind === "access" && isCurrent()
+    if (access && error instanceof ApiRequestError && error.kind === "access" && isCurrent()
       && access === await getAccess() && isCurrent()) {
-      await clearAccess();
+      await clearAccess(server);
     }
     return null;
   });
@@ -42,8 +44,8 @@ async function loadPoster(
 
   const headers = await mediaHeaders(uri, fanKey);
   if (!isCurrent()) return null;
-  const currentAccess = await getAccess();
-  if (!isCurrent() || access !== currentAccess) return null;
+  if (access && access !== await getAccess()) return null;
+  if (!isCurrent()) return null;
 
   return { uri, headers };
 }

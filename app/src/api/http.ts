@@ -3,7 +3,7 @@ import { File, UploadType } from "expo-file-system";
 
 import { EXTRA_REQUEST_HEADERS } from "@/config";
 import { basicAuthHeader, getAccess, type DemoAccess } from "@/api/access";
-import { getApiOrigin } from "@/api/server";
+import { getApiOrigin, getServer, type Server } from "@/api/server";
 import { getCurrentSource } from "@/api/source";
 
 export type ApiErrorKind = "access" | "network" | "server";
@@ -26,6 +26,11 @@ export class ApiRequestError extends Error {
   }
 }
 
+export function unauthorizedError(server: Server): ApiRequestError {
+  if (server.auth === "basic") return new ApiRequestError(ACCESS_ERROR, "access", 401);
+  return new ApiRequestError("Serverul a refuzat cererea. Încearcă din nou.", "server", 401);
+}
+
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
@@ -43,14 +48,26 @@ export interface UploadFanClipOptions {
   signal?: AbortSignal;
 }
 
-function requireSelectedOrigin(origin: string): void {
+export function requireRequestScope(origin: string): void {
   if (origin !== getApiOrigin()) throw new ApiRequestError(ORIGIN_ERROR, "server");
-}
-
-function requireServerSource(): void {
   if (getCurrentSource() === "fixtures") {
     throw new ApiRequestError("Sunt active datele de probă.", "server");
   }
+}
+
+async function serverHeaders(
+  server: Server,
+  { access, fanKey }: Pick<RequestOptions, "access" | "fanKey">,
+): Promise<Record<string, string>> {
+  const headers = { ...EXTRA_REQUEST_HEADERS };
+  if (server.auth === "basic") {
+    const credentials = access ?? (await getAccess());
+    requireRequestScope(server.origin);
+    if (!credentials) throw new ApiRequestError(ACCESS_ERROR, "access");
+    headers.Authorization = basicAuthHeader(credentials);
+  }
+  if (fanKey !== undefined) headers["X-Fan-Key"] = fanKey;
+  return headers;
 }
 
 function resolveApiUrl(path: string, origin: string): string {
@@ -99,21 +116,14 @@ export async function request<T>(
   options: RequestOptions = {},
   origin = getApiOrigin(),
 ): Promise<T> {
-  requireSelectedOrigin(origin);
+  requireRequestScope(origin);
+  const server = getServer();
   const url = resolveApiUrl(path, origin);
-  const access = options.access ?? (await getAccess());
-  requireSelectedOrigin(origin);
-  requireServerSource();
-
-  if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
-
   const headers: Record<string, string> = {
     Accept: "application/json",
-    Authorization: basicAuthHeader(access),
-    ...EXTRA_REQUEST_HEADERS,
+    ...(await serverHeaders(server, options)),
   };
-
-  if (options.fanKey !== undefined) headers["X-Fan-Key"] = options.fanKey;
+  requireRequestScope(origin);
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
   const controller = new AbortController();
@@ -137,9 +147,9 @@ export async function request<T>(
   }
 
   // A response from a previous server must not invalidate the current access.
-  requireSelectedOrigin(origin);
+  requireRequestScope(origin);
   if (response.status === 401) {
-    throw new ApiRequestError(ACCESS_ERROR, "access", response.status);
+    throw unauthorizedError(server);
   }
 
   if (!response.ok) {
@@ -165,13 +175,13 @@ function fileNameFromUri(uri: string): string {
 export async function uploadFanClipFile<T>(
   path: string,
   options: UploadFanClipOptions,
+  origin = getApiOrigin(),
 ): Promise<T> {
-  const origin = getApiOrigin();
+  requireRequestScope(origin);
+  const server = getServer();
   const url = resolveApiUrl(path, origin);
-  const access = await getAccess();
-  requireSelectedOrigin(origin);
-  requireServerSource();
-  if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
+  const headers = { Accept: "application/json", ...(await serverHeaders(server, options)) };
+  requireRequestScope(origin);
 
   if (fileNameFromUri(options.fileUri) !== options.fileName) {
     throw new ApiRequestError("Nu pot trimite filmarea. Alege-o din nou.", "server");
@@ -180,12 +190,6 @@ export async function uploadFanClipFile<T>(
   const file = new File(options.fileUri);
   if (!file.exists) throw new ApiRequestError("Nu mai găsesc filmarea pe telefon. Alege altă filmare.", "network");
 
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    Authorization: basicAuthHeader(access),
-    ...EXTRA_REQUEST_HEADERS,
-    "X-Fan-Key": options.fanKey,
-  };
   options.onProgress?.(0);
 
   const controller = new AbortController();
@@ -211,9 +215,9 @@ export async function uploadFanClipFile<T>(
       },
     }).uploadAsync();
 
-    requireSelectedOrigin(origin);
+    requireRequestScope(origin);
     if (result.status === 401) {
-      throw new ApiRequestError(ACCESS_ERROR, "access", result.status);
+      throw unauthorizedError(server);
     }
     if (result.status < 200 || result.status >= 300) {
       const message = messageFromJson(result.body) ?? "Serverul nu a putut răspunde. Încearcă din nou.";
@@ -236,7 +240,7 @@ export async function uploadFanClipFile<T>(
 }
 
 export async function mediaHeaders(url: string, fanKey?: string): Promise<Record<string, string>> {
-  const origin = getApiOrigin();
+  const server = getServer();
   let mediaUrl: URL;
   try {
     mediaUrl = new URL(url);
@@ -244,7 +248,7 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
     throw new ApiRequestError("Nu pot deschide fișierul. Redeschide clipul.", "server");
   }
 
-  const configuredOrigin = new URL(origin);
+  const configuredOrigin = new URL(server.origin);
   if (
     mediaUrl.origin !== configuredOrigin.origin ||
     mediaUrl.username.length > 0 ||
@@ -253,13 +257,8 @@ export async function mediaHeaders(url: string, fanKey?: string): Promise<Record
     throw new ApiRequestError("Nu pot deschide fișierul. Redeschide clipul.", "server");
   }
 
-  const access = await getAccess();
-  requireSelectedOrigin(origin);
-  requireServerSource();
-  if (!access) throw new ApiRequestError(ACCESS_ERROR, "access");
-  return {
-    Authorization: basicAuthHeader(access),
-    ...EXTRA_REQUEST_HEADERS,
-    ...(fanKey !== undefined ? { "X-Fan-Key": fanKey } : {}),
-  };
+  requireRequestScope(server.origin);
+  const headers = await serverHeaders(server, { fanKey });
+  requireRequestScope(server.origin);
+  return headers;
 }

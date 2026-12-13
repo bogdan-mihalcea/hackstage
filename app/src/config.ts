@@ -1,6 +1,6 @@
 export const SERVERS = [
-  { id: "principal", label: "Principal", origin: "https://reboot-antitoxic-tux.ngrok-free.dev" },
-  { id: "rezerva", label: "Rezervă", origin: "https://rewrite-hedge-pretender.ngrok-free.dev" },
+  { id: "principal", label: "Principal", origin: "https://reboot-antitoxic-tux.ngrok-free.dev", auth: "public" },
+  { id: "rezerva", label: "Rezervă", origin: "https://rewrite-hedge-pretender.ngrok-free.dev", auth: "basic" },
 ] as const;
 
 export type ServerId = (typeof SERVERS)[number]["id"];

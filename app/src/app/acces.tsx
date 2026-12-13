@@ -6,7 +6,7 @@ import { api } from "@/api";
 import { ApiRequestError } from "@/api/http";
 import { getAccess, saveAccess, type DemoAccess } from "@/api/access";
 import { getServer, setServer, subscribe as subscribeServer } from "@/api/server";
-import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
+import { getCurrentSource, setSource, subscribe } from "@/api/source";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { ServerPicker } from "@/components/ServerPicker";
@@ -24,34 +24,26 @@ export default function AccessScreen() {
 function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
   const router = useRouter();
   const { motiv } = useLocalSearchParams<{ motiv?: string }>();
+  const source = useSyncExternalStore(subscribe, getCurrentSource, getCurrentSource);
+  const needsPassword = source === "server" && server.auth === "basic";
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [savedServerId, setSavedServerId] = useState<ServerId | null>(null);
   const [error, setError] = useState<string | null>(() =>
-    motiv === "respins" ? "Acces refuzat. Verifică numele de utilizator și parola." : null,
+    needsPassword && motiv === "respins" ? "Acces refuzat. Verifică numele de utilizator și parola." : null,
   );
   const busy = useRef(false);
   const [operation, setOperation] = useState<"switching" | "submitting" | "source" | null>(null);
   const useSavedAccess = savedServerId === server.id && !user.trim() && !password;
-  const [source, setSourceValue] = useState<DataSource | null>(null);
 
   useEffect(() => {
-    const unsubscribe = subscribe(setSourceValue);
-    void getSource().then(setSourceValue);
-    return unsubscribe;
-  }, []);
-
-  useEffect(() => {
-    if (motiv === "respins") setError("Acces refuzat. Verifică numele de utilizator și parola.");
-  }, [motiv]);
-
-  useEffect(() => {
+    if (!needsPassword) return;
     let active = true;
     void getAccess().then((access) => {
       if (active) setSavedServerId(access ? server.id : null);
     });
     return () => { active = false; };
-  }, [server]);
+  }, [needsPassword, server]);
 
   const chooseServer = async (id: ServerId) => {
     if (busy.current || id === getServer().id) return;
@@ -62,6 +54,7 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
     setError(null);
     try {
       await setServer(id);
+      if (motiv === "respins") router.setParams({ motiv: "" });
     } catch {
       setError(serverSwitchError);
     } finally {
@@ -71,7 +64,7 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
   };
 
   const submit = async () => {
-    if (busy.current || server !== getServer() || source !== "server") return;
+    if (busy.current || server !== getServer() || !needsPassword || getCurrentSource() !== "server") return;
     if (useSavedAccess) {
       router.dismissTo("/");
       return;
@@ -87,7 +80,7 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
     setError(null);
     try {
       await api.ping(access);
-      if (server !== getServer()) return;
+      if (server !== getServer() || getCurrentSource() !== "server") return;
       await saveAccess(access);
       router.dismissTo("/");
     } catch (submitError: unknown) {
@@ -101,7 +94,7 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
   };
 
   const toggleSource = async () => {
-    if (busy.current || source === null) return;
+    if (busy.current) return;
     busy.current = true;
     setOperation("source");
     setError(null);
@@ -118,14 +111,14 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
 
   return (
     <Screen contentStyle={styles.screen}>
-      <Stack.Screen options={{ title: "Acces la demo", headerTransparent: false }} />
+      <Stack.Screen options={{ title: needsPassword ? "Server și acces" : "Server", headerTransparent: false }} />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.scrollContent}
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         keyboardShouldPersistTaps="handled"
       >
-        {source !== "fixtures" && (
+        {needsPassword && (
           <Text style={styles.explanation}>
             Introdu datele primite în privat. Le păstrăm pe acest telefon.
           </Text>
@@ -141,10 +134,10 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
               inactive={operation !== null}
               onSelect={(id) => void chooseServer(id)}
             />
-            <Text style={styles.hint}>Fiecare server are datele lui de acces.</Text>
+            {server.auth === "public" && <Text style={styles.hint}>Acces public</Text>}
           </View>
 
-          {source !== "fixtures" && (
+          {needsPassword && (
             <View style={styles.field}>
               <Text style={styles.label}>Nume de utilizator</Text>
               <TextInput
@@ -163,7 +156,7 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
             </View>
           )}
 
-          {source !== "fixtures" && (
+          {needsPassword && (
             <View style={styles.field}>
               <Text style={styles.label}>Parolă</Text>
               <TextInput
@@ -190,7 +183,16 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
             </Text>
           ) : null}
 
-          {source === "fixtures" ? (
+          {needsPassword ? (
+            <Button
+              accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
+              label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
+              color="artist"
+              variant="filled"
+              disabled={operation !== null}
+              onPress={() => void submit()}
+            />
+          ) : (
             <Button
               label="Revino la festival"
               color="artist"
@@ -198,27 +200,16 @@ function AccessForm({ server }: { server: ReturnType<typeof getServer> }) {
               disabled={operation !== null}
               onPress={() => router.dismissTo("/")}
             />
-          ) : (
-            <Button
-              accessibilityLabel={operation !== null || useSavedAccess ? undefined : "Intră în demo cu datele introduse."}
-              label={operation === "submitting" ? "Verific accesul…" : useSavedAccess ? "Folosește accesul salvat" : "Intră în demo"}
-              color="artist"
-              variant="filled"
-              disabled={operation !== null || source === null}
-              onPress={() => void submit()}
-            />
           )}
 
-          {source !== null ? (
-            <Button
-              accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
-              label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
-              color="neutral"
-              variant="toned"
-              disabled={operation !== null}
-              onPress={() => void toggleSource()}
-            />
-          ) : null}
+          <Button
+            accessibilityLabel={source === "fixtures" ? "Folosește datele de pe server." : "Folosește datele de probă."}
+            label={source === "fixtures" ? "Folosește serverul" : "Folosește datele de probă"}
+            color="neutral"
+            variant="toned"
+            disabled={operation !== null}
+            onPress={() => void toggleSource()}
+          />
           <Button
             label="Setări demo"
             disabled={operation !== null}

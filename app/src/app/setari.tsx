@@ -4,10 +4,10 @@ import { CommonActions } from "expo-router/react-navigation";
 import { AccessibilityInfo, Alert, Platform, StyleSheet } from "react-native";
 
 import { api } from "@/api";
-import { clearAccess, getAccess } from "@/api/access";
+import { clearAccess, hasServerAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
 import { getServer, subscribe as subscribeServer } from "@/api/server";
-import { getSource, setSource, subscribe, type DataSource } from "@/api/source";
+import { getCurrentSource, getSource, setSource, subscribe, type DataSource } from "@/api/source";
 import { DemoSettingsList } from "@/components/DemoSettingsList";
 import { Screen } from "@/components/Screen";
 import { resetDemoState } from "@/fan/demo-reset";
@@ -77,23 +77,25 @@ export default function DemoSettingsScreen() {
     if (!isFocused || source === null) return;
 
     let active = true;
+    const isCurrent = () => active && source === getCurrentSource()
+      && (pingServer === null || pingServer === getServer());
     setPingState({ kind: "loading" });
 
     void (async () => {
       try {
-        const access = source === "server" ? await getAccess() : undefined;
-        if (!active) return;
-        if (access === null) {
+        const allowed = pingServer === null || await hasServerAccess(pingServer);
+        if (!isCurrent()) return;
+        if (!allowed) {
           setPingState({ kind: "no-access" });
           return;
         }
-        const response = await api.ping(access);
-        if (active) setPingState({ kind: "success", time: response.time, server: pingServer });
+        const response = await api.ping();
+        if (isCurrent()) setPingState({ kind: "success", time: response.time, server: pingServer });
       } catch (error: unknown) {
-        if (!active || (pingServer !== null && pingServer !== getServer())) return;
-        if (error instanceof ApiRequestError && error.kind === "access") {
-          void clearAccess().catch(() => undefined).then(() => {
-            if (active && pingServer === getServer()) {
+        if (!isCurrent()) return;
+        if (pingServer?.auth === "basic" && error instanceof ApiRequestError && error.kind === "access") {
+          void clearAccess(pingServer).catch(() => undefined).then(() => {
+            if (isCurrent()) {
               router.replace({ pathname: "/acces", params: { motiv: "respins" } });
             }
           });
@@ -124,7 +126,7 @@ export default function DemoSettingsScreen() {
     setSwitchingSource(true);
     try {
       await setSource(nextSource);
-      if ((await getAccess()) === null) {
+      if (!(await hasServerAccess())) {
         router.dismissTo(nextSource === "fixtures" ? "/" : "/acces");
       }
     } catch (error) {

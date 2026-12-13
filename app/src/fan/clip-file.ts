@@ -1,8 +1,9 @@
 import { Asset } from "expo-asset";
+import * as Crypto from "expo-crypto";
 import { File, Paths } from "expo-file-system";
 
-import { ApiRequestError, mediaHeaders } from "@/api/http";
-import { getServer } from "@/api/server";
+import { ApiRequestError, mediaHeaders, requireRequestScope, unauthorizedError } from "@/api/http";
+import { getServer, type Server } from "@/api/server";
 import { getSource } from "@/api/source";
 
 const DOWNLOAD_ERROR = "Nu am putut descărca clipul. Încearcă din nou.";
@@ -35,6 +36,7 @@ export async function fetchFanClipFile({
   fanKey: string;
   refresh?: boolean;
 }): Promise<string> {
+  const server = getServer();
   if ((await getSource()) === "fixtures") {
     try {
       const asset = Asset.fromModule(require("../../assets/fixtures/fan-clip-sample.mp4"));
@@ -46,38 +48,51 @@ export async function fetchFanClipFile({
     }
   }
 
-  const { id: serverId } = getServer();
-  const key = `${serverId}-${kitToken?.replace(/[^A-Za-z0-9_-]/g, "") || "x"}-${id}`;
+  const fanNamespace = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, fanKey);
+  requireRequestScope(server.origin);
+  const headers = await mediaHeaders(videoUrl, fanKey);
+  requireRequestScope(server.origin);
+  const key = `${server.id}-${fanNamespace}-${kitToken?.replace(/[^A-Za-z0-9_-]/g, "") || "x"}-${id}`;
   const destination = new File(Paths.cache, `fan-clip-${key}.mp4`);
   const known = fetchedThisRun.get(key);
   if (known) {
     const uri = await known.catch(() => null);
+    requireRequestScope(server.origin);
     if (!refresh && uri && destination.exists) return uri;
     if (fetchedThisRun.get(key) === known) fetchedThisRun.delete(key);
     // Another caller may have started the new download while this one waited.
     const restarted = fetchedThisRun.get(key);
-    if (restarted) return restarted;
+    if (restarted) {
+      const restartedUri = await restarted;
+      requireRequestScope(server.origin);
+      return restartedUri;
+    }
   }
 
-  const download = downloadFanClip(videoUrl, fanKey, destination);
+  const download = downloadFanClip(videoUrl, destination, headers, server);
   fetchedThisRun.set(key, download);
-  return download;
+  const uri = await download;
+  requireRequestScope(server.origin);
+  return uri;
 }
 
-async function downloadFanClip(videoUrl: string, fanKey: string, destination: File): Promise<string> {
+async function downloadFanClip(
+  videoUrl: string,
+  destination: File,
+  headers: Record<string, string>,
+  server: Server,
+): Promise<string> {
   try {
     if (destination.exists) destination.delete();
-    const headers = await mediaHeaders(videoUrl, fanKey);
     const downloaded = await File.downloadFileAsync(videoUrl, destination, { headers });
     return downloaded.uri;
   } catch (error: unknown) {
     if (destination.exists) destination.delete();
-
-    if (error instanceof ApiRequestError && error.kind === "access") throw error;
+    requireRequestScope(server.origin);
 
     const status = statusFromError(error);
     if (status === 401) {
-      throw new ApiRequestError("Cod de acces greșit", "access", status);
+      throw unauthorizedError(server);
     }
     if (status === 403) {
       throw new ApiRequestError(DOWNLOAD_ERROR, "server", status);

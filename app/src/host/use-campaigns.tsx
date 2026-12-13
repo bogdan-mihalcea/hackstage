@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useRouter } from "expo-router";
 
 import { api } from "@/api";
-import { clearAccess, getAccess } from "@/api/access";
+import { clearAccess, hasServerAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
 import { getServer, subscribe as subscribeServer } from "@/api/server";
 import { getSource, subscribe as subscribeSource } from "@/api/source";
@@ -43,8 +43,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   useEffect(() => {
-    const unsubscribeServer = subscribeServer(invalidate);
-    const unsubscribeSource = subscribeSource(invalidate);
+    const invalidateScope = () => {
+      setHasAccess(false);
+      invalidate();
+    };
+    const unsubscribeServer = subscribeServer(invalidateScope);
+    const unsubscribeSource = subscribeSource(invalidateScope);
     return () => {
       unsubscribeServer();
       unsubscribeSource();
@@ -60,7 +64,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     async function loadCampaigns() {
       try {
         const source = await getSource();
-        const allowed = source === "fixtures" || (await getAccess()) !== null;
+        const allowed = source === "fixtures" || await hasServerAccess(server);
         if (!isCurrent()) return;
         if (!allowed) {
           setHasAccess(false);
@@ -78,7 +82,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
         if (error instanceof ApiRequestError && error.kind === "access") {
           setHasAccess(false);
           setResult({ kind: "loading" });
-          await clearAccess().catch(() => undefined);
+          await clearAccess(server).catch(() => undefined);
           if (isCurrent()) router.replace({ pathname: "/acces", params: { motiv: "respins" } });
           return;
         }

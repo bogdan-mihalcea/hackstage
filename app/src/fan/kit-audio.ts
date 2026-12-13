@@ -1,8 +1,8 @@
 import { Asset } from "expo-asset";
 import { File, Paths } from "expo-file-system";
 
-import { ApiRequestError, mediaHeaders } from "@/api/http";
-import { getServer } from "@/api/server";
+import { ApiRequestError, mediaHeaders, requireRequestScope, unauthorizedError } from "@/api/http";
+import { getServer, type Server } from "@/api/server";
 import { getSource } from "@/api/source";
 
 const PREPARE_ERROR = "Nu am putut pregăti piesa. Încearcă din nou.";
@@ -29,6 +29,7 @@ export async function fetchKitAudioFile({
   token: string;
   audioUrl: string;
 }): Promise<string> {
+  const server = getServer();
   if ((await getSource()) === "fixtures") {
     try {
       const asset = Asset.fromModule(require("../../assets/fixtures/kit-audio-sample.m4a"));
@@ -40,35 +41,46 @@ export async function fetchKitAudioFile({
     }
   }
 
-  const { id } = getServer();
-  const destination = new File(Paths.cache, `kit-audio-${id}-${cacheToken(token)}.m4a`);
+  requireRequestScope(server.origin);
+  const headers = await mediaHeaders(audioUrl);
+  requireRequestScope(server.origin);
+  const destination = new File(Paths.cache, `kit-audio-${server.id}-${cacheToken(token)}.m4a`);
   // The camera can open while the preview is still preparing the same excerpt.
   const pending = downloads.get(destination.uri);
-  if (pending) return pending;
+  if (pending) {
+    const uri = await pending;
+    requireRequestScope(server.origin);
+    return uri;
+  }
   if (destination.exists) return destination.uri;
 
-  const download = downloadKitAudio(audioUrl, destination);
+  const download = downloadKitAudio(audioUrl, destination, headers, server);
   downloads.set(destination.uri, download);
   try {
-    return await download;
+    const uri = await download;
+    requireRequestScope(server.origin);
+    return uri;
   } finally {
     downloads.delete(destination.uri);
   }
 }
 
-async function downloadKitAudio(audioUrl: string, destination: File): Promise<string> {
+async function downloadKitAudio(
+  audioUrl: string,
+  destination: File,
+  headers: Record<string, string>,
+  server: Server,
+): Promise<string> {
   try {
-    const headers = await mediaHeaders(audioUrl);
     const downloaded = await File.downloadFileAsync(audioUrl, destination, { headers });
     return downloaded.uri;
   } catch (error: unknown) {
     if (destination.exists) destination.delete();
-
-    if (error instanceof ApiRequestError && error.kind === "access") throw error;
+    requireRequestScope(server.origin);
 
     const status = statusFromError(error);
     if (status === 401) {
-      throw new ApiRequestError("Cod de acces greșit", "access", status);
+      throw unauthorizedError(server);
     }
     if (status === 403) {
       throw new ApiRequestError(PREPARE_ERROR, "server", status);

@@ -11,7 +11,6 @@ import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-gr
 import { Unbounded_700Bold } from "@expo-google-fonts/unbounded/700Bold";
 import { Unbounded_900Black } from "@expo-google-fonts/unbounded/900Black";
 
-import { getAccess } from "@/api/access";
 import { loadServer } from "@/api/server";
 import { getCurrentSource, getSource, subscribe } from "@/api/source";
 import { hostColors } from "@/host/theme";
@@ -35,7 +34,7 @@ const hostPageOptions = {
 };
 
 export default function RootLayout() {
-  const [accessRead, setAccessRead] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const source = useSyncExternalStore(subscribe, getCurrentSource, getCurrentSource);
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
@@ -54,10 +53,10 @@ export default function RootLayout() {
         .catch(() => undefined);
     }
 
-    void Promise.all([loadServer().then(getAccess), getSource()])
+    void Promise.all([loadServer(), getSource()])
       .finally(() => {
         if (active) {
-          setAccessRead(true);
+          setSettingsLoaded(true);
         }
       });
 
@@ -67,10 +66,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (accessRead && (fontsLoaded || fontError)) void SplashScreen.hideAsync();
-  }, [accessRead, fontError, fontsLoaded]);
+    if (settingsLoaded && (fontsLoaded || fontError)) void SplashScreen.hideAsync();
+  }, [settingsLoaded, fontError, fontsLoaded]);
 
-  if (!accessRead || (!fontsLoaded && !fontError)) return null;
+  if (!settingsLoaded || (!fontsLoaded && !fontError)) return null;
 
   return (
     <ThemeProvider value={navigationTheme}>

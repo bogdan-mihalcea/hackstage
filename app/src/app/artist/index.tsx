@@ -3,7 +3,10 @@ import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/api";
+import { clearAccess } from "@/api/access";
 import { ApiRequestError } from "@/api/http";
+import { getServer } from "@/api/server";
+import { getCurrentSource } from "@/api/source";
 import type { SongSummary } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { Screen } from "@/components/Screen";
@@ -47,19 +50,24 @@ export default function ArtistSongsScreen() {
   const [isLoading, setIsLoading] = useState(true);
 
   const loadSongs = useCallback(async () => {
+    const server = getServer();
+    const source = getCurrentSource();
+    const isCurrent = () => server === getServer() && source === getCurrentSource();
     setIsLoading(true);
     setError(null);
     try {
       const response = await api.songs();
-      setSongs(response.songs);
+      if (isCurrent()) setSongs(response.songs);
     } catch (loadError: unknown) {
+      if (!isCurrent()) return;
       if (loadError instanceof ApiRequestError && loadError.kind === "access") {
-        router.replace("/acces");
+        await clearAccess(server).catch(() => undefined);
+        if (isCurrent()) router.replace({ pathname: "/acces", params: { motiv: "respins" } });
       } else {
         setError(getErrorMessage(loadError));
       }
     } finally {
-      setIsLoading(false);
+      if (isCurrent()) setIsLoading(false);
     }
   }, [router]);
 

@@ -4,7 +4,7 @@ import type { ParamListBase } from "expo-router/react-navigation";
 import { Platform, ScrollView, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { getAccess } from "@/api/access";
+import { hasServerAccess } from "@/api/access";
 import { getFanKey } from "@/api/fan-key";
 import { fanClipColors, fanClipGutter } from "@/components/FanClipAppearance";
 import { Screen } from "@/components/Screen";
@@ -48,7 +48,7 @@ export default function FanClipHistoryScreen() {
 
     void (async () => {
       try {
-        const hasAccess = scope.source === "fixtures" || (await getAccess()) !== null;
+        const hasAccess = scope.source === "fixtures" || await hasServerAccess();
         if (!isCurrent()) return;
         if (!hasAccess) {
           router.replace("/acces");

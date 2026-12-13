@@ -136,15 +136,17 @@ export const api = {
   },
 
   async songs(): Promise<SongsResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(songsFixture);
-    return request<SongsResponse>("/api/songs");
+    return request<SongsResponse>("/api/songs", {}, origin);
   },
 
   async campaigns(): Promise<CampaignListResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(campaignsFixture);
 
     try {
-      const response = await request<unknown>("/api/campaigns");
+      const response = await request<unknown>("/api/campaigns", {}, origin);
       if (!isRecord(response) || !Array.isArray(response.campaigns)) {
         throw new ApiRequestError("Nu pot citi răspunsul serverului. Încearcă din nou.", "server");
       }
@@ -162,15 +164,17 @@ export const api = {
   },
 
   async lot(songId: number): Promise<LotResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       const value = lotCalls < 3 ? lotHalfRenderedFixture : lotCorrectedV2Fixture;
       lotCalls += 1;
       return fixture(value);
     }
-    return request<LotResponse>(`/api/songs/${songId}/lot`);
+    return request<LotResponse>(`/api/songs/${songId}/lot`, {}, origin);
   },
 
   async generate(songId: number, requestId: string): Promise<GenerateResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       lotCalls = 0;
       return fixture(generateFixture);
@@ -178,34 +182,37 @@ export const api = {
     return request<GenerateResponse>(`/api/songs/${songId}/generate`, {
       method: "POST",
       body: { request_id: requestId },
-    });
+    }, origin);
   },
 
   async correct(variantId: number, body: CorrectRequest): Promise<CorrectResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       return fixture(body.instruction.toLowerCase().includes("piesa") ? correctRejectedFixture : correctAcceptedFixture);
     }
     return request<CorrectResponse>(`/api/variants/${variantId}/correct`, {
       method: "POST",
       body,
-    });
+    }, origin);
   },
 
   async approve(variantId: number, versionId: number): Promise<ApproveResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(approveFixture);
     return request<ApproveResponse>(`/api/variants/${variantId}/approve`, {
       method: "POST",
       body: { version_id: versionId },
-    });
+    }, origin);
   },
 
   async openKit(token: string, entry: KitEntry, fanKey: string): Promise<KitOpenResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(kitOpenFixture);
     return request<KitOpenResponse>(`/api/k/${encodeURIComponent(token)}/open`, {
       method: "POST",
       body: { entry },
       fanKey,
-    });
+    }, origin);
   },
 
   async createFanClip(
@@ -215,6 +222,7 @@ export const api = {
     onProgress?: (progress: number) => void,
     signal?: AbortSignal,
   ): Promise<FanClipCreateResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       const session = fixtureFan;
       onProgress?.(0);
@@ -242,16 +250,18 @@ export const api = {
         onProgress,
         signal,
       },
+      origin,
     );
   },
 
   async fanClip(id: number, fanKey: string): Promise<FanClipResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       const base = fanClipCalls < 2 ? fanClipInProgressFixture : fanClipReadyFixture;
       fanClipCalls += 1;
       return fixture({ ...base, ...fixtureFan });
     }
-    return request<FanClipResponse>(`/api/fan-clips/${id}`, { fanKey });
+    return request<FanClipResponse>(`/api/fan-clips/${id}`, { fanKey }, origin);
   },
 
   async setConsent(
@@ -259,6 +269,7 @@ export const api = {
     consent: boolean,
     fanKey: string,
   ): Promise<FanClipConsentResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       fixtureFan.display_consent = consent;
       return fixture({ ...fanClipConsentFixture, display_consent: consent });
@@ -267,10 +278,11 @@ export const api = {
       method: "PUT",
       body: { consent },
       fanKey,
-    });
+    }, origin);
   },
 
   async submitEntry(clipId: number, fanKey: string, body: CampaignEntryRequest): Promise<CampaignEntry> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       const session = fixtureFan;
       if (!session.tiktok) {
@@ -298,10 +310,11 @@ export const api = {
       method: "POST",
       body,
       fanKey,
-    });
+    }, origin);
   },
 
   async tiktokConnect(clipId: number, fanKey: string): Promise<TikTokConnectResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       const session = fixtureFan;
       await delay(1_000);
@@ -311,10 +324,11 @@ export const api = {
     return request<TikTokConnectResponse>(`/api/fan-clips/${clipId}/tiktok/connect`, {
       method: "POST",
       fanKey,
-    });
+    }, origin);
   },
 
   async tiktokDisconnect(clipId: number, fanKey: string): Promise<void> {
+    const origin = getApiOrigin();
     try {
       if ((await getSource()) === "fixtures") {
         const session = fixtureFan;
@@ -322,7 +336,7 @@ export const api = {
         session.tiktok = null;
         return;
       }
-      await request<void>(`/api/fan-clips/${clipId}/tiktok`, { method: "DELETE", fanKey });
+      await request<void>(`/api/fan-clips/${clipId}/tiktok`, { method: "DELETE", fanKey }, origin);
     } catch (error: unknown) {
       if (error instanceof ApiRequestError && error.kind === "access") throw error;
       throw new ApiRequestError(
@@ -334,23 +348,26 @@ export const api = {
   },
 
   async tiktokVideos(clipId: number, fanKey: string): Promise<TikTokVideosResponse> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") {
       if (!fixtureFan.tiktok) {
         throw new ApiRequestError("Conectează-ți contul TikTok ca să te înscrii.", "server", 409);
       }
       return fixture(tiktokVideosFixture);
     }
-    const { videos } = await request<TikTokVideosResponse>(`/api/fan-clips/${clipId}/tiktok/videos`, { fanKey });
+    const { videos } = await request<TikTokVideosResponse>(`/api/fan-clips/${clipId}/tiktok/videos`, { fanKey }, origin);
     return { videos: videos.map((video) => ({ ...video, id: String(video.id) })) };
   },
 
   async markSaved(clipId: number, fanKey: string): Promise<void> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(undefined);
-    await request<void>(`/api/fan-clips/${clipId}/saved`, { method: "POST", fanKey });
+    await request<void>(`/api/fan-clips/${clipId}/saved`, { method: "POST", fanKey }, origin);
   },
 
   async markShared(token: string): Promise<void> {
+    const origin = getApiOrigin();
     if ((await getSource()) === "fixtures") return fixture(undefined);
-    await request<void>(`/api/k/${encodeURIComponent(token)}/share`, { method: "POST" });
+    await request<void>(`/api/k/${encodeURIComponent(token)}/share`, { method: "POST" }, origin);
   },
 };

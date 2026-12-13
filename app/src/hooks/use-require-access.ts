@@ -1,27 +1,29 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useIsFocused, useRouter } from "expo-router";
 
-import { getAccess } from "@/api/access";
+import { hasServerAccess } from "@/api/access";
+import { getServer, subscribe as subscribeServer, type Server } from "@/api/server";
 import { getCurrentSource, subscribe } from "@/api/source";
 
 export function useRequireAccess(): boolean {
   const router = useRouter();
   const isFocused = useIsFocused();
   const source = useSyncExternalStore(subscribe, getCurrentSource, getCurrentSource);
-  const [hasServerAccess, setHasServerAccess] = useState(false);
+  const server = useSyncExternalStore(subscribeServer, getServer, getServer);
+  const [allowedServer, setAllowedServer] = useState<Server | null>(null);
 
   useEffect(() => {
     if (source === "fixtures") {
-      setHasServerAccess(false);
+      setAllowedServer(null);
       return;
     }
     if (!isFocused) return;
     let active = true;
 
-    void getAccess().then((access) => {
-      if (!active) return;
-      setHasServerAccess(access !== null);
-      if (access === null) {
+    void hasServerAccess(server).then((allowed) => {
+      if (!active || server !== getServer() || getCurrentSource() !== "server") return;
+      setAllowedServer(allowed ? server : null);
+      if (!allowed) {
         router.replace("/acces");
       }
     });
@@ -29,7 +31,7 @@ export function useRequireAccess(): boolean {
     return () => {
       active = false;
     };
-  }, [isFocused, router, source]);
+  }, [isFocused, router, server, source]);
 
-  return source === "fixtures" || hasServerAccess;
+  return source === "fixtures" || allowedServer === server || (server.auth === "public" && isFocused);
 }

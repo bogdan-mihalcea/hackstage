@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 
-import { getServer, subscribe } from "@/api/server";
-import { SERVERS, type ServerId } from "@/config";
+import { getServer, subscribe, type Server } from "@/api/server";
+import type { ServerId } from "@/config";
 
 export interface DemoAccess {
   user: string;
@@ -60,30 +60,17 @@ function parseAccess(value: string | null): DemoAccess | null {
   return null;
 }
 
-async function readAccess(serverId: ServerId): Promise<DemoAccess | null> {
-  const key = accessKey(serverId);
-  const value = await SecureStore.getItemAsync(key);
-  if (value || serverId !== SERVERS[0].id) return parseAccess(value);
-
-  const legacyAccess = parseAccess(await SecureStore.getItemAsync(ACCESS_KEY));
-  if (legacyAccess) {
-    try {
-      await SecureStore.setItemAsync(key, JSON.stringify(legacyAccess));
-      await SecureStore.deleteItemAsync(ACCESS_KEY);
-    } catch {
-      // The existing access still works if SecureStore cannot migrate it now.
-    }
-  }
-  return legacyAccess;
-}
-
 export async function getAccess(): Promise<DemoAccess | null> {
+  const server = getServer();
+  if (server.auth === "public") return null;
   if (accessCache !== undefined) return accessCache;
   if (accessPromise) return accessPromise;
 
   const generation = accessGeneration;
-  const server = getServer();
-  const pending = withStorage(() => readAccess(server.id))
+  const pending = withStorage(async () => {
+    if (server !== getServer() || generation !== accessGeneration) return null;
+    return parseAccess(await SecureStore.getItemAsync(accessKey(server.id)));
+  })
     .catch(() => null)
     .then((parsed) => {
       if (server !== getServer()) return null;
@@ -100,8 +87,15 @@ export async function getAccess(): Promise<DemoAccess | null> {
   }
 }
 
+export async function hasServerAccess(server = getServer()): Promise<boolean> {
+  if (server !== getServer()) return false;
+  return server.auth === "public" || ((await getAccess()) !== null && server === getServer());
+}
+
 export async function saveAccess(access: DemoAccess): Promise<void> {
-  const key = accessKey(getServer().id);
+  const server = getServer();
+  if (server.auth === "public") return;
+  const key = accessKey(server.id);
   const generation = ++accessGeneration;
   const nextAccess = { user: access.user, password: access.password };
   accessCache = nextAccess;
@@ -114,15 +108,12 @@ export async function saveAccess(access: DemoAccess): Promise<void> {
   }
 }
 
-export async function clearAccess(): Promise<void> {
-  const { id } = getServer();
+export async function clearAccess(server: Server = getServer()): Promise<void> {
+  if (server.auth === "public" || server !== getServer()) return;
   accessGeneration += 1;
   accessCache = null;
   for (const listener of accessChanged) listener();
-  await withStorage(async () => {
-    if (id === SERVERS[0].id) await SecureStore.deleteItemAsync(ACCESS_KEY);
-    await SecureStore.deleteItemAsync(accessKey(id));
-  });
+  await withStorage(() => SecureStore.deleteItemAsync(accessKey(server.id)));
 }
 
 function utf8Bytes(value: string): number[] {

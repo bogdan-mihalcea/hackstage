@@ -2,7 +2,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { SERVERS, type ServerId } from "@/config";
 
-type Server = (typeof SERVERS)[number];
+export type Server = (typeof SERVERS)[number];
 
 const SERVER_KEY = "seed.api-server";
 const defaultServer = SERVERS[0];
