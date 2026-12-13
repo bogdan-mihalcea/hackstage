@@ -6,8 +6,8 @@ import Animated, { Easing, withTiming, type EntryAnimationsValues, type ExitAnim
 
 import type { CampaignListItem } from "@/api/types";
 import { Icon } from "@/components/Icon";
-import { hostColors as colors, hostFonts as fonts, hostGutter } from "@/host/theme";
-import { hostText } from "@/host/ui";
+import { posterColors, posterText } from "@/host/home-art";
+import { hostGutter } from "@/host/theme";
 import { useCampaigns } from "@/host/use-campaigns";
 import { haptics } from "@/lib/haptics";
 
@@ -87,13 +87,12 @@ function ContestBanner({ campaign, reduceMotion }: { campaign: CampaignListItem;
               }}
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
-              <View style={styles.dot} />
               <View style={styles.copy}>
                 <Text accessibilityLanguage="en" style={styles.tag}>NEW CONTEST</Text>
-                <Text numberOfLines={2} style={styles.song}>{title} · {artist}</Text>
-                <Text numberOfLines={2} style={styles.reward}>Premiu: {reward}</Text>
+                <Text style={styles.song}>{title} · {artist}</Text>
+                <Text style={styles.reward}>Premiu: {reward}</Text>
               </View>
-              <Icon name="arrow.right" size={17} color={colors.green} weight="semibold" />
+              <Icon name="arrow.right" size={17} color={posterColors.paper} weight="semibold" />
             </Pressable>
           </GestureDetector>
         </Animated.View>
@@ -106,7 +105,7 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
     // Leave the Home ticker and the 44 pt history/settings controls tappable.
-    top: 84,
+    top: 88,
     zIndex: 1,
     overflow: "hidden",
     paddingTop: topInset,
@@ -121,13 +120,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.green,
-    backgroundColor: colors.background,
+    borderColor: posterColors.edge,
+    backgroundColor: posterColors.ink,
   },
-  pressed: { backgroundColor: colors.panel },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green },
+  pressed: { backgroundColor: posterColors.panel },
   copy: { flex: 1, gap: 3 },
-  tag: { ...hostText.overline, color: colors.white, fontSize: 9 },
-  song: { ...hostText.body, fontFamily: fonts.displayBold, fontSize: 12 },
-  reward: { ...hostText.meta, color: colors.green },
+  tag: { ...posterText.label, color: posterColors.green },
+  song: { color: posterColors.paper, fontSize: 15, fontWeight: "700" },
+  reward: { color: posterColors.muted, fontSize: 13 },
 });

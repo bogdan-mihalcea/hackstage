@@ -3,7 +3,7 @@ import { useIsFocused } from "expo-router";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
 import { festival } from "@/host/brand";
-import { hostColors as colors, hostFonts as fonts } from "@/host/theme";
+import { posterColors, posterText } from "@/host/home-art";
 
 const tile = `${festival.ticker}   ▼   `;
 
@@ -41,6 +41,7 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
           adjustsFontSizeToFit={reduceMotion}
           minimumFontScale={0.65}
           style={[styles.text, styles.static, moving && styles.invisible]}
@@ -51,6 +52,7 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
           <View pointerEvents="none" style={styles.measure}>
             <Text
               numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
               onLayout={({ nativeEvent }) => setTileWidth(Math.ceil(nativeEvent.layout.width))}
               style={styles.text}
             >
@@ -64,7 +66,9 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
             transform: [{ translateX: offset }],
           }]}>
             {Array.from({ length: copies }, (_, index) => (
-              <Text key={index} numberOfLines={1} style={[styles.text, { width: tileWidth }]}>{tile}</Text>
+              <Text key={index} numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.text, { width: tileWidth }]}>
+                {tile}
+              </Text>
             ))}
           </Animated.View>
         )}
@@ -74,8 +78,8 @@ export function HomeTicker({ reduceMotion }: { reduceMotion: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.green, paddingVertical: 9, overflow: "hidden" },
-  text: { color: colors.darkInk, fontFamily: fonts.displayBold, fontSize: 11, letterSpacing: 0.1 },
+  band: { backgroundColor: posterColors.ink, paddingVertical: 9, overflow: "hidden" },
+  text: { ...posterText.label, letterSpacing: 1.15 },
   static: { textAlign: "center", paddingHorizontal: 6 },
   invisible: { opacity: 0 },
   measure: { position: "absolute", left: 0, top: 0, width: 2048, flexDirection: "row", opacity: 0 },

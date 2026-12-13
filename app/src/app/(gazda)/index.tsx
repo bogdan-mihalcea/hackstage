@@ -1,20 +1,19 @@
 import { useEffect, useState } from "react";
 import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { festival } from "@/host/brand";
 import { HomeContestBanner } from "@/host/contest-banner";
-import { HeroArt } from "@/host/home-art";
+import { HeroArt, posterColors, posterText } from "@/host/home-art";
 import { HomeFeed } from "@/host/home-feed";
 import { HomeTicker } from "@/host/home-ticker";
-import { hostColors as colors, hostFonts as fonts, hostGutter } from "@/host/theme";
-import { HostButton, HostScreen, hostText } from "@/host/ui";
+import { hostGutter } from "@/host/theme";
+import { HostButton, HostScreen } from "@/host/ui";
 import { useReduceMotion } from "@/host/use-reduce-motion";
 
 const startsAt = Date.parse(festival.startsAt);
-const [taglineLead, ...taglineDetail] = festival.tagline.toLocaleUpperCase("ro-RO").split(" ");
 
 function timeLabel(value: number, singular: string, plural: string) {
   if (value === 1) return singular;
@@ -71,6 +70,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const focused = useIsFocused();
   const reduceMotion = useReduceMotion();
+  const { width } = useWindowDimensions();
+  const titleSize = Math.min(64, (width - hostGutter * 2) / 5.4);
 
   return (
     <HostScreen
@@ -81,47 +82,12 @@ export default function HomeScreen() {
           {focused && <HomeContestBanner reduceMotion={reduceMotion} />}
         </>
       )}
-      safeAreaColor={colors.green}
+      backgroundColor={posterColors.ink}
       refreshable
     >
-      {focused && <StatusBar style="dark" />}
+      {focused && <StatusBar style="light" />}
       <View style={styles.hero}>
         <HeroArt />
-        <View style={styles.heroTop}>
-          <View style={styles.dates}>
-            <View style={styles.dateLine}>
-              <View style={styles.dateDot} />
-              <Text style={styles.dateText}>{festival.dates.toLocaleUpperCase("ro-RO")}</Text>
-            </View>
-            <Text style={styles.location}>{festival.location.toLocaleUpperCase("ro-RO")}</Text>
-          </View>
-          <View style={styles.tagline}>
-            <Text style={styles.taglineLead}>{taglineLead}</Text>
-            <Text style={[styles.location, styles.taglineDetail]}>{taglineDetail.join(" ")}</Text>
-          </View>
-        </View>
-        <View style={styles.identity}>
-          <View style={styles.mark}>
-            <Text accessibilityRole="header" accessibilityLabel={festival.fallbackName} style={styles.wordmark}>
-              {festival.fallbackName.replace(" ", "\n").toUpperCase()}
-            </Text>
-            <View style={styles.markEdge} />
-          </View>
-          <Text style={styles.simulation}>Simulare · aplicația unui partener</Text>
-        </View>
-        <Countdown />
-        <View style={styles.actions}>
-          <HostButton
-            label="WIN TICKETS"
-            onPress={() => router.navigate("/(gazda)/descopera")}
-            style={styles.primary}
-            labelStyle={styles.primaryLabel}
-          />
-          <View style={styles.secondary}>
-            <HostButton label="SCAN QR" onPress={() => router.push("/fan")} variant="outline" style={styles.half} />
-            <HostButton label="LINE-UP" onPress={() => router.navigate("/(gazda)/lineup")} variant="outline" style={styles.half} />
-          </View>
-        </View>
         <View style={styles.utilities}>
           <Pressable
             accessibilityRole="button"
@@ -137,8 +103,37 @@ export default function HomeScreen() {
             onPress={() => router.push("/setari")}
             style={({ pressed }) => [styles.gear, pressed && styles.pressed]}
           >
-            <Icon name="gearshape" size={16} color={colors.white} />
+            <Icon name="gearshape" size={18} color={posterColors.paper} />
           </Pressable>
+        </View>
+        <View style={styles.identity}>
+          <Text style={styles.dateText}>
+            {festival.dates.toLocaleUpperCase("ro-RO")} · {festival.location.toLocaleUpperCase("ro-RO")}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            accessibilityLabel={festival.fallbackName}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            style={[styles.wordmark, { fontSize: titleSize, lineHeight: titleSize * 0.9 }]}
+          >
+            {festival.fallbackName.replace(" ", "\n").toUpperCase()}
+          </Text>
+          <Text style={styles.tagline}>{festival.tagline}</Text>
+          <Text style={posterText.credit}>Simulare · aplicația unui partener · Imagine generată cu AI</Text>
+        </View>
+        <Countdown />
+        <View style={styles.actions}>
+          <HostButton
+            label="WIN TICKETS"
+            onPress={() => router.navigate("/(gazda)/descopera")}
+            style={styles.primary}
+            labelStyle={styles.primaryLabel}
+          />
+          <View style={styles.secondary}>
+            <HostButton label="SCAN QR" onPress={() => router.push("/fan")} variant="outline" style={styles.half} labelStyle={styles.secondaryLabel} />
+            <HostButton label="LINE-UP" onPress={() => router.navigate("/(gazda)/lineup")} variant="outline" style={styles.half} labelStyle={styles.secondaryLabel} />
+          </View>
         </View>
       </View>
       <HomeFeed reduceMotion={reduceMotion} />
@@ -149,72 +144,40 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: { paddingTop: 0, paddingHorizontal: 0, gap: 0 },
   hero: {
-    overflow: "hidden", backgroundColor: colors.darkInk, minHeight: 533, gap: 20,
-    paddingHorizontal: hostGutter, paddingTop: 54, paddingBottom: 43,
+    overflow: "hidden", backgroundColor: posterColors.ink, gap: 13,
+    paddingHorizontal: hostGutter, paddingTop: 4, paddingBottom: 12,
   },
-  heroTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  dates: { flex: 1, gap: 4 },
-  dateLine: { flexDirection: "row", alignItems: "center", gap: 8 },
-  dateDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green },
-  dateText: { ...hostText.overline, fontSize: 13, letterSpacing: 0.1, flexShrink: 1 },
-  location: { ...hostText.meta, color: "#C9C4C8", fontSize: 10, letterSpacing: 1.7, fontFamily: fonts.label },
-  tagline: { alignItems: "flex-end", gap: 4, flexShrink: 1 },
-  taglineLead: { ...hostText.overline, color: colors.magenta, fontSize: 13, textAlign: "right" },
-  taglineDetail: { textAlign: "right" },
-  utilities: { position: "absolute", right: hostGutter, top: 4, flexDirection: "row" },
-  clips: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
-  clipsLabel: { ...hostText.overline, fontSize: 12, color: colors.white },
+  utilities: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
+  clips: {
+    flexShrink: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 6,
+    borderRadius: 22, backgroundColor: "#0c0c0dbb",
+  },
+  clipsLabel: { ...posterText.label, fontSize: 12 },
   gear: {
-    width: 44, height: 44,
-    justifyContent: "center", alignItems: "flex-end", paddingRight: 2,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: "#0c0c0dbb",
+    justifyContent: "center", alignItems: "center",
   },
   pressed: { opacity: 0.6 },
-  identity: { flexGrow: 1, minHeight: 161, gap: 18, alignItems: "center", justifyContent: "center" },
-  mark: {
-    backgroundColor: colors.green, paddingLeft: 21, paddingRight: 36, paddingVertical: 10,
-    borderTopLeftRadius: 32, borderBottomRightRadius: 32, borderTopRightRadius: 7, borderBottomLeftRadius: 7,
-    transform: [{ rotate: "-6deg" }],
-  },
-  markEdge: { position: "absolute", width: 3, top: 13, bottom: 24, right: 16, backgroundColor: colors.darkInk, borderRadius: 2 },
+  identity: { paddingTop: 100, gap: 5 },
+  dateText: { ...posterText.label, color: posterColors.green },
   wordmark: {
-    color: colors.darkInk,
-    fontFamily: fonts.display,
-    fontSize: 30,
-    letterSpacing: -1.5,
-    lineHeight: 32,
+    ...posterText.title, letterSpacing: -2.7, marginTop: 3,
   },
-  simulation: {
-    ...hostText.meta,
-    textAlign: "center",
-    backgroundColor: colors.panel,
-    overflow: "hidden",
-    borderRadius: 20,
-    borderColor: colors.border,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    fontSize: 11,
-  },
-  countdown: { gap: 10, width: "100%", maxWidth: 302, alignSelf: "center" },
-  countdownLabel: { ...hostText.overline, color: colors.white, fontSize: 10, letterSpacing: 1.5, textAlign: "center" },
-  countdownRow: { flexDirection: "row", gap: 8 },
+  tagline: { color: posterColors.paper, fontSize: 17, fontWeight: "600", marginBottom: 2 },
+  countdown: { width: "100%", maxWidth: 400, gap: 8, alignSelf: "flex-start" },
+  countdownLabel: { ...posterText.label, color: posterColors.muted },
+  countdownRow: { flexDirection: "row", gap: 4 },
   timeBox: {
     flex: 1,
-    minHeight: 64,
-    gap: 2,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#111715ED",
-    borderColor: colors.greenBorder,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 6,
+    minWidth: 0,
+    paddingRight: 4,
   },
-  digits: { color: colors.green, fontFamily: fonts.display, fontVariant: ["tabular-nums"], fontSize: 24 },
-  unit: { ...hostText.overline, color: colors.muted, fontSize: 9 },
-  actions: { gap: 9, width: "100%", maxWidth: 228, alignSelf: "center" },
-  primary: { minHeight: 51, borderRadius: 12 },
-  primaryLabel: { fontFamily: fonts.display, fontSize: 16, letterSpacing: 0.9 },
+  digits: { ...posterText.title, fontVariant: ["tabular-nums"], fontSize: 26 },
+  unit: { ...posterText.label, color: posterColors.muted },
+  actions: { gap: 8, width: "100%", maxWidth: 400, alignSelf: "flex-start" },
+  primary: { minHeight: 51, borderRadius: 12, borderWidth: 0, backgroundColor: posterColors.green },
+  primaryLabel: { fontFamily: "System", fontWeight: "900", fontSize: 16, color: posterColors.ink },
   secondary: { flexDirection: "row", gap: 8 },
-  half: { flex: 1, borderRadius: 11, backgroundColor: "#070A0CCE" },
+  half: { flex: 1, borderRadius: 11, borderWidth: 0, backgroundColor: posterColors.panel },
+  secondaryLabel: { fontFamily: "System", ...posterText.label, fontSize: 12 },
 });

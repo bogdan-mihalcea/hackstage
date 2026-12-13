@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 
+import { posterColors } from "@/host/home-art";
 import { hostColors as colors, hostFonts as fonts } from "@/host/theme";
 
 export const festivalInk = {
@@ -11,20 +12,29 @@ export const festivalInk = {
   skip: "#FF6479",
 } as const;
 
-export function FestivalChip({ label, selected, onPress, segment = false }: {
+export function FestivalChip({ label, selected, onPress, segment = false, discovery = false }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   segment?: boolean;
+  discovery?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole={segment ? "tab" : "button"}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, segment && styles.segment, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.chip, segment && styles.segment, selected && styles.selected,
+        discovery && styles.discovery, discovery && selected && styles.discoverySelected,
+        pressed && styles.pressed,
+      ]}
     >
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, selected && styles.selectedLabel]}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[styles.label, discovery && styles.discoveryLabel, selected && styles.selectedLabel]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -56,5 +66,8 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.green, borderColor: colors.green },
   label: { fontFamily: fonts.displayBold, color: colors.white, fontSize: 10, letterSpacing: 0.1 },
   selectedLabel: { color: colors.darkInk },
+  discovery: { minHeight: 44, borderRadius: 22, borderWidth: 0, backgroundColor: posterColors.panel },
+  discoverySelected: { backgroundColor: posterColors.paper },
+  discoveryLabel: { fontFamily: "System", fontSize: 13, fontWeight: "700" },
   pressed: { opacity: 0.72 },
 });

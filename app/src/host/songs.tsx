@@ -1,12 +1,13 @@
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 
 import type { CampaignListItem } from "@/api/types";
 import { Icon } from "@/components/Icon";
 import { artists, festivalSongs, stages, type FestivalSong, type Stage } from "@/host/brand";
-import { CampaignPoster, CampaignTag } from "@/host/campaign-card";
-import { hostColors as colors, hostFonts as fonts, hostGutter } from "@/host/theme";
-import { hostText } from "@/host/ui";
+import { CampaignPoster } from "@/host/campaign-card";
+import { festivalCrowd, posterColors, posterText } from "@/host/home-art";
+import { hostColors as colors, hostGutter } from "@/host/theme";
 import { useCampaigns } from "@/host/use-campaigns";
 
 type Cover = FestivalSong["cover"] | "campaign";
@@ -40,40 +41,38 @@ export function useHostSongs() {
   };
 }
 
-const covers = {
-  0: { backgroundColor: colors.darkInk, disc: colors.green, accent: colors.magenta, angle: -36, right: -14 },
-  1: { backgroundColor: colors.magenta, disc: colors.darkInk, accent: colors.green, angle: 28, right: 21 },
-  2: { backgroundColor: colors.raised, disc: colors.magenta, accent: colors.paleGreen, angle: -12, right: 33 },
-  3: { backgroundColor: colors.darkInk, disc: colors.magenta, accent: colors.green, angle: 57, right: 2 },
-  4: { backgroundColor: colors.green, disc: colors.darkInk, accent: colors.magenta, angle: 14, right: -22 },
-  campaign: { backgroundColor: colors.panel, disc: colors.magenta, accent: colors.green, angle: -28, right: -16 },
-} as const;
+const discoveryCovers = [
+  require("@/assets/festival/fan-1.webp"),
+  require("@/assets/festival/fan-2.webp"),
+  require("@/assets/festival/fan-3.webp"),
+  require("@/assets/festival/clip-mesaj.webp"),
+  require("@/assets/festival/fan-4.webp"),
+] as const;
 
-export function SongCover({ cover, poster, attempt, style }: {
+export function SongCover({ cover, poster, attempt, style, discovery = false }: {
   cover: Cover;
   poster?: string | null;
   attempt: number;
   style: ViewStyle;
+  discovery?: boolean;
 }) {
-  const { backgroundColor, disc, accent, angle, right } = covers[cover];
-  const art = (
-    <View style={[styles.art, { backgroundColor }]}>
-      <View style={[styles.disc, { backgroundColor: disc, right: `${right}%` }]} />
-      <View style={[styles.band, { backgroundColor: accent, transform: [{ rotate: `${angle}deg` }] }]} />
-      <View style={[styles.dot, { backgroundColor: accent }]} />
+  const art = cover === "campaign" && !discovery ? (
+    <View style={styles.art}>
+      <View style={styles.disc} />
+      <View style={styles.band} />
+      <View style={styles.dot} />
     </View>
+  ) : (
+    <Image
+      accessible={false}
+      source={cover === "campaign" ? festivalCrowd : discoveryCovers[cover]}
+      contentFit="cover"
+      style={StyleSheet.absoluteFill}
+    />
   );
 
   return (
     <CampaignPoster key={`${attempt}:${poster}`} url={poster ?? null} placeholder={art} style={style} />
-  );
-}
-
-function OutlineTag({ children }: { children: string }) {
-  return (
-    <View style={styles.outlineTag}>
-      <Text style={styles.outlineLabel}>{children}</Text>
-    </View>
   );
 }
 
@@ -89,21 +88,20 @@ export function SongItem({ song, attempt, row = false }: { song: Song; attempt: 
   const contents = (
     <>
       <View>
-        <SongCover cover={cover} poster={campaign?.kit.poster_url} attempt={attempt} style={row ? styles.thumb : styles.cover} />
-        {!row && (
-          <View style={styles.coverTag}>
-            {campaign ? <CampaignTag>CONCURS</CampaignTag> : <OutlineTag>NOU</OutlineTag>}
-          </View>
-        )}
+        <SongCover discovery cover={cover} poster={campaign?.kit.poster_url} attempt={attempt} style={row ? styles.thumb : styles.cover} />
+        {!row && campaign && <Text style={styles.coverTag}>CONCURS</Text>}
       </View>
       <View style={row ? styles.rowCopy : styles.cardCopy}>
-        <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
-          {title.toLocaleUpperCase("ro-RO")}
-        </Text>
-        <Text style={hostText.meta}>{row ? `${artist} · ${stageName}` : artist}</Text>
-        {!row && campaign && <Text style={styles.reward}>Premiu: {campaign.reward}</Text>}
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.meta}>{row ? `${artist} · ${stageName}` : artist}</Text>
+        {campaign && <Text style={styles.meta}>Premiu: {campaign.reward}</Text>}
+        {row && (
+          <Text style={[styles.rowStatus, campaign && styles.contestStatus]}>
+            {campaign ? "FĂ-ȚI CLIPUL" : "ÎN CURÂND"}
+          </Text>
+        )}
       </View>
-      {row && <View>{campaign ? <CampaignTag>FĂ-ȚI CLIPUL</CampaignTag> : <OutlineTag>ÎN CURÂND</OutlineTag>}</View>}
+      {row && campaign && <Icon name="chevron.right" size={14} color={posterColors.muted} weight="semibold" />}
     </>
   );
 
@@ -138,7 +136,7 @@ export function HomeSongs() {
           onPress={() => router.push("/melodii")}
           style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
         >
-          <Text style={hostText.overline}>SEE ALL →</Text>
+          <Text style={posterText.label}>SEE ALL →</Text>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent}>
@@ -150,6 +148,7 @@ export function HomeSongs() {
         )}
         {songs.map((song) => <SongItem key={song.key} song={song} attempt={attempt} />)}
       </ScrollView>
+      <Text style={styles.artCredit}>Coperte demonstrative generate cu AI</Text>
     </View>
   );
 }
@@ -169,35 +168,47 @@ export function SongBackButton({ fallback }: { fallback: "/" | "/melodii" }) {
 }
 
 const styles = StyleSheet.create({
-  rail: { gap: 6, marginBottom: 36 },
+  rail: { gap: 8, marginBottom: 36 },
   railHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: hostGutter },
-  railTitle: { ...hostText.section, flex: 1, fontSize: 17 },
-  seeAll: { minHeight: 44, minWidth: 44, justifyContent: "center" },
+  railTitle: { ...posterText.title, flex: 1, fontSize: 27 },
+  seeAll: { minHeight: 44, minWidth: 44, flexShrink: 1, justifyContent: "center" },
   railContent: { paddingHorizontal: hostGutter, gap: 12 },
-  card: { width: 142, gap: 8 },
-  cover: { width: 142, aspectRatio: 1, borderRadius: 14, borderWidth: 1, borderColor: colors.greenBorder },
-  coverTag: { position: "absolute", top: 8, left: 8 },
+  card: { width: 148, gap: 8 },
+  cover: { width: 148, aspectRatio: 1, borderRadius: 11 },
+  coverTag: {
+    ...posterText.label, color: posterColors.green,
+    position: "absolute", top: 8, left: 8, maxWidth: "90%",
+    backgroundColor: posterColors.ink, overflow: "hidden", borderRadius: 4,
+    paddingHorizontal: 6, paddingVertical: 3,
+  },
   cardCopy: { gap: 4 },
-  title: { color: colors.white, fontFamily: fonts.display, fontSize: 13 },
-  reward: { ...hostText.meta, color: colors.green, fontSize: 12 },
-  outlineTag: {
-    alignSelf: "flex-start", borderWidth: 1, borderColor: colors.greenBorder, borderRadius: 20,
-    backgroundColor: colors.panel, paddingHorizontal: 8, paddingVertical: 4,
-  },
-  outlineLabel: { ...hostText.overline, fontSize: 9 },
+  title: { color: posterColors.paper, fontWeight: "800", fontSize: 16, letterSpacing: -0.3 },
+  meta: { color: posterColors.muted, fontSize: 13 },
+  artCredit: { ...posterText.credit, marginHorizontal: hostGutter },
   row: {
-    flexDirection: "row", alignItems: "center", gap: 10, minHeight: 72,
-    paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    flexDirection: "row", alignItems: "center", gap: 12, minHeight: 82,
+    paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: posterColors.edge,
   },
-  thumb: { width: 54, height: 54, borderRadius: 9 },
-  rowCopy: { flex: 1, gap: 4 },
+  thumb: { width: 62, height: 62, borderRadius: 9 },
+  rowCopy: { flex: 1, minWidth: 0, gap: 3 },
+  rowStatus: { ...posterText.label, color: posterColors.muted, marginTop: 1 },
+  contestStatus: { color: posterColors.green },
   pressed: { opacity: 0.72 },
-  skeleton: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
+  skeleton: { backgroundColor: posterColors.panel },
   skeletonLine: { width: "72%", height: 12, borderRadius: 6, backgroundColor: colors.raised },
-  art: { ...StyleSheet.absoluteFill, overflow: "hidden" },
-  disc: { position: "absolute", top: "16%", width: "84%", aspectRatio: 1, borderRadius: "50%" },
-  band: { position: "absolute", left: "-36%", top: "54%", width: "170%", height: "14%" },
-  dot: { position: "absolute", top: "13%", left: "12%", width: "13%", aspectRatio: 1, borderRadius: "50%" },
+  art: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.panel },
+  disc: {
+    position: "absolute", top: "16%", right: "-16%", width: "84%", aspectRatio: 1,
+    borderRadius: "50%", backgroundColor: colors.magenta,
+  },
+  band: {
+    position: "absolute", left: "-36%", top: "54%", width: "170%", height: "14%",
+    backgroundColor: colors.green, transform: [{ rotate: "-28deg" }],
+  },
+  dot: {
+    position: "absolute", top: "13%", left: "12%", width: "13%", aspectRatio: 1,
+    borderRadius: "50%", backgroundColor: colors.green,
+  },
   back: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border,
     justifyContent: "center", alignItems: "center", alignSelf: "flex-start",
