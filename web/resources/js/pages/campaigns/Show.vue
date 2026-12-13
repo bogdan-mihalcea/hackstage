@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted } from 'vue';
+import StudioHeader from '@/components/StudioHeader.vue';
 import EntryGrowth from '@/components/studio/EntryGrowth.vue';
 import type { TrackedPost } from '@/components/studio/postGrowth';
 
@@ -122,185 +123,143 @@ function closeCampaign(id: number) {
 
 <template>
     <Head :title="campaign.title" />
-    <main
-        class="mx-auto min-h-screen max-w-[1500px] px-4 py-6 sm:px-8 sm:py-10"
-    >
-        <header class="mb-7 flex flex-wrap items-center justify-between gap-4">
-            <Link
-                href="/campaigns"
-                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 font-semibold text-ink transition hover:bg-raised"
-            >
-                <span aria-hidden="true">←</span> Campanii
-            </Link>
-            <p class="text-sm font-bold tracking-[0.2em] text-fan">
-                {{ campaign.partner_name }} · PAGINA ORGANIZATORULUI
-            </p>
-        </header>
+    <StudioHeader />
+    <main class="studio-shell grid gap-6 pt-6 pb-16 sm:gap-8 sm:pt-9">
+        <Link
+            href="/campaigns"
+            class="studio-secondary gap-2 justify-self-start"
+        >
+            <span aria-hidden="true">←</span> Campanii
+        </Link>
 
-        <section class="mb-6 grid gap-5 lg:grid-cols-[1.4fr_0.8fr]">
-            <div
-                class="rounded-[2rem] border border-line bg-surface p-6 sm:p-9"
-            >
-                <div class="flex flex-wrap items-center gap-3">
-                    <span
-                        class="rounded-full px-4 py-1.5 text-sm font-bold"
-                        :class="
-                            campaign.is_open
-                                ? 'bg-artist text-on-artist'
-                                : 'bg-raised text-muted'
-                        "
-                        >{{ campaign.status }}</span
-                    >
-                    <span
-                        v-if="campaign.hashtag"
-                        class="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-muted"
-                        >{{ campaign.hashtag }}</span
-                    >
-                </div>
-                <h1
-                    class="mt-5 max-w-4xl text-4xl leading-tight font-extrabold sm:text-6xl"
-                >
-                    {{ campaign.title }}
-                </h1>
-                <p class="mt-4 text-xl text-muted">
-                    {{ campaign.artist }} · {{ campaign.kit_title }}
-                </p>
-                <div
-                    class="mt-7 flex flex-wrap items-end justify-between gap-5 border-t border-line pt-6"
-                >
-                    <div>
-                        <p class="text-sm font-bold tracking-widest text-fan">
-                            PREMIU
-                        </p>
-                        <p class="mt-1 text-2xl font-bold sm:text-3xl">
-                            {{ campaign.reward }}
-                        </p>
-                    </div>
-                    <p class="text-lg text-muted">
-                        Termen ·
-                        <span class="font-semibold text-ink">{{
-                            deadline(campaign.ends_at)
-                        }}</span>
+        <div
+            class="grid min-w-0 gap-4 min-[900px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+        >
+            <header class="grid min-w-0 gap-4 studio-panel p-4 sm:p-5">
+                <div class="min-w-0">
+                    <p class="studio-text-secondary mb-1 wrap-anywhere">
+                        {{ campaign.partner_name }} · Pagina organizatorului
                     </p>
+                    <h1>{{ campaign.title }}</h1>
+                    <p class="mt-1 wrap-anywhere text-muted">
+                        {{ campaign.artist }} · {{ campaign.kit_title }}
+                    </p>
+                    <div
+                        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
+                    >
+                        <span
+                            class="studio-tag"
+                            :class="{ 'studio-tag--artist': campaign.is_open }"
+                        >
+                            {{ campaign.status }}
+                        </span>
+                        <span
+                            v-if="campaign.hashtag"
+                            class="studio-text-secondary wrap-anywhere"
+                        >
+                            {{ campaign.hashtag }}
+                        </span>
+                    </div>
                 </div>
-                <p v-if="campaign.rules" class="mt-5 max-w-3xl text-muted">
+                <dl
+                    class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2"
+                >
+                    <dt>Premiu</dt>
+                    <dd class="font-medium wrap-anywhere text-ink">
+                        {{ campaign.reward }}
+                    </dd>
+                    <dt>Termen</dt>
+                    <dd class="font-medium text-ink">
+                        {{ deadline(campaign.ends_at) }}
+                    </dd>
+                </dl>
+                <p
+                    v-if="campaign.rules"
+                    class="max-w-prose wrap-anywhere text-ink"
+                >
                     {{ campaign.rules }}
                 </p>
-            </div>
+            </header>
 
-            <div
-                class="flex flex-col justify-between rounded-[2rem] border border-fan/30 bg-gradient-to-br from-fan/15 to-surface p-6 sm:p-9"
+            <section
+                class="grid min-w-0 content-start gap-2 studio-panel p-4 sm:p-5"
             >
-                <div>
-                    <p class="text-sm font-bold tracking-[0.18em] text-fan">
-                        VIZUALIZĂRI MĂSURATE
-                    </p>
-                    <p
-                        class="mt-3 font-display text-6xl leading-none font-extrabold sm:text-8xl"
-                    >
-                        {{ total_views === null ? '—' : number(total_views) }}
-                    </p>
-                    <p
-                        v-if="total_views === null"
-                        class="mt-4 max-w-xs text-base leading-relaxed text-muted"
-                    >
-                        Se citesc din TikTok după ce fanul își conectează contul
-                    </p>
-                    <p v-else class="mt-4 text-base text-muted">
-                        Totalul înscrierilor cu cifre citite din TikTok.
-                    </p>
-                </div>
-                <p class="mt-9 text-sm text-muted">
+                <p class="studio-label">Vizualizări măsurate</p>
+                <p class="studio-value text-[28px] leading-[34px]">
+                    {{ total_views === null ? '—' : number(total_views) }}
+                </p>
+                <p v-if="total_views === null" class="text-muted">
+                    Se citesc din TikTok după ce fanul își conectează contul
+                </p>
+                <p v-else class="text-muted">
+                    Totalul înscrierilor cu cifre citite din TikTok.
+                </p>
+                <p class="studio-text-secondary mt-2">
                     Cifre citite din TikTok și din kit, nu estimări.
                 </p>
-            </div>
-        </section>
+            </section>
+        </div>
 
-        <section
-            class="mb-6 rounded-[2rem] border border-line bg-surface p-5 sm:p-8"
-        >
-            <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <p class="text-sm font-bold tracking-[0.18em] text-ai">
-                        DRUMUL PRIN KIT
-                    </p>
-                    <h2 class="mt-2 text-3xl font-bold sm:text-4xl">
-                        Pâlnia campaniei
-                    </h2>
-                </div>
-                <p class="text-sm text-muted">
+        <section class="min-w-0">
+            <div
+                class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+            >
+                <h2>Pâlnia campaniei</h2>
+                <p class="studio-text-secondary">
                     Numărători din kit și înscrieri înregistrate.
                 </p>
             </div>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                <div class="rounded-2xl bg-raised p-4 sm:p-5">
-                    <p class="text-sm font-semibold text-muted">Deschideri</p>
-                    <p class="mt-1 text-4xl font-extrabold">
-                        {{ number(funnel.opens) }}
-                    </p>
-                    <p class="mt-2 text-sm text-muted">
+            <dl
+                class="studio-stat-strip mt-3 grid studio-panel px-4 max-sm:*:px-0! sm:grid-cols-6 sm:px-2"
+            >
+                <div
+                    v-for="(metric, index) in [
+                        { label: 'Deschideri', value: funnel.opens },
+                        { label: 'Filmări trimise', value: funnel.clips },
+                        { label: 'Clipuri gata', value: funnel.ready },
+                        { label: 'Salvate', value: funnel.saved },
+                        { label: 'Înscrieri', value: funnel.entries },
+                        {
+                            label: 'Cu cifre din TikTok',
+                            value: funnel.measured,
+                        },
+                    ]"
+                    :key="metric.label"
+                    class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-3 nth-2:max-sm:border-t nth-2:max-sm:border-line sm:flex sm:flex-col sm:items-start sm:px-3 sm:py-0"
+                >
+                    <dt>{{ metric.label }}</dt>
+                    <dd
+                        class="studio-value text-xl sm:order-first sm:text-[28px] sm:leading-[34px]"
+                    >
+                        {{ number(metric.value) }}
+                    </dd>
+                    <dd
+                        v-if="index === 0"
+                        class="studio-text-secondary col-span-2"
+                    >
                         din care {{ number(funnel.scans) }} scanări QR
-                    </p>
+                    </dd>
                 </div>
-                <div class="rounded-2xl bg-raised p-4 sm:p-5">
-                    <p class="text-sm font-semibold text-muted">
-                        Filmări trimise
-                    </p>
-                    <p class="mt-1 text-4xl font-extrabold">
-                        {{ number(funnel.clips) }}
-                    </p>
-                </div>
-                <div class="rounded-2xl bg-raised p-4 sm:p-5">
-                    <p class="text-sm font-semibold text-muted">Clipuri gata</p>
-                    <p class="mt-1 text-4xl font-extrabold">
-                        {{ number(funnel.ready) }}
-                    </p>
-                </div>
-                <div class="rounded-2xl bg-raised p-4 sm:p-5">
-                    <p class="text-sm font-semibold text-muted">Salvate</p>
-                    <p class="mt-1 text-4xl font-extrabold">
-                        {{ number(funnel.saved) }}
-                    </p>
-                </div>
-                <div class="rounded-2xl bg-raised p-4 sm:p-5">
-                    <p class="text-sm font-semibold text-muted">Înscrieri</p>
-                    <p class="mt-1 text-4xl font-extrabold">
-                        {{ number(funnel.entries) }}
-                    </p>
-                </div>
-                <div class="rounded-2xl bg-raised p-4 sm:p-5">
-                    <p class="text-sm font-semibold text-muted">
-                        Cu cifre din TikTok
-                    </p>
-                    <p class="mt-1 text-4xl font-extrabold">
-                        {{ number(funnel.measured) }}
-                    </p>
-                </div>
-            </div>
+            </dl>
         </section>
 
-        <section
-            class="rounded-[2rem] border border-line bg-surface p-5 sm:p-8"
-        >
-            <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <p class="text-sm font-bold tracking-[0.18em] text-fan">
-                        CLASAMENT
-                    </p>
-                    <h2 class="mt-2 text-3xl font-bold sm:text-4xl">
-                        Postări înscrise
-                    </h2>
-                </div>
-                <div class="flex flex-wrap gap-3">
+        <section class="min-w-0 studio-panel p-4 sm:p-5">
+            <div
+                class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+            >
+                <h2>Postări înscrise</h2>
+                <div class="flex flex-wrap gap-2">
                     <button
-                        class="min-h-11 rounded-full border border-fan/50 px-5 font-bold text-fan transition hover:bg-fan/10"
+                        type="button"
+                        class="studio-primary"
                         @click="chooseWinners(campaign.id)"
                     >
                         Alege câștigătorii
                     </button>
                     <button
                         v-if="campaign.is_open"
-                        class="min-h-11 rounded-full bg-artist px-5 font-bold text-on-artist transition hover:brightness-110"
+                        type="button"
+                        class="studio-secondary"
                         @click="closeCampaign(campaign.id)"
                     >
                         Închide campania
@@ -308,31 +267,30 @@ function closeCampaign(id: number) {
                 </div>
             </div>
 
-            <div
+            <p
                 v-if="notice"
-                class="mb-5 rounded-2xl border border-artist/30 bg-artist/10 px-5 py-4 font-semibold text-artist"
+                class="mt-4 rounded-xl bg-(--fill) px-4 py-3 text-ink"
             >
                 {{ notice }}
-            </div>
+            </p>
 
             <p
                 v-if="entries.length === 0"
-                class="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-lg text-muted"
+                class="px-4 py-8 text-center text-muted"
             >
                 Încă nu s-a înscris nimeni. Înscrierile apar aici imediat.
             </p>
 
-            <div v-else class="space-y-3">
+            <div v-else class="mt-2 divide-y divide-line">
                 <article
                     v-for="(entry, index) in entries"
                     :key="entry.id"
-                    class="grid gap-4 rounded-2xl border border-line bg-night/60 p-4 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-5"
+                    class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4"
                 >
-                    <div class="flex items-center gap-4">
-                        <span
-                            class="w-9 text-center font-display text-2xl font-extrabold text-muted"
-                            >{{ String(index + 1).padStart(2, '0') }}</span
-                        >
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <span class="min-w-5 text-sm text-muted tabular-nums">{{
+                            String(index + 1).padStart(2, '0')
+                        }}</span>
                         <img
                             v-if="entry.post_thumbnail_url"
                             :src="entry.post_thumbnail_url"
@@ -341,49 +299,64 @@ function closeCampaign(id: number) {
                         />
                         <div
                             v-else
-                            class="flex h-20 w-14 items-center justify-center rounded-lg bg-raised text-xs font-bold text-muted sm:h-24 sm:w-16"
+                            class="flex h-20 w-14 items-center justify-center rounded-lg bg-raised text-xs font-medium text-muted sm:h-24 sm:w-16"
                         >
                             TikTok
                         </div>
                     </div>
 
                     <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div
+                            class="flex flex-wrap items-center gap-x-2 gap-y-1"
+                        >
                             <a
                                 :href="entry.post_url"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="truncate text-lg font-bold underline decoration-line underline-offset-4 hover:text-fan sm:text-xl"
-                                >{{
+                                class="studio-control inline-flex max-w-full min-w-0 items-center rounded-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-current"
+                            >
+                                <span class="truncate">{{
                                     entry.post_author
                                         ? `@${entry.post_author}`
                                         : 'Postare TikTok'
-                                }}</a
-                            >
+                                }}</span>
+                            </a>
                             <span
-                                class="rounded-full bg-raised px-3 py-1 text-xs font-bold text-muted"
-                                >{{ statusLabel(entry.status) }}</span
+                                class="studio-tag"
+                                :class="{
+                                    'studio-tag--artist':
+                                        entry.status === 'castigatoare',
+                                    'text-red-200': entry.status === 'respinsa',
+                                }"
                             >
-                            <span class="font-mono text-sm text-muted">{{
-                                entry.code
-                            }}</span>
+                                {{ statusLabel(entry.status) }}
+                            </span>
+                            <span
+                                class="studio-text-secondary wrap-anywhere tabular-nums"
+                                >{{ entry.code }}</span
+                            >
                         </div>
-                        <p class="mt-1 line-clamp-2 text-sm text-muted">
+                        <p
+                            class="studio-text-secondary mt-1 line-clamp-2 wrap-anywhere"
+                        >
                             {{
                                 entry.post_title || entry.note || entry.post_url
                             }}
                         </p>
                         <p
                             v-if="entry.tiktok_account_name"
-                            class="mt-1 text-sm font-semibold text-fan"
+                            class="studio-text-secondary mt-1 wrap-anywhere"
                         >
                             Cont TikTok · {{ entry.tiktok_account_name }}
                         </p>
-                        <p v-if="entry.note" class="mt-1 text-sm text-fan">
+                        <p
+                            v-if="entry.note"
+                            class="studio-text-secondary mt-1 wrap-anywhere"
+                        >
                             {{ entry.note }}
                         </p>
                         <div
-                            class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted"
+                            class="studio-text-secondary mt-3 flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
                         >
                             <span>{{ number(entry.likes) }} aprecieri</span>
                             <span>{{ number(entry.comments) }} comentarii</span>
@@ -396,21 +369,14 @@ function closeCampaign(id: number) {
                     </div>
 
                     <div
-                        class="flex items-center justify-between gap-4 border-t border-line pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0"
+                        class="col-span-2 flex flex-wrap items-center justify-between gap-2 sm:col-span-1 sm:flex-col sm:items-end"
                     >
-                        <div class="sm:text-right">
+                        <div
+                            class="order-last ml-auto text-right sm:order-none"
+                        >
+                            <p class="studio-label">Vizualizări</p>
                             <p
-                                class="text-xs font-bold tracking-widest text-muted"
-                            >
-                                VIZUALIZĂRI
-                            </p>
-                            <p
-                                class="font-display text-4xl font-extrabold"
-                                :class="
-                                    entry.views === null
-                                        ? 'text-muted'
-                                        : 'text-artist'
-                                "
+                                class="text-xl font-semibold text-ink tabular-nums"
                             >
                                 {{ number(entry.views) }}
                             </p>
@@ -420,19 +386,20 @@ function closeCampaign(id: number) {
                                 entry.status !== 'respinsa' &&
                                 entry.status !== 'castigatoare'
                             "
-                            class="rounded-full border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:border-fan hover:text-fan"
+                            type="button"
+                            class="studio-secondary"
                             @click="reject(entry.id)"
                         >
                             Respinge
                         </button>
                     </div>
                     <EntryGrowth
-                        class="sm:col-span-3"
+                        class="col-span-2 sm:col-span-3"
                         :post="entry_growth?.[entry.code]"
                     />
                 </article>
             </div>
-            <p class="mt-6 border-t border-line pt-4 text-sm text-muted">
+            <p class="studio-text-secondary mt-2 border-t border-line pt-4">
                 Cifre citite din TikTok și din kit, nu estimări.
             </p>
         </section>
