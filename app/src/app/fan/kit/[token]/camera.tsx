@@ -593,12 +593,12 @@ export default function FanKitCameraScreen() {
                       <Text accessibilityRole="alert" style={[styles.instruction, styles.alertText]}>{recordingMessage}</Text>
                     </View>
                   ) : (
-                    <>
-                      <Text style={styles.instruction}>Ridică volumul. Piesa și filmarea pornesc după 3, 2, 1.</Text>
-                      <Text style={styles.guidanceDetail}>
-                        {kit.limits.min_seconds}–{kit.limits.max_seconds} s · Fără oameni în cadru
-                      </Text>
-                    </>
+                    <Text style={styles.instruction}>Ridică volumul. Piesa și filmarea pornesc după 3, 2, 1.</Text>
+                  )}
+                  {!isRecording && (
+                    <Text style={styles.guidanceDetail}>
+                      {kit.limits.min_seconds}–{kit.limits.max_seconds} s · Fără oameni în cadru
+                    </Text>
                   )}
                 </View>
               )}
