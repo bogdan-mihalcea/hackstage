@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 02:04
+Actualizat: dum. 13 dec., 02:07
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -125,11 +125,12 @@ Actualizat: dum. 13 dec., 02:04
 - Eticheta furnizorului AI (f0342d0) urmează modul returnat pentru fiecare lot și corectură, inclusiv în VoiceOver. Verificat cu TypeScript și 6 cazuri locale, cu etichetă generică pentru valori necunoscute.
 - Pentru înregistrarea păstrată, folosiți materiale autorizate pentru publicare. Acordul pentru eveniment nu clarifică publicarea pe YouTube.
 
+- A32–A34 · Varianta A pe iOS. Piesa are afiș, audiție și partajare (368d8a3). Rezultatul, concursul și istoricul folosesc un player cu eticheta AI peste cadru și premiul deasupra salvării (08cede0). Home și catalogul folosesc imaginile fictive din studio (6c04035). TypeScript și comparațiile binare au trecut. Pe simulator, cu date de probă, verificate redarea din istoric la 0:00, fullscreen și concursul.
+- A33 · Verificarea accesului la revenire și protecția distribuirii după invalidare (f0b59d9, verificare Astra …a77bffda-7f38-4ff1-ad79-076d747bac48). Au trecut cele 29 de stări simulate ale rezultatului, 10 cazuri de revocare, partajare și actualizare, verificările de sesiune schimbată, reautentificare și răspuns întârziat.
+
 ## În lucru
-- A32 · Piesa ca afiș, cu audiție și partajare (taskId …10462943-a676-47e7-8dd9-69a8e5d49cfe).
-- A33 · Player, rezultat, concurs și istoric (taskId …2bd8aa02-3aee-4e4e-8ef9-9d0f7f9576ac, verificarea accesului …a77bffda-7f38-4ff1-ad79-076d747bac48).
-- A34 · Home și catalog în aceeași direcție (taskId …0134a591-8f92-404f-8ad5-15799fe889e4).
-- De adăugat în README înregistrarea autorizată la marcajul PRESENTATION_VIDEO. Formularul și accesul juriului se verifică separat.
+- A35 · Alinierea invitației și a filmării cu varianta A (taskId …7f1b0b9d-4d71-498a-9525-bd95589b747e).
+- De verificat în Release fluxul complet cu noile ecrane și de actualizat capturile din README. Înregistrarea autorizată se adaugă la marcajul PRESENTATION_VIDEO. Formularul și accesul juriului se verifică separat.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -165,6 +166,7 @@ Actualizat: dum. 13 dec., 02:04
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 02:07 · La revenire, un refuz 403 sau 404 pe starea clipului retrage redarea și acțiunile. Erorile temporare nu șterg filmarea.
 - 02:04 · M a ales varianta A, cu afiș fotografic pe negru, titlu alb, acțiuni verzi și premiul vizibil de la primul cadru. Imaginile fictive din studio sunt marcate și pe iOS.
 - 01:56 · Separăm declarația pentru descrierea depusă de inventarul detaliat. Capturile din README folosesc materialul sintetic al proiectului. Ghidul de predare indică termenul și accesul necesar timp de 12 luni.
 - 01:37 · README-ul de la rădăcină descrie ambele proiecte. Ghidul scurt din app trimite la aceleași instrucțiuni, pentru a evita pașii generici de resetare din șablonul Expo.
