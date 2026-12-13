@@ -109,7 +109,7 @@ const detailsPending = "Detaliile apar aici înainte de festival.";
 export const festivalFaq = [
   {
     question: "Cum intru în concurs?",
-    answer: "Deschide o campanie din Anunțuri sau din Descoperă, filmează un obiect care îți amintește de piesă și postează clipul pe TikTok cu hashtagul campaniei. Apoi înscrie postarea din ecranul Concurs.",
+    answer: "Din Anunțuri sau Descoperă, alege o campanie și fă-ți clipul pe piesă. Postează-l pe TikTok cu hashtagul campaniei, dacă e indicat, apoi înscrie postarea din ecranul Concurs.",
   },
   { question: "Unde găsesc programul scenelor?", answer: detailsPending },
   { question: "Cum ajung la intrarea în festival?", answer: detailsPending },

@@ -451,7 +451,7 @@ export default function FanKitCameraScreen() {
             Camera nu e disponibilă. Alege o filmare din Poze.
           </Text>
           <FilmingAction
-            accessibilityLabel="Alege o filmare din aplicația Poze."
+            accessibilityLabel="Alege o filmare din Poze"
             label="Alege din Poze"
             onPress={() => router.replace({ pathname: "/fan/kit/[token]/filmare", params: { token } } as never)}
           />
@@ -480,12 +480,12 @@ export default function FanKitCameraScreen() {
           </Pressable>
           <Text style={styles.permissionMessage}>
             {permission.canAskAgain
-              ? "Seed folosește camera ca să filmezi un obiect pentru clipul tău."
+              ? "Permite accesul la cameră ca să filmezi pe piesă."
               : "Seed nu are acces la cameră. Îl poți activa în Configurări."}
           </Text>
           {permission.canAskAgain ? (
             <FilmingAction
-              accessibilityLabel="Continuă la cererea de acces la cameră."
+              accessibilityLabel="Continuă la cererea de acces la cameră"
               label="Continuă"
               onPress={() => void requestPermission()}
             />
@@ -649,7 +649,7 @@ export default function FanKitCameraScreen() {
                 </Text>
                 {phase === "gata" ? (
                   <Pressable
-                    accessibilityLabel="Începe numărătoarea și filmează pe piesă."
+                    accessibilityLabel="Pornește numărătoarea pentru filmare"
                     accessibilityRole="button"
                     accessibilityState={{ disabled: !cameraReady || !audioReady || captureBusy }}
                     disabled={!cameraReady || !audioReady || captureBusy}

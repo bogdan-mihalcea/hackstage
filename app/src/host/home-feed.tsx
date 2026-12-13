@@ -75,8 +75,8 @@ function CampaignAnnouncement({ campaign, attempt, onPress }: {
       }
       date={ends_at ? `Până pe ${formatCampaignEndDate(ends_at)}` : undefined}
       emoji="🎬"
-      headline={`Fă-ți clipul pe «${kit.title}»`}
-      summary={`${kit.artist} · Premiu: ${reward}. Filmezi un obiect, Seed montează clipul pe piesă.`}
+      headline={`Clipul tău pe „${kit.title}”`}
+      summary={`${kit.artist} · Premiu: ${reward}`}
       action="Fă-ți clipul"
       onPress={onPress}
     />

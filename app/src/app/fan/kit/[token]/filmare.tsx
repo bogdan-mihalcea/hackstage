@@ -28,6 +28,7 @@ import {
   type PendingFanClip,
 } from "@/fan/pending-clip";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { fanFilmingPrompt } from "@/lib/fan-copy";
 import { theme } from "@/theme";
 
 const SYSTEM_CAMERA_BUTTON = false; // Enable only after testing on an iPhone build without microphone permission.
@@ -104,7 +105,7 @@ function CancelToolbar({ onCancel, screenState }: { onCancel: () => void; screen
       <Stack.Toolbar.Button
         accessibilityLabel={screenState === "alege" || screenState === "previzualizare"
           ? "Renunță și revino la invitație"
-          : "Renunță la clip și revino la invitație."}
+          : "Renunță la clip și revino la invitație"}
         onPress={onCancel}
       >
         Renunță
@@ -508,9 +509,9 @@ export default function FanFilmingScreen() {
           <>
             <Text style={filmingStyles.body}>{kit.title} · {kit.artist}</Text>
             <Text accessibilityRole="header" style={filmingStyles.title}>
-              {SYSTEM_CAMERA_BUTTON ? "Ascultă fragmentul, apoi filmează" : "Ascultă piesa și alege o filmare"}
+              {SYSTEM_CAMERA_BUTTON ? "Filmează sau alege din Poze" : "Alege o filmare"}
             </Text>
-            <Text style={styles.prompt}>{kit.fan_prompt}</Text>
+            <Text style={styles.prompt}>{fanFilmingPrompt(kit)}</Text>
             <View style={styles.audioSection}>
               {audioPlayable ? (
                 <Pressable
@@ -533,12 +534,12 @@ export default function FanFilmingScreen() {
             <View style={styles.instructionList}>
               <View style={styles.instructionRow}>
                 <Icon name="shippingbox" size={20} color={filmingColors.muted} />
-                <Text style={styles.instructions}>Doar un obiect, fără oameni în cadru.</Text>
+                <Text style={styles.instructions}>Fără oameni în cadru.</Text>
               </View>
               <View style={styles.instructionRow}>
                 <Icon name="timer" size={20} color={filmingColors.muted} />
                 <Text style={styles.instructions}>
-                  Alege o filmare verticală. Dacă are peste {secondsLabel(kit.limits.max_seconds)}, alegi partea pe care o păstrezi.
+                  Pe verticală, {secondsValue(kit.limits.min_seconds)}–{secondsLabel(kit.limits.max_seconds)}. Poți scurta o filmare mai lungă în Poze.
                 </Text>
               </View>
             </View>
@@ -563,11 +564,11 @@ export default function FanFilmingScreen() {
 
         {screenState === "trimit" && (
           <View style={[styles.statusBlock, styles.busyStatusBlock]}>
-            <Text accessibilityRole="header" style={[filmingStyles.title, styles.statusTitle]}>Trimit filmarea…</Text>
+            <Text accessibilityRole="header" style={[filmingStyles.title, styles.statusTitle]}>{isSample ? "Pregătesc clipul de probă…" : "Trimit filmarea…"}</Text>
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
             </View>
-            <Text accessibilityLabel={`Trimiterea filmării, ${Math.round(progress * 100)} la sută.`} style={styles.progressLabel}>
+            <Text accessibilityLabel={`${isSample ? "Pregătirea clipului de probă" : "Trimiterea filmării"}, ${Math.round(progress * 100)} la sută.`} style={styles.progressLabel}>
               {Math.round(progress * 100)}%
             </Text>
             {durationNote && <Text style={filmingStyles.body}>{durationNote}</Text>}
@@ -593,7 +594,7 @@ export default function FanFilmingScreen() {
         <View style={filmingStyles.footer}>
           {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
           <FilmingAction
-            accessibilityLabel="Alege o filmare din aplicația Poze."
+            accessibilityLabel="Alege o filmare din Poze"
             label={isSelecting ? "Deschid Poze…" : "Alege din Poze"}
             onPress={() => void chooseFromGallery()}
             icon="photo.on.rectangle"
@@ -601,7 +602,7 @@ export default function FanFilmingScreen() {
           />
           {SYSTEM_CAMERA_BUTTON && (
             <FilmingAction
-              accessibilityLabel="Deschide camera telefonului ca să filmezi un obiect."
+              accessibilityLabel="Deschide camera pentru o filmare nouă"
               label="Deschide camera"
               onPress={() => void chooseWithCamera()}
               secondary
@@ -614,8 +615,8 @@ export default function FanFilmingScreen() {
         <View style={filmingStyles.footer}>
           {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
           <FilmingAction
-            accessibilityLabel="Trimite filmarea pentru montaj."
-            label="Trimite filmarea"
+            accessibilityLabel={isSample ? "Continuă la clipul de probă" : "Trimite filmarea pentru montaj"}
+            label={isSample ? "Vezi clipul de probă" : "Trimite filmarea"}
             onPress={() => void submitAsset()}
             icon="arrow.up"
             disabled={isSelecting}

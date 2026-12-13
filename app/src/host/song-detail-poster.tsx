@@ -179,13 +179,13 @@ export function SongDetailPoster({ campaign, attempt, source, origin, onBack, on
           </View>
           <Text style={styles.description}>
             {fixtures
-              ? "Filmează un obiect care îți amintește de piesă. Noi îl montăm pe refren."
-              : "Filmează un obiect. Seed îl montează pe fragmentul aprobat."}
+              ? "Cum arată drumul tău pe piesa asta?"
+              : "Piesa și versurile ei, peste o filmare de-a ta."}
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Fă-ți clipul"
-            accessibilityHint={captureRange ? "Filmare de la 3 la 8 secunde" : undefined}
+            accessibilityHint={captureRange ? "Deschide invitația. Filmarea durează între 3 și 8 secunde." : "Deschide invitația."}
             onPress={() => {
               preview.pause();
               onOpen();

@@ -17,6 +17,7 @@ import { PLACEHOLDER_ORIGIN } from "@/config";
 import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { CAPTURE_MODE, rememberKit, resolveFilmingPath } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
+import { fanFilmingPrompt } from "@/lib/fan-copy";
 import { formatCampaignEndDate, formatCampaignEndDateForVoice, formatCampaignTimeLeft } from "@/lib/format";
 import { theme } from "@/theme";
 
@@ -38,12 +39,12 @@ function resolveEntry(value: string | undefined): KitEntry {
 function displayError(error: unknown): string {
   if (error instanceof ApiRequestError) {
     const { status } = error;
-    if (status === 404) return "Kitul nu există sau nu mai e valabil.";
+    if (status === 404) return "Invitația nu mai e disponibilă.";
     if (status !== undefined && status >= 400 && status < 500 && status !== 408) {
       return error.message;
     }
   }
-  return "Nu pot deschide kitul acum. Încearcă din nou.";
+  return "Nu am putut deschide invitația. Încearcă din nou.";
 }
 
 function isAccessError(error: unknown): boolean {
@@ -157,7 +158,7 @@ export default function FanKitInvitationScreen() {
             kind="error"
             message={kitState.message}
             onRetry={retry}
-            retryAccessibilityLabel="Încearcă din nou deschiderea invitației."
+            retryAccessibilityLabel="Deschide din nou invitația."
           />
         ) : (
           <InvitationContent kit={kitState.kit} />
@@ -167,8 +168,8 @@ export default function FanKitInvitationScreen() {
         <View style={filmingStyles.footer}>
           <FilmingAction
             accessibilityLabel={CAPTURE_MODE === "camera"
-              ? "Deschide camera și filmează în timp ce asculți piesa."
-              : "Ascultă fragmentul și alege o filmare din Poze."}
+              ? "Deschide camera ca să filmezi pe piesă."
+              : "Continuă la alegerea unei filmări."}
             detail={`${formatSeconds(kitState.kit.limits.min_seconds)}–${formatSeconds(kitState.kit.limits.max_seconds)} s`}
             icon={CAPTURE_MODE === "camera" ? "video" : "photo.on.rectangle"}
             label={CAPTURE_MODE === "camera" ? "Filmează cu piesa" : "Alege o filmare"}
@@ -183,16 +184,17 @@ export default function FanKitInvitationScreen() {
 function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { campaign } = kit;
-  const showFixtureArtwork = getCurrentSource() === "fixtures"
+  const isSample = getCurrentSource() === "fixtures";
+  const showFixtureArtwork = isSample
     && [kit.clip.video_url, kit.clip.poster_url].every((url) => !url || url.startsWith(`${PLACEHOLDER_ORIGIN}/`));
   const minSeconds = formatSeconds(kit.limits.min_seconds);
   const maxSeconds = formatSeconds(kit.limits.max_seconds);
   const durationInstruction = CAPTURE_MODE === "camera"
-    ? `Ține telefonul vertical. Filmează între ${minSeconds} și ${maxSeconds} s. Clipul ține cât filmarea ta.`
-    : `Alege o filmare verticală de ${minSeconds}–${maxSeconds} s. Clipul ține cât filmarea, cel mult ${maxSeconds} s.`;
+    ? `Ține telefonul vertical și filmează ${minSeconds}–${maxSeconds} s.`
+    : `Alege o filmare verticală de ${minSeconds}–${maxSeconds} s.`;
   const audioInstruction = CAPTURE_MODE === "camera"
-    ? "Cât filmezi, auzi piesa și vezi versurile. În clip se aude înregistrarea din studio."
-    : "Ascultă fragmentul, apoi alege filmarea. În clip se aude înregistrarea din studio.";
+    ? "Piesa pornește odată cu filmarea, cu versurile pe ecran."
+    : "După ce alegi filmarea, o poți vedea pe muzică.";
   const songHeading = (
     <View style={styles.songHeading}>
       <Text accessibilityRole="header" style={[filmingStyles.title, styles.songTitle]}>{kit.title}</Text>
@@ -219,8 +221,8 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
       ) : songHeading}
 
       <View style={styles.brief}>
-        <Text accessibilityRole="header" style={styles.prompt}>{kit.fan_prompt}</Text>
-        <Text style={filmingStyles.body}>Doar un obiect. Fără oameni în cadru.</Text>
+        <Text accessibilityRole="header" style={styles.prompt}>{fanFilmingPrompt(kit)}</Text>
+        <Text style={filmingStyles.body}>Fără oameni în cadru.</Text>
       </View>
 
       {campaign ? (
@@ -245,7 +247,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
             posterUrl={kit.clip.poster_url}
             maxFrameHeight={null}
           />
-          <Text style={filmingStyles.body}>Ascultă fragmentul. În clipul tău, versurile apar peste filmarea ta.</Text>
+          <Text style={filmingStyles.body}>În clip, Seed adaugă versurile și piesa din studio peste filmarea ta.</Text>
         </View>
       ) : null}
 
@@ -256,21 +258,27 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
 
       <View style={styles.demoNote}>
         <Text style={styles.demoNoteTitle}>Ce se întâmplă cu filmarea</Text>
-        <Text style={styles.demoNoteText}>Filmarea rămâne pe serverul echipei. Nu o trimitem la AI.</Text>
+        <Text style={styles.demoNoteText}>{isSample
+          ? "Filmarea rămâne pe telefon. La final vezi un clip de probă."
+          : "Filmarea ajunge pe serverul echipei pentru montaj. Nu o trimitem la AI."}</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: moreOpen }}
           onPress={() => setMoreOpen((value) => !value)}
           style={({ pressed }) => [styles.disclosure, pressed && styles.pressed]}
         >
-          <Text style={styles.disclosureText}>{moreOpen ? "Mai puține" : "Mai multe"}</Text>
+          <Text style={styles.disclosureText}>{moreOpen ? "Ascunde detaliile" : "Mai multe detalii"}</Text>
           <Icon name={moreOpen ? "chevron.up" : "chevron.down"} size={18} color={filmingColors.text} />
         </Pressable>
         {moreOpen ? (
           <View style={styles.expandedNote}>
-            <Text style={styles.demoNoteText}>La finalul evenimentului, ștergem de pe server filmarea și clipul de test.</Text>
-            <Text style={styles.demoNoteText}>Pentru salvare, Seed cere doar permisiunea de a adăuga clipul în Poze.</Text>
-            <Text style={styles.demoNoteText}>Acordul privește doar afișarea clipului pe ecranul demo. E opțional, iar căsuța e debifată la început.</Text>
+            {!isSample ? (
+              <Text style={styles.demoNoteText}>La finalul evenimentului, ștergem filmarea și clipul de test de pe server.</Text>
+            ) : null}
+            <Text style={styles.demoNoteText}>Ca să salvezi clipul, Seed cere doar permisiunea de a-l adăuga în Poze.</Text>
+            <Text style={styles.demoNoteText}>{isSample
+              ? "Poți testa acordul pentru afișare pe ecranul demo. Căsuța e debifată la început."
+              : "Acordul pentru afișarea clipului pe ecranul demo e opțional. Căsuța e debifată la început."}</Text>
           </View>
         ) : null}
       </View>
