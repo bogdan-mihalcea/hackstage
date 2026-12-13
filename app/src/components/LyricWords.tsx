@@ -2,7 +2,7 @@ import { Text, type TextProps } from "react-native";
 
 import type { LyricLine } from "@/api/types";
 import { currentLyricWordIndex } from "@/fan/lyrics";
-import { theme } from "@/theme";
+import { filmingColors } from "@/fan/filming-ui";
 
 interface LyricWordsProps extends Pick<TextProps, "adjustsFontSizeToFit" | "minimumFontScale" | "numberOfLines" | "style"> {
   line: LyricLine | null;
@@ -21,7 +21,7 @@ export function LyricWords({ line, positionSeconds, ...textProps }: LyricWordsPr
     <Text {...textProps} accessibilityLabel={line?.text}>
       {parts
         ? parts.map((part, index) => index % 2 === 0 ? part : (
-          <Text key={index} style={index === 2 * activeWord + 1 ? { color: theme.colors.fanText } : undefined}>
+          <Text key={index} style={index === 2 * activeWord + 1 ? { color: filmingColors.accent } : undefined}>
             {part}
           </Text>
         ))

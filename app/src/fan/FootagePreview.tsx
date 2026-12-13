@@ -25,7 +25,7 @@ interface FootagePreviewProps {
 
 export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelecting }: FootagePreviewProps) {
   const { width, height } = useWindowDimensions();
-  const frameHeight = Math.round(Math.min(height * 0.44, ((width - 2 * theme.spacing.md) * 16) / 9));
+  const frameHeight = Math.round(Math.min(Math.max(144, height - 540), height * 0.42, ((width - 2 * theme.spacing.md) * 16) / 9));
   const video = useVideoPlayer(uri, (player) => {
     player.muted = true;
     player.loop = false;
