@@ -2,7 +2,7 @@
   "version_id": 407,
   "title": "Drumul de hârtie",
   "artist": "Mira de Hârtie",
-  "fan_prompt": "Prinde luminile orașului în drum spre concert.",
+  "fan_prompt": "Prinde un moment din drumul spre concert.",
   "duration": 8,
   "limits": {
     "min_seconds": 3,

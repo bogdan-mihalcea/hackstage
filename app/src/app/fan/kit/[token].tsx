@@ -17,7 +17,7 @@ import { PLACEHOLDER_ORIGIN } from "@/config";
 import { FilmingAction, filmingColors, filmingStyles } from "@/fan/filming-ui";
 import { CAPTURE_MODE, rememberKit, resolveFilmingPath } from "@/fan/kit-session";
 import { useRequireAccess } from "@/hooks/use-require-access";
-import { fanFilmingPrompt } from "@/lib/fan-copy";
+import { fanFilmingHint, fanFilmingPrompt } from "@/lib/fan-copy";
 import { formatCampaignEndDate, formatCampaignEndDateForVoice, formatCampaignTimeLeft } from "@/lib/format";
 import { theme } from "@/theme";
 
@@ -195,6 +195,7 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
   const audioInstruction = CAPTURE_MODE === "camera"
     ? "Piesa pornește odată cu filmarea, cu versurile pe ecran."
     : "După ce alegi filmarea, o poți vedea pe muzică.";
+  const prompt = fanFilmingPrompt(kit);
   const songHeading = (
     <View style={styles.songHeading}>
       <Text accessibilityRole="header" style={[filmingStyles.title, styles.songTitle]}>{kit.title}</Text>
@@ -221,8 +222,8 @@ function InvitationContent({ kit }: { kit: KitOpenResponse }) {
       ) : songHeading}
 
       <View style={styles.brief}>
-        <Text accessibilityRole="header" style={styles.prompt}>{fanFilmingPrompt(kit)}</Text>
-        <Text style={filmingStyles.body}>Fără oameni în cadru.</Text>
+        <Text accessibilityRole="header" style={styles.prompt}>{prompt}</Text>
+        <Text style={filmingStyles.body}>{fanFilmingHint(prompt)}</Text>
       </View>
 
       {campaign ? (
