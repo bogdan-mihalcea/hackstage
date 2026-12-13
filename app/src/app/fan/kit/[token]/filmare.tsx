@@ -486,7 +486,7 @@ export default function FanFilmingScreen() {
             </View>
             <View style={styles.instructionList}>
               <View style={styles.instructionRow}>
-                <Icon name="shippingbox" size={20} color={filmingColors.muted} />
+                <Icon name="person.slash" size={20} color={filmingColors.muted} />
                 <Text style={styles.instructions}>Fără oameni în cadru.</Text>
               </View>
               <View style={styles.instructionRow}>
@@ -502,7 +502,7 @@ export default function FanFilmingScreen() {
 
         {showPreview && (
           <>
-            <Text accessibilityRole="header" style={filmingStyles.title}>Potrivește filmarea cu piesa</Text>
+            <Text accessibilityRole="header" style={filmingStyles.title}>Filmarea ta pe piesă</Text>
             <FootagePreview
               key={showPreview.sequence}
               uri={showPreview.asset.uri}
@@ -571,7 +571,7 @@ export default function FanFilmingScreen() {
             accessibilityLabel={isSample ? "Continuă la clipul de probă" : "Trimite filmarea pentru montaj"}
             label={isSample ? "Vezi clipul de probă" : "Trimite filmarea"}
             onPress={() => void submitAsset()}
-            icon="arrow.up"
+            icon={isSample ? "play.fill" : "arrow.up"}
             disabled={isSelecting}
           />
           <FilmingAction

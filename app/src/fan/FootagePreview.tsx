@@ -166,8 +166,8 @@ export function FootagePreview({ uri, token, kit, exceedsDurationLimit, isSelect
       )}
       <Text style={filmingStyles.body}>
         {silent
-          ? "Nu pot reda fragmentul acum. Poți trimite filmarea."
-          : "Așa se aude fragmentul peste filmarea ta. Sunetul filmării nu se folosește."}
+          ? "Nu pot reda fragmentul acum. Poți continua cu filmarea aleasă."
+          : "În clip se aude doar piesa, fără sunetul filmării."}
       </Text>
       {videoStatus === "error" && (
         <Text accessibilityRole="alert" style={filmingStyles.body}>Nu pot reda filmarea. Poți alege alta.</Text>
