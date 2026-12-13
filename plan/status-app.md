@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 04:02
+Actualizat: dum. 13 dec., 04:12
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Tura lui M de la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -141,10 +141,12 @@ Actualizat: dum. 13 dec., 04:02
 - Probă vizuală separată pe iPhone 18 Pro simulat cu o imagine fixă în locul camerei. Verificate vizorul, schimbarea butonului de lanternă, numărătoarea, progresul, cuvintele evidențiate, mesajul de eroare și revenirea la invitație. Dublura de test a fost scoasă și Metro oprit. Hardware-ul, permisiunile și citirea unui cod real rămân de probat.
 - A41 · X din cameră și „Renunță” din alegerea filmării revin la invitația deschisă (1cd1e37). Pe iPhone 18 Pro simulat am reprodus dublarea invitației, apoi am verificat că se păstrează poziția și detaliile extinse. Înapoi duce la piesă sau la scanner. Am folosit cameră și QR simulate, inclusiv X în numărătoare. Alegerea filmării a fost verificată fără dublura camerei. TypeScript, git diff --check și 7 cazuri de navigare au trecut. Release semnat și instalat pe iPhone-ul lui Bogdan, fără lansare pe telefon. Metro oprit.
 - README scurt în engleză pentru juriu. Ghidul tehnic și cele 12 capturi sunt în `docs/guide.md`, declarațiile detaliate în `docs/third-party.md`, textul pentru formular și lista de predare în `docs/hackstage-submission.md`. Verificat accesul public la GitHub fără autentificare, legăturile interne și inventarul dependențelor directe.
+- README public (0e266fa) cu linkuri către demo și prezentarea finală pe YouTube. Am verificat pe GitHub cele trei capturi din Studio, Home și invitație. Ghidul tehnic descrie accesul pentru fiecare server.
+- A42 (6ebac76, c7d4210) · Principal funcționează fără parolă, inclusiv pe telefoane cu date de acces vechi. Rezervă păstrează HTTP Basic. La 401 pe Principal se poate retrimite aceeași filmare cu același request_id. Numele MP4-ului partajat este specific fiecărui clip.
+- Pagina demo, /api/ping, /api/campaigns și /api/songs au răspuns 200 fără autentificare. TypeScript, testele simulate de acces și reîncercare și compilările Release au trecut. Pe iPhone 17 simulat am verificat schimbarea serverelor și revenirea directă la campania live „Jackpot” după relansare. Versiunea semnată este instalată pe iPhone-ul fizic.
 
 ## În lucru
-- A42 · Principal fără HTTP Basic, Rezervă cu parolă (taskId `node:delegated-task:command%3Amcp%3A1ae81ce0-c1af-4fd1-9ab9-93be95745173%3Adelegate-task%3Acfe21a55-b37d-4f93-b6db-ae85fc230075`). Pe Principal, pagina demo și GET /api/ping, /api/campaigns și /api/songs au răspuns 200 fără autentificare.
-- README public cu linkul demo, prezentarea finală pe YouTube și trei capturi din Studio și iOS.
+- Rămâne proba cu o filmare reală pe iPhone după schimbarea accesului la Principal.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — acces cameră, scanare QR, lanternă, filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -180,6 +182,7 @@ Actualizat: dum. 13 dec., 04:02
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 04:12 · După eliminarea parolei de pe tunelul Principal, modul de autentificare este configurat separat pentru fiecare server. Păstrăm cheia fanului și URL-urile semnate pentru fișierele private.
 - 03:20 · Conform mesajului organizatorilor, căpitanul predă repo public și PDF. Formularul se închide la 10:05, păstrăm ținta 10:00 din art. 5.5. Exportul Markdown al conversațiilor AI este opțional și trebuie curățat de date sensibile.
 - 02:56 · La închiderea camerei folosim invitația precedentă dacă are același token. Astfel păstrăm sursa și evităm o nouă deschidere a kitului. Dacă lipsește, deschidem invitația asociată filmării.
 - Foaia de concurs lasă UIKit să aplice spațiul barei native și al tastaturii, pentru ca ultimul buton să rămână accesibil la ambele înălțimi.
@@ -255,4 +258,4 @@ Actualizat: dum. 13 dec., 04:02
 - 10:40 · Fixture-urile sunt fișiere JSON în `app/src/fixtures/`, ca W să le poată folosi direct ca model de răspuns. Numele de câmpuri pe care `plan/03` nu le fixează sunt listate în `app/src/fixtures/README.md`, de confirmat cu W la înghețare.
 
 ## Adresa demo
-- Server: `https://reboot-antitoxic-tux.ngrok-free.dev` (tunelul lui W; utilizatorul și parola se tastează pe telefon).
+- Server: `https://reboot-antitoxic-tux.ngrok-free.dev` (Principal, acces public). Doar Rezervă cere utilizator și parolă.

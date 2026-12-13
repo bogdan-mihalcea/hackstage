@@ -34,7 +34,7 @@ These are unedited screenshots of the iOS Release build on an iPhone 17e simulat
 | --- | --- | --- |
 | [Explore the iPhone experience](#try-the-ios-app) | A Mac, Xcode and the app | Local sample data, capture or selection, player, Photos, history and a simulated entry |
 | [Render a clip locally](#run-the-studio) | PHP, Node.js, SQLite, FFmpeg and the web project | The browser invitation, real files, the queue and the video renderer |
-| [Run the complete workflow](#connect-an-iphone) | Both projects, an HTTPS origin reachable by the phone and demo access | Approval, QR handoff, upload, rendering, private playback and saving |
+| [Run the complete workflow](#connect-an-iphone) | Both projects and an HTTPS origin reachable by the phone | Approval, QR handoff, upload, rendering, private playback and saving |
 | [Work on campaign reporting](#campaigns-and-measurement) | The web project and a campaign | Entries, moderation and the difference between app events and measured post metrics |
 
 A **kit** is the invitation attached to one approved version. It bundles a music excerpt, timed lyrics, a filming prompt, a reference clip and capture limits. The QR code encodes the kit address. Each fan makes a separate clip from that kit.
@@ -54,7 +54,7 @@ npx expo run:ios
 
 The first build generates the native project and starts Metro. For a later JavaScript-only session, run `npx expo start --dev-client` from `app/` and open the installed Seed client. Metro normally listens on port 8081. The native modules in this project require the development build.
 
-1. Choose **Folosește datele de probă** on the access screen. If you already see the festival, open **Setări demo** and enable the same switch. The **Date de probă** badge identifies the local data source.
+1. The app opens on the festival home screen by default. In **Setări demo**, turn on **Folosește datele de probă** to try the local sample. The **Date de probă** badge identifies the local data source.
 2. In **NEW MUSIC**, open **Drumul de hârtie**. On a simulator, **SCAN QR → Alege o piesă** also opens the song list. Tap play to hear the excerpt. Choose **Fă-ți clipul** to stop the preview and open the [invitation](screenshots/invitation.png).
 3. On the simulator, drag [the sample MP4](../app/assets/fixtures/fan-clip-sample.mp4) from Finder into the simulator to add it to Photos. Tap **Alege o filmare**, then **Alege din Poze** on the [recording selection screen](screenshots/recording.png). Pick the sample, [preview it with the song](screenshots/preview.png) and tap **Vezi clipul de probă**. On a physical phone, record a vertical shot for the duration shown on the invitation. Try the evening sky or city lights on the way to a concert. Keep people out of the frame.
 4. Watch the reveal, save the clip with **Salvează în Poze** and reopen it from **MY CLIPS**. Open **Intră în concurs** to see the prize and the entry flow.
@@ -145,17 +145,19 @@ The render command prints the MP4 and poster paths, duration and elapsed render 
 
 ## Connect an iPhone
 
-A local HTTP URL works for the browser example. An iPhone needs a reachable HTTPS address. On the phone, `127.0.0.1` points to the phone itself.
+The default **Principal** server connects to the [public demo](https://reboot-antitoxic-tux.ngrok-free.dev) without a username or password. **Rezervă** uses HTTP Basic authentication.
 
-1. Serve the Laravel application through an HTTPS host or protected development tunnel. Configure the demo's HTTP Basic access at the gateway. Forward the intended host, scheme and authorization information to Laravel.
+For a self-hosted setup, a local HTTP URL works for the browser example. An iPhone needs a reachable HTTPS address. On the phone, `127.0.0.1` points to the phone itself.
+
+1. Serve Laravel over HTTPS. Forward the original host and scheme. If the gateway requires HTTP Basic authentication, select the protected server profile and forward the authorization information to Laravel.
 2. Set `APP_URL` and `SEED_PUBLIC_URL` to the same external origin, including any nonstandard port. Enter the matching origin in the appropriate `SERVERS` entry in [app/src/config.ts](../app/src/config.ts). Use the origin only, without `/api` or a kit path.
 3. Run `php artisan config:clear` and `php artisan queue:restart` from `web/`. Restart a manually launched worker after it exits. For a tunnel rehearsal, stop the frontend development server and run `npm run build` so the phone can load the compiled assets.
-4. Reload the development client or rebuild the installed Release app after changing its bundled configuration. Open **Setări demo → Server și acces** and choose **Principal** or **Rezervă**. Switch off sample data and enter the demo credentials on the device.
+4. Reload the development client or rebuild the installed Release app after changing its bundled configuration. Open **Setări demo → Server și acces** and choose **Principal** or **Rezervă**. Switch off sample data. Enter credentials only for **Rezervă**.
 5. Check the connection in Settings. Scan the current kit QR code in Seed. Verify that the reference video and audio both load, then make and save a new clip.
 
 The scanner accepts HTTPS kit links on the selected origin, with a path of the form `/k/{token}`. The query `?e=qr` records QR attribution. A different host, port or protocol can break scanning or signed media delivery. Generate a fresh invitation link after changing the public origin.
 
-> Keep the gateway private. In [Viewer](../web/app/Access/Viewer.php), an empty `SEED_TEAM_USERS` list gives every visitor team visibility. Configure the team usernames before sharing access. `SEED_LOCAL_IS_TEAM` controls the special case for direct local requests. These settings determine visibility inside Seed. The gateway authenticates the visitor.
+> Use demo materials cleared for public viewing. In [Viewer](../web/app/Access/Viewer.php), an empty `SEED_TEAM_USERS` list gives every visitor team visibility. Restrict team-only resources behind an authenticated gateway.
 
 ## Walk through the demo
 
@@ -215,7 +217,7 @@ A correction creates a new version that the artist can review. Approval ties a k
 - The worker checks `priority` before `default`. A worker listening only to `default` can leave fan uploads waiting indefinitely. For the database queue, keep `DB_QUEUE_RETRY_AFTER` above the worker timeout. The configured default is 960 seconds.
 - The upload carries a UUID `request_id`. Retrying an uncertain submission with the same identifier allows the server to recognize it. After a confirmed render error, a fresh render request can reuse the local recording with a new identifier.
 - The fan clip moves from `in_coada` to `randare` and then to `gata` or `eroare`. The app polls for status and downloads the finished file. A temporary status failure is different from a failed render.
-- [Pending footage](../app/src/fan/pending-clip.ts) is tracked per kit and data source. If an upload is interrupted, reopen the same invitation on the same server before filming again. If demo access expires, sign in again first.
+- [Pending footage](../app/src/fan/pending-clip.ts) is tracked per kit and data source. If an upload is interrupted, reopen the same invitation on the same server before filming again. If access to **Rezervă** expires, sign in again first.
 
 ## API
 
@@ -242,15 +244,15 @@ A fan upload contains `video` (MP4 or MOV), `duration_ms`, `audio_offset_ms`, `s
 
 ### Private media and reset
 
-- Demo access and fan identity serve different purposes. The app keeps demo credentials in SecureStore per server. Changing the server clears the open access forms. Fan requests send `X-Fan-Key`. A kit token identifies the invitation. Private video and poster requests also need the owning fan's key and a valid signed URL.
+- Demo access and fan identity serve different purposes. **Principal** ignores previously saved credentials and omits the Basic authorization header. **Rezervă** uses its own credentials from SecureStore. Changing the server clears the open access forms. Fan requests send `X-Fan-Key`. A kit token identifies the invitation. Private video and poster requests also need the owning fan's key and a valid signed URL.
 - Use [the HTTP client](../app/src/api/http.ts) to attach headers only to the selected origin. Treat signed links as transient. Keep credentials, authorization headers, fan keys, OAuth tokens and signing material out of source control, screenshots and logs.
-- [Clip history](../app/src/fan/clip-history.ts) holds up to 20 recent entries per fan, source and origin. The list fetches authorized posters without caching private thumbnails on disk. Reopening checks the clip again. The app also rechecks a ready clip when you return from the contest or bring the result back to the foreground. An explicit 403 or 404 from the clip status endpoint removes the player and its actions. Save important files to Photos for a separate copy.
+- [Clip history](../app/src/fan/clip-history.ts) holds up to 20 recent entries per fan, source and origin. The list fetches authorized posters without caching private thumbnails on disk. Reopening checks the clip again. The app also rechecks a ready clip when you return from the contest or bring the result back to the foreground. An explicit 401, 403 or 404 from the clip status endpoint removes the player and its actions. Save important files to Photos for a separate copy.
 - **Resetează demo-ul** asks for confirmation and removes local fan identity, history, pending recordings, cached media and remembered kits. This can prevent reopening older private clips. Copies already saved in Photos, server records, the server selection and saved demo access remain. Review [the reset implementation](../app/src/fan/demo-reset.ts) before using it on a shared rehearsal device.
 - If a test database is rebuilt and identifiers are reused, save anything you need first and reset that test device's demo state before another run. An old kit token and a reused numeric clip ID may otherwise refer to different material.
 
 ## Configuration reference
 
-Keep service credentials in the server environment. The phone needs a server address and the access information entered by the operator. Local sample mode works without external accounts.
+Keep service credentials in the server environment. Each [server profile](../app/src/config.ts) defines its HTTPS origin and authentication mode. Local sample mode works without external accounts.
 
 | Settings | Effect |
 | --- | --- |
@@ -290,7 +292,7 @@ Run commands from the directory in the first column. Use a disposable local envi
 - [ ] Make a new clip. Check one-time autoplay, the AI disclosure, mute, scrubbing, fullscreen dismissal and the prize above the save and share actions.
 - [ ] Open and expand the contest sheet, then dismiss it. Confirm the video stays paused. Save the MP4 and play it from Photos.
 - [ ] Relaunch the app. Reopen a history thumbnail, return by gesture, inspect the long-press menu and swipe actions, then check that refilming returns to the correct invitation.
-- [ ] On a test server, interrupt a status request and test recovery. Check access expiry with a pending recording, then sign in again and reopen the same kit.
+- [ ] On a test server, interrupt a status request and test recovery. Test upload retry on **Principal**. On **Rezervă**, check access expiry with a pending recording, then sign in again and reopen the same kit.
 - [ ] Test with larger text, Reduce Motion and Reduce Transparency. Verify the smallest supported screen and a physical camera before a live demo.
 
 ## Troubleshooting
@@ -301,7 +303,7 @@ Run commands from the directory in the first column. Use a disposable local envi
 | A render works in a terminal but fails in a worker | Check the worker user's PATH, FFmpeg and ffprobe binaries, GD FreeType support, font files, write access to storage and available disk space. Restart the worker after config changes. |
 | The tunnel shows a blank or unstyled page | Stop the frontend dev server and rebuild assets. Check for an outdated Vite hot-file reference and verify the phone can reach the public origin. |
 | A QR code is rejected | Compare the HTTPS origin, server picker, kit path and QR token. Check which server created the kit. |
-| Access fails or a poster disappears | A 401 calls for renewed demo access. For a signed URL failure, check the host, scheme and clock, then reopen the clip to obtain current media URLs. Keep the original fan identity. |
+| Access fails or a poster disappears | On a 401, check that **Principal** still allows public access or sign in again on **Rezervă**. For a signed URL failure, check the host, scheme and clock, then reopen the clip to obtain current media URLs. Keep the original fan identity. |
 | Upload fails before rendering | Confirm MP4 or MOV, duration, available storage, PHP `upload_max_filesize` and `post_max_size`, and gateway request limits. |
 | Every result looks like the same four-second color bars | The sample data source is active. Switch to the server for a render of the submitted footage. |
 | A clip is missing from history | Check the selected server, source and fan identity. A reset removes local history. Check Photos for a previously saved copy. |
