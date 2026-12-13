@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 03:20
+Actualizat: dum. 13 dec., 04:02
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Tura lui M de la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -143,7 +143,8 @@ Actualizat: dum. 13 dec., 03:20
 - README scurt în engleză pentru juriu. Ghidul tehnic și cele 12 capturi sunt în `docs/guide.md`, declarațiile detaliate în `docs/third-party.md`, textul pentru formular și lista de predare în `docs/hackstage-submission.md`. Verificat accesul public la GitHub fără autentificare, legăturile interne și inventarul dependențelor directe.
 
 ## În lucru
-- Nicio implementare delegată activă. Filmarea și sunetul pe iPhone cu serverul Principal, autentificarea TikTok și confirmarea accesului juriului rămân pentru repetiție. De adăugat înregistrarea autorizată la marcajul PRESENTATION_VIDEO.
+- A42 · Principal fără HTTP Basic, Rezervă cu parolă (taskId `node:delegated-task:command%3Amcp%3A1ae81ce0-c1af-4fd1-9ab9-93be95745173%3Adelegate-task%3Acfe21a55-b37d-4f93-b6db-ae85fc230075`). Pe Principal, pagina demo și GET /api/ping, /api/campaigns și /api/songs au răspuns 200 fără autentificare.
+- README public cu linkul demo, prezentarea finală pe YouTube și trei capturi din Studio și iOS.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — acces cameră, scanare QR, lanternă, filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.

@@ -3,7 +3,7 @@
 The captain submits from the team page. The organizers’ final email on 13 December says the form closes at **10:05 Bucharest time**. [Article 5.5](https://hackstage.ai/rules) still lists **10:00**. Submit by the earlier time and keep the confirmation.
 
 - **Required** — A [public GitHub repository](https://github.com/bogdan-mihalcea/hackstage), a presentation uploaded as a PDF and a short project description. Check both the repository and the PDF without an owner account.
-- **Optional** — A demo link, video or additional slides. Add the approved YouTube link at `PRESENTATION_VIDEO` in the [README](../README.md) when available.
+- **Optional** — [Live demo](https://reboot-antitoxic-tux.ngrok-free.dev) and [final presentation on YouTube](https://www.youtube.com/watch?v=UBAPkL17WGw). The video complements the required PDF.
 - **Extra credit** — Upload a Markdown export of the build’s AI conversations separately in the form. Review the entire export, including tool output, and remove credentials, private links, personal information and confidential material.
 
 ## Project description for the form
