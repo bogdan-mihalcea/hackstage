@@ -1,6 +1,33 @@
 # Seed · Third-party software, services and notices
 
-[AI and data disclosures](../README.md#ai-assistance-and-third-party-materials) · [Package inventory](dependencies.csv) · [iOS dependency list](../app/THIRD_PARTY.md)
+[Seed](../README.md) · [AI and data disclosures](#ai-assistance-and-third-party-materials) · [Package inventory](dependencies.csv) · [iOS dependency list](../app/THIRD_PARTY.md)
+
+## AI assistance and third-party materials
+
+This disclosure covers development, the running prototype and the material used in testing. It accompanies the project description under [HackStage 2026 rules, Article 5.2](https://hackstage.ai/rules).
+
+### What AI contributed
+
+| Tool or workflow | Contribution |
+| --- | --- |
+| Anthropic Claude Code, including Claude Fable 5.2 and Opus 5.5 | Assisted the team with planning, coordinating development, coding, debugging, reviewing changes and preparing demo materials. |
+| OpenAI Codex, including GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra | Assisted with implementation across Laravel, Vue, React Native and TypeScript, tests, privacy reviews, interface copy, simulator checks and documentation. The team used T3 Code for agent coordination, separate checkouts and device testing. |
+| Codex image generation | Produced the [festival illustrations and fictional crowd imagery](../web/public/images/landing/) for the website. The [iOS artwork](../app/assets/festival/) reuses those images on the festival home screen, in the music catalog and on the song and invitation screens. Image generation also helped explore icon concepts. The shipped mobile icon uses the [Seed studio mark](../app/assets/brand/seed-icon.svg). |
+| Design and engineering skills | The [Apple design skill](https://github.com/dickwu/apple-design-skill) informed the iOS and studio design reviews. Expo skills `expo-native-ui`, `expo-ui`, `expo-design-system`, `expo-router` and `expo-animation` guided native components, navigation, motion and accessibility. These were development guides. |
+| [Codex CLI](https://github.com/openai/codex) on the server | The [Codex adapter](../web/app/Ai/Codex/) proposes song fragments and interprets natural-language edit requests. The team tested GPT-6 Luna and GPT-6.2 Sol. The chosen model is configurable. Seed validates the plan, computes timing and renders with FFmpeg. The artist approves the version. |
+| [MLX Whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) with [Whisper large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo) | Optional local transcription provides words and timing for lyrics. Published lyrics can be compared with the transcription when lookup is enabled. |
+
+The server records `simulat` when rules supply the selection or interpretation. On iOS, the artist screens [label each selection or correction](../app/src/lib/ai-mode.ts) using the reported mode. They show **Codex**, **Claude** or **AI simulat**, with **AI** for an unknown mode. The mobile sample flow uses fixed responses. The player and exported clips carry an AI disclosure. Any clip containing generated imagery should carry the generated-image disclosure, including when a file was manually uploaded.
+
+### Data and media sources
+
+- **Reproducible sample.** The team created fictional song and campaign data, [Romanian timed lyrics](../web/database/demo/lyrics.lrc), [API fixtures](../app/src/fixtures/), [sample audio and video](../app/assets/fixtures/) and abstract festival graphics. [The demo kit generator](../web/app/Kits/SeedDemoKit.php) creates synthetic media with FFmpeg. The fictional festival illustrates a possible integration. No partnership is implied.
+- **Artist rehearsal.** Event testing used The Motans’ *Jackpot*, including audio, lyrics and footage from the official music video on YouTube. [LRCLIB](https://lrclib.net/) supplied synchronized lyrics for comparison with the local transcription. Those recordings and lyrics are separate from the fictional sample above. This disclosure gives no permission to reuse them.
+- **Fan and campaign data.** Fan recordings come from the camera or a selected file. The optional TikTok integration reads connected-account videos and post metrics. The team tested the integration in the TikTok sandbox. The screenshots use local fixtures. Sample counts do not represent audience results.
+
+## Software and licenses
+
+Seed started with the Laravel blank Vue starter kit (MIT) and the [Expo default template](../app/LICENSE) (MIT). The studio uses Laravel, Inertia, Vue, Tailwind CSS, Vite Plus, Wayfinder, QRCode and GSAP with ScrollTrigger. The media pipeline uses FFmpeg, ffprobe, libx264, PHP GD and FreeType. Optional imports use yt-dlp. The iOS app uses React Native, Expo Router, Expo UI, Expo Camera, Expo Video, Gesture Handler and Reanimated.
 
 ## Reading the inventory
 
@@ -22,7 +49,7 @@ Use the license text shipped with each exact version when distributing software.
 - **Laravel blank Vue starter kit** (MIT). The team started from the official Vue starter without authentication. [Composer metadata](../web/composer.json) identifies the template. **create-expo-app** supplied the default mobile starter.
 - **Bricolage Grotesque** and **Unbounded**. SIL Open Font License 1.1. [Bricolage notice](../web/resources/fonts/OFL.txt) and [Unbounded notice](licenses/Unbounded-OFL.txt). The Expo npm packages also include MIT-licensed wrappers. The web design uses Bunny Fonts and the system font where configured.
 - **GSAP and ScrollTrigger**. Covered by the [GSAP Standard License](https://gsap.com/standard-license/). Review its conditions for the intended distribution.
-- **AI-assisted design and development**. [The main disclosure](../README.md#what-ai-contributed) maps models, agents and design skills to their tasks. The design skills provided guidance. The team used T3 Code, agent-device, Expo CLI, Apple Xcode, iOS Simulator, CocoaPods, npm, Composer and Git for development and verification.
+- **AI-assisted design and development**. [The AI disclosure](#what-ai-contributed) maps models, agents and design skills to their tasks. The design skills provided guidance. The team used T3 Code, agent-device, Expo CLI, Apple Xcode, iOS Simulator, CocoaPods, npm, Composer and Git for development and verification.
 - **Serving and access**. Laravel Herd and ngrok supported local development and temporary device testing. A development tunnel is tied to its running host.
 
 ## Media tools and external services

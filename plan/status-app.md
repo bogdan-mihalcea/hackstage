@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 02:56
+Actualizat: dum. 13 dec., 03:20
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Tura lui M de la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -140,6 +140,7 @@ Actualizat: dum. 13 dec., 02:56
 - Release 6153c2d semnat și instalat pe iPhone-ul lui Bogdan, fără lansare pe telefon. TypeScript, git diff --check și buildurile Release au trecut. Pe iPhone 17e simulat am parcurs scanner fără cameră → catalog → invitație → audiție → Poze cu redarea oprită → previzualizare cu versuri → clip de probă → concurs. README are 8 capturi Release.
 - Probă vizuală separată pe iPhone 18 Pro simulat cu o imagine fixă în locul camerei. Verificate vizorul, schimbarea butonului de lanternă, numărătoarea, progresul, cuvintele evidențiate, mesajul de eroare și revenirea la invitație. Dublura de test a fost scoasă și Metro oprit. Hardware-ul, permisiunile și citirea unui cod real rămân de probat.
 - A41 · X din cameră și „Renunță” din alegerea filmării revin la invitația deschisă (1cd1e37). Pe iPhone 18 Pro simulat am reprodus dublarea invitației, apoi am verificat că se păstrează poziția și detaliile extinse. Înapoi duce la piesă sau la scanner. Am folosit cameră și QR simulate, inclusiv X în numărătoare. Alegerea filmării a fost verificată fără dublura camerei. TypeScript, git diff --check și 7 cazuri de navigare au trecut. Release semnat și instalat pe iPhone-ul lui Bogdan, fără lansare pe telefon. Metro oprit.
+- README scurt în engleză pentru juriu. Ghidul tehnic și cele 12 capturi sunt în `docs/guide.md`, declarațiile detaliate în `docs/third-party.md`, textul pentru formular și lista de predare în `docs/hackstage-submission.md`. Verificat accesul public la GitHub fără autentificare, legăturile interne și inventarul dependențelor directe.
 
 ## În lucru
 - Nicio implementare delegată activă. Filmarea și sunetul pe iPhone cu serverul Principal, autentificarea TikTok și confirmarea accesului juriului rămân pentru repetiție. De adăugat înregistrarea autorizată la marcajul PRESENTATION_VIDEO.
@@ -178,6 +179,7 @@ Actualizat: dum. 13 dec., 02:56
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 03:20 · Conform mesajului organizatorilor, căpitanul predă repo public și PDF. Formularul se închide la 10:05, păstrăm ținta 10:00 din art. 5.5. Exportul Markdown al conversațiilor AI este opțional și trebuie curățat de date sensibile.
 - 02:56 · La închiderea camerei folosim invitația precedentă dacă are același token. Astfel păstrăm sursa și evităm o nouă deschidere a kitului. Dacă lipsește, deschidem invitația asociată filmării.
 - Foaia de concurs lasă UIKit să aplice spațiul barei native și al tastaturii, pentru ca ultimul buton să rămână accesibil la ambele înălțimi.
 - 02:27 · Folosim un singur control pentru audiție. Pe invitațiile cu videoclipul artistului păstrăm playerul video, fără al doilea buton de redare.

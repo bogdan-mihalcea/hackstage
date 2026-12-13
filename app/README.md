@@ -1,6 +1,6 @@
 # Seed for iOS
 
-The [repository guide](../README.md) covers the web studio, the fan workflow, demo access, the JSON API and troubleshooting. Start with [the iOS walkthrough](../README.md#try-the-ios-app) for a local run with sample media.
+The [repository guide](../docs/guide.md) covers the web studio, the fan workflow, demo access, the JSON API and troubleshooting. Start with [the iOS walkthrough](../docs/guide.md#try-the-ios-app) for a local run with sample media.
 
 ## Development
 
@@ -14,7 +14,7 @@ npx expo run:ios
 
 Use Seed's development client for native controls, video and camera support. After the first build, run `npx expo start --dev-client` for JavaScript changes. Rebuild the app for native dependency or config plugin changes.
 
-Select **Folosește datele de probă** to try the local flow. Drag [the four-second test clip](assets/fixtures/fan-clip-sample.mp4) into the simulator to make it available in Photos. Follow [Connect an iPhone](../README.md#connect-an-iphone) to use the real renderer and [Release rehearsal](../README.md#release-rehearsal) before a demo.
+Select **Folosește datele de probă** to try the local flow. Drag [the four-second test clip](assets/fixtures/fan-clip-sample.mp4) into the simulator to make it available in Photos. Follow [Connect an iPhone](../docs/guide.md#connect-an-iphone) to use the real renderer and [Release rehearsal](../docs/guide.md#release-rehearsal) before a demo.
 
 ## Source map
 
