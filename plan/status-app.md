@@ -1,6 +1,6 @@
 # Status · pista `app/` (M)
 
-Actualizat: dum. 13 dec., 02:07
+Actualizat: dum. 13 dec., 02:17
 
 ## Blocul curent
 **23:00–06:00 · Tura de noapte** (plan/07). Predarea turei la 02:30, îngheț de funcții la 06:00. Pe scenă, artistul folosește studioul web, iar fanul aplicația iOS.
@@ -128,9 +128,11 @@ Actualizat: dum. 13 dec., 02:07
 - A32–A34 · Varianta A pe iOS. Piesa are afiș, audiție și partajare (368d8a3). Rezultatul, concursul și istoricul folosesc un player cu eticheta AI peste cadru și premiul deasupra salvării (08cede0). Home și catalogul folosesc imaginile fictive din studio (6c04035). TypeScript și comparațiile binare au trecut. Pe simulator, cu date de probă, verificate redarea din istoric la 0:00, fullscreen și concursul.
 - A33 · Verificarea accesului la revenire și protecția distribuirii după invalidare (f0b59d9, verificare Astra …a77bffda-7f38-4ff1-ad79-076d747bac48). Au trecut cele 29 de stări simulate ale rezultatului, 10 cazuri de revocare, partajare și actualizare, verificările de sesiune schimbată, reautentificare și răspuns întârziat.
 
+- A35 · Invitația și ecranele de captură în varianta A, cu imagine generată marcată în modul de probă și previzualizare (2529487). Verificat inițial în Release pe iPhone 17e simulat. Versurile aveau nevoie de spațiu sub cadru. Am micșorat înălțimea previzualizării, am aliniat evidențierea cu verdele ales și am corectat mesajul de acces la cameră (8fd90f3).
+- A36 · Textele de la piesă până la alegerea filmării, inclusiv în VoiceOver (5b64022, 9c5cad1). Invitația cu date de probă propune un moment din drumul spre concert. Păstrăm cererile personalizate din kit, durata, regulile campaniei și cerința de a lăsa oamenii în afara cadrului. Verificate 10 cazuri de text și consecvența cu datele de probă.
+
 ## În lucru
-- A35 · Alinierea invitației și a filmării cu varianta A (taskId …7f1b0b9d-4d71-498a-9525-bd95589b747e).
-- De verificat în Release fluxul complet cu noile ecrane și de actualizat capturile din README. Înregistrarea autorizată se adaugă la marcajul PRESENTATION_VIDEO. Formularul și accesul juriului se verifică separat.
+- A37 · Același player audio pe afiș, pe invitația de probă și la alegerea filmării (taskId …58fea274-3c37-4a3e-86da-df5963aad5c0). Verificarea Release și actualizarea capturilor din README.
 
 ## Urmează (în ordine)
 1. Pe iPhone cu serverul Principal — filmare cu piesa, oprirea clipului artistului, sunet, versuri, redare automată, salvare în Poze, redeschiderea din „MY CLIPS” și concurs.
@@ -166,6 +168,7 @@ Actualizat: dum. 13 dec., 02:07
 - Rețeaua de pe laptop e lentă (~400 KB/s măsurat la 10:35); `npm install` a stat 11 min în rezolvarea pachetelor. Instalăm cu `--prefer-offline`. Primul build nativ poate dura mult dacă Gradle sau CocoaPods au de descărcat.
 
 ## Decizii (câte un rând)
+- 02:17 · M a cerut idei de cadre în locul cerinței fixe de a filma un obiect. Păstrăm sugestiile concrete ale artistului și diferențiem filmarea locală de cea trimisă serverului.
 - 02:07 · La revenire, un refuz 403 sau 404 pe starea clipului retrage redarea și acțiunile. Erorile temporare nu șterg filmarea.
 - 02:04 · M a ales varianta A, cu afiș fotografic pe negru, titlu alb, acțiuni verzi și premiul vizibil de la primul cadru. Imaginile fictive din studio sunt marcate și pe iOS.
 - 01:56 · Separăm declarația pentru descrierea depusă de inventarul detaliat. Capturile din README folosesc materialul sintetic al proiectului. Ghidul de predare indică termenul și accesul necesar timp de 12 luni.
